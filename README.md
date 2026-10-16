@@ -1,2 +1,363 @@
-# create
-Opinionated CLI and reusable project templates to bootstrap modern, production-ready applications with TypeScript, React, Next.js, Astro, React Native, Fastify, and more. Built on Elyvan's proven foundations.
+# Elyvan Create
+
+**Build faster. Start with a proven foundation.**
+
+Elyvan Create is an opinionated, TypeScript-first CLI and project scaffolding toolkit for building modern web, mobile, backend, and full-stack applications.
+
+Built on the engineering experience and reusable foundations of [Elyvan](https://elyvan.pt), it helps developers start new projects with consistent architecture, reliable tooling, and proven implementation patterns — without rebuilding the same infrastructure every time.
+
+> **Project status: Planning / Early Development**
+>
+> The templates, capabilities, and CLI commands described below represent the intended direction of the project. Availability will evolve incrementally.
+
+---
+
+## Why Elyvan Create?
+
+Starting a new project should not mean solving authentication, API integration, database configuration, development tooling, and project architecture from scratch.
+
+Elyvan Create aims to eliminate repetitive setup work by providing:
+
+- **Production-minded foundations** — proven patterns for authentication, security, data access, and application architecture.
+- **Minimal starting points** — clean applications with only the essential structure and a simple working example.
+- **Composable capabilities** — add only the functionality your project needs.
+- **Consistent engineering standards** — TypeScript, validation, testing, formatting, and maintainable architecture.
+- **Multi-platform support** — web, mobile, APIs, and full-stack monorepos.
+- **Independent generated projects** — generated applications remain fully owned by their developers.
+
+The goal is simple: spend less time configuring infrastructure and more time building products.
+
+## Quick Start
+
+**Planned CLI usage:**
+
+```bash
+pnpm create elyvan
+```
+
+Alternatively:
+
+```bash
+npx create-elyvan@latest
+```
+
+The CLI will guide developers through project type, technology stack, and optional capabilities.
+
+These commands are not yet guaranteed to be available on npm.
+
+## Project Templates
+
+Elyvan Create is designed to support the following templates:
+
+| Template | Technologies | Purpose |
+|---|---|---|
+| Astro | Astro, TypeScript, Tailwind CSS | Websites, landing pages, and content-driven applications |
+| React | React, Vite, TypeScript | Client-side web applications |
+| Next.js | Next.js, React, TypeScript | Web applications, dashboards, and backoffices |
+| React Native | React Native, Expo, TypeScript | Native mobile applications |
+| API | Fastify, TypeScript, Zod | REST APIs and backend services |
+| Database | PostgreSQL, Drizzle ORM | Database foundations and migrations |
+| Monorepo | pnpm Workspaces, Turborepo | Multi-application workspaces |
+| Full-stack | Next.js, Fastify, PostgreSQL | Integrated web applications |
+| SaaS | Astro, Next.js, Fastify, PostgreSQL | Multi-tenant SaaS foundations |
+| Universal | Astro, Next.js, Expo, Fastify | Web, mobile, and backend applications |
+
+Templates are intended to be minimal, functional, and independent.
+
+### Minimal by Default
+
+Generated applications should contain only what is necessary to start building.
+
+**Frontend applications**
+
+- A single, clean welcome page or screen.
+- Basic styling and application identity.
+- A small working example.
+- Essential configuration and development tooling.
+
+**Backend applications**
+
+- Health endpoint.
+- Readiness endpoint.
+- Application version endpoint.
+- Structured error handling.
+- Environment validation.
+- Essential tests.
+
+**Full-stack applications**
+
+- Minimal frontend applications.
+- A functional API.
+- Shared contracts where appropriate.
+- Optional authentication and database integration.
+- Basic end-to-end connectivity.
+
+No unnecessary dashboards, fictional business data, sample products, or unused application modules.
+
+## Composable Capabilities
+
+Beyond templates, Elyvan Create aims to provide reusable capabilities that can be included according to project requirements.
+
+| Capability | Planned scope |
+|---|---|
+| Authentication | JWT, rotating refresh tokens, session management, logout and revocation |
+| Web Authentication | Auth.js integration and API session bridging |
+| Mobile Authentication | Expo SecureStore, token lifecycle and session recovery |
+| API Client | Shared HTTP transport, typed errors, request IDs and controlled refresh |
+| Database | PostgreSQL, Drizzle ORM, migrations and seeds |
+| Multi-tenancy | Tenant context, isolation and access boundaries |
+| Permissions | Authorization policies, roles and permission guards |
+| Security | MFA, step-up authentication and security foundations |
+| Email | Transactional email and provider integration |
+| Object Storage | S3-compatible storage and Cloudflare R2 integration |
+| Observability | Structured logging, error monitoring and Sentry integration |
+| AI Integration | LLM providers, configuration and usage governance |
+| UI Foundations | Reusable frontend patterns and accessible components |
+| Testing | Vitest, integration testing and Playwright |
+| CI/CD | GitHub Actions, validation workflows and build pipelines |
+| AI Development | Agent instructions, engineering guidelines and reusable lessons |
+
+Capabilities should declare their dependencies and supported project types.
+
+Not every capability belongs in every project.
+
+## Technology Stack
+
+Elyvan Create builds on technologies already used within the Elyvan engineering ecosystem.
+
+**Core**
+
+- TypeScript
+- Node.js
+- pnpm
+- Turborepo
+- Zod
+- Biome
+
+**Web**
+
+- React
+- Vite
+- Next.js
+- Astro
+- Tailwind CSS
+- shadcn/ui
+
+**Mobile**
+
+- React Native
+- Expo
+- Expo Router
+- Expo SecureStore
+
+**Backend & Data**
+
+- Fastify
+- PostgreSQL
+- Drizzle ORM
+
+**Testing & Operations**
+
+- Vitest
+- Playwright
+- GitHub Actions
+- Sentry
+
+Technology versions and compatibility will be managed through tested template configurations.
+
+## Planned CLI Commands
+
+The initial focus is project generation.
+
+Future commands may include:
+
+```bash
+# Create a new project
+elyvan create
+
+# Inspect project configuration and environment
+elyvan doctor
+
+# Display generator and template information
+elyvan info
+
+# Inspect available templates
+elyvan templates
+```
+
+A project upgrade workflow may be introduced later, once versioning and migration requirements are established.
+
+## Architecture
+
+The toolkit is planned around four fundamental building blocks.
+
+```text
+Elyvan Create
+│
+├── CLI Engine
+│   ├── Interactive prompts
+│   ├── Template resolution
+│   ├── Capability dependencies
+│   ├── Project generation
+│   └── Validation
+│
+├── Templates
+│   ├── Astro
+│   ├── React
+│   ├── Next.js
+│   ├── React Native / Expo
+│   ├── Fastify
+│   └── Monorepo
+│
+├── Capabilities
+│   ├── Authentication
+│   ├── Database
+│   ├── API Client
+│   ├── Security
+│   ├── Observability
+│   ├── Storage
+│   ├── Email
+│   └── AI
+│
+└── Presets
+    ├── Website
+    ├── Web Application
+    ├── Mobile Application
+    ├── API
+    ├── Full-stack
+    ├── SaaS
+    └── Universal
+```
+
+The architecture should favour composition over duplicated templates.
+
+Shared implementations should remain consistent across supported project types.
+
+## Engineering Principles
+
+### 1. Minimal by Default
+
+Generate only what the selected project requires.
+
+### 2. Production-minded by Design
+
+Use robust architectural foundations without shipping unnecessary product features or infrastructure.
+
+### 3. Reuse Proven Solutions
+
+Prioritise patterns already validated through real applications, tests, and operational experience.
+
+### 4. Avoid Premature Complexity
+
+Do not introduce dependencies, abstraction layers, or architectural components without a clear purpose.
+
+### 5. Secure Foundations
+
+Authentication, authorization, session management, and sensitive operations must follow explicit security boundaries.
+
+### 6. Independent Projects
+
+Generated projects must not require the generator repository or Elyvan's internal infrastructure to function.
+
+### 7. Developer Ownership
+
+Generated code belongs to the project. Developers remain free to modify, extend, or replace its components.
+
+### 8. Learn from Real Projects
+
+Recurring engineering problems and validated solutions should inform future improvements to templates and capabilities.
+
+## Project Validation
+
+Each supported template should be validated through automated generation and quality checks.
+
+The intended validation process includes:
+
+1. Generate a project from a supported template.
+2. Install its dependencies.
+3. Validate TypeScript.
+4. Run linting and formatting checks.
+5. Execute relevant tests.
+6. Build the application.
+7. Verify essential runtime behaviour.
+
+Additional capabilities require corresponding validation.
+
+Authentication, database migrations, and multi-tenancy must receive deeper integration and security testing.
+
+A successful generation is not sufficient evidence that the resulting application works correctly.
+
+## Roadmap
+
+### Phase 0 — Foundation Discovery
+
+- Audit reusable technologies and patterns from the Elyvan platform.
+- Identify reusable components and product-specific dependencies.
+- Define template and capability contracts.
+- Establish compatibility and validation requirements.
+
+### Phase 1 — CLI & Core Templates
+
+- CLI foundation.
+- Interactive project creation.
+- Astro, React, Next.js, Expo and Fastify templates.
+- Database and monorepo foundations.
+- Minimal application examples.
+- Automated generation tests.
+
+### Phase 2 — Core Capabilities
+
+- Authentication foundations.
+- Shared API client.
+- Database integration.
+- Email foundations.
+- Security and tenancy capabilities.
+
+### Phase 3 — Advanced Capabilities
+
+- Observability and monitoring.
+- Object storage.
+- AI integration.
+- Advanced validation.
+- CLI diagnostics.
+- Expanded presets and developer tooling.
+
+### Phase 4 — Ecosystem Evolution
+
+- Template versioning.
+- Compatibility management.
+- Reusable package distribution where justified.
+- Project upgrade tooling.
+- Documentation and contributor workflows.
+
+The roadmap is indicative and may evolve based on implementation findings and real project needs.
+
+## Relationship with the Elyvan Platform
+
+Elyvan Create is inspired by the engineering foundations developed within the Elyvan product ecosystem.
+
+It is, however, a separate project with a distinct responsibility.
+
+**Elyvan Platform** builds and operates digital products.
+
+**Elyvan Create** provides reusable foundations for starting new ones.
+
+It does not aim to replicate Elyvan's internal products, commercial systems, business domains, or operational data.
+
+Instead, it extracts and adapts reusable architectural patterns into clean, independent project starters.
+
+## Contributing
+
+Contribution guidelines will be introduced as the project evolves.
+
+The initial priority is establishing stable templates, capability boundaries, automated validation, and clear documentation.
+
+## License
+
+License to be defined before public distribution.
+
+---
+
+**Built by [Elyvan](https://elyvan.pt) — AI Product Studio.**
+
+*Start clean. Build confidently. Ship faster.*
