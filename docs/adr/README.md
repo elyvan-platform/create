@@ -1,0 +1,27 @@
+# Architecture Decision Records
+
+> Status: Current
+> Last reviewed: 2026-10-17
+
+ADRs record structural decisions and their trade-offs. Use
+[`docs/templates/adr.md`](../templates/adr.md).
+
+## When an ADR is required
+
+- New architectural pattern in the engine, templates or blocks.
+- New runtime dependency in the CLI.
+- Changes to the `block.json` or `elyvan.json` schemas.
+- Distribution, release or versioning changes.
+- Exceptions to a principle in `AGENTS.md` §4.
+
+## Conventions
+
+- File name: `NNNN-short-slug.md`, numbered sequentially.
+- Status: `Proposed`, `Accepted`, `Superseded by NNNN`, `Rejected`.
+- Accepted ADRs are not rewritten; a new ADR supersedes them.
+
+## Index
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-discovery-decisions.md) | Discovery decisions | Accepted |

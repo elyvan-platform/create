@@ -1,0 +1,132 @@
+# AGENTS.md
+
+> Status: Current
+> Last reviewed: 2026-10-17
+
+This is the canonical source of rules for any AI agent (Claude Code, Codex, GitHub Copilot)
+working in this repository. Tool-specific files are thin adapters and never override it.
+
+## 1. Purpose
+
+Elyvan Create provides `elyvan`, a private CLI that:
+
+1. creates TypeScript projects (single app or monorepo) with Next.js, Astro, Fastify and Expo;
+2. evolves existing projects by adding apps, packages and capabilities;
+3. distributes AI development tooling (agent instructions, skills, prompts, document templates).
+
+Decisions: [`docs/discovery/cli-decisions.md`](docs/discovery/cli-decisions.md) ·
+Plan: [`docs/plan/implementation-plan.md`](docs/plan/implementation-plan.md)
+
+## 2. Document governance
+
+| Document | Role |
+|---|---|
+| `AGENTS.md` | Canonical global rules (this file) |
+| `CLAUDE.md`, `.github/copilot-instructions.md` | Thin adapters — point here, never redefine rules |
+| `.github/instructions/*.instructions.md` | Technical rules per area |
+| `.agents/skills/*/SKILL.md` | Task execution guides (non-normative) |
+| `lessons.md` | Operational memory — **mandatory reading** before relevant work |
+| `docs/adr/*` | Structural decisions and their trade-offs |
+| `docs/discovery/*`, `docs/plan/*` | Approved decisions and phased plan |
+| `docs/templates/*` | Templates for specs, plans, ADRs and PR descriptions |
+
+Precedence on conflict: system/platform instructions → `AGENTS.md` → ADRs → area instructions → skills.
+
+## 3. Repository map
+
+| Path | Responsibility |
+|---|---|
+| `packages/cli` | `@elyvan-platform/cli` — `elyvan` bin, engine and commands |
+| `packages/create` | `@elyvan-platform/create` — thin wrapper for `pnpm create @elyvan-platform` |
+| `templates/` | Common base layer, app templates, monorepo shape |
+| `blocks/` | Packages, capabilities and integrations, each described by `block.json` |
+| `ai-kit/` | Agent instruction templates, skills catalogue, prompts, document templates |
+| `versions/` | Version matrix — the only place dependency versions are defined |
+| `tests/e2e/` | Generation harness |
+
+Paths that do not exist yet are created in the phase that introduces them (see the plan).
+
+## 4. Non-negotiable principles
+
+1. **Generated projects are independent.** They never depend on this repository, on private
+   packages or on Elyvan infrastructure. Reusable code is copied, not installed.
+2. **Additive by construction.** Blocks add files; structured edits are limited to JSON/YAML.
+   Never introduce code-modifying codemods without an ADR.
+3. **Minimal by default.** Only the base layer is always included; everything else is opt-in.
+   No demo data, fictional business features or unused modules in templates.
+4. **Single version source.** Dependency versions live only in `versions/`. Never hardcode a
+   version in a template or block.
+5. **Shared operational contract.** Every generated app has Zod-validated env, a generated
+   `.env.example`, uniform scripts (`dev`, `build`, `check`, `typecheck`, `test`), and every
+   service exposes `/health`, `/ready` and `/version`.
+6. **pnpm only. Node 24 LTS. English only.**
+7. **Biome only** for lint and format — never ESLint or Prettier.
+8. **`luso-ai/product-factory` is read-only reference.** Never modify it; extract patterns
+   manually, generalise them and remove Elyvan product-specific concepts.
+
+## 5. Before implementing
+
+- [ ] Read `lessons.md` entries relevant to the area.
+- [ ] Is this in the approved plan / phase? If not, stop and ask.
+- [ ] Does an existing engine helper, block or template already solve it?
+- [ ] Does the change keep generated projects independent and additive?
+- [ ] Does it need an ADR (new architectural pattern, new dependency in the CLI, change to
+      `block.json` or `elyvan.json` schema, distribution or release change)?
+- [ ] For external tools/APIs (frameworks, registries, Better Auth, Railway): confirm behaviour
+      in official documentation or real output — never assume.
+
+## 6. Working rules
+
+- Smallest coherent change. Clarity over cleverness.
+- No new packages in this repository without real need and an ADR.
+- No silent scope increase — out-of-plan work is proposed, not done.
+- After 3 failed attempts at the same goal, stop, diagnose the root cause and propose a new
+  approach before continuing.
+- Update docs when reality changes (README, ADRs, instructions, skills).
+- Every user-facing CLI change includes a Changeset.
+- Commits follow Conventional Commits
+  ([`commits.instructions.md`](.github/instructions/commits.instructions.md)). `main` is
+  protected; all work goes through branches and pull requests.
+
+## 7. Validation contract
+
+| Change touches | Minimum validation |
+|---|---|
+| Docs only | Consistency and link review |
+| `packages/*` | `pnpm check` · `pnpm typecheck` · `pnpm test` |
+| `templates/`, `blocks/`, `versions/` | the above + E2E generation for every affected variant |
+| Release / distribution | the above + install from the registry in a clean environment |
+
+E2E generation = generate → install → check → typecheck → test → build → runtime smoke
+(`/health` for servers). Expo: typecheck + `expo export`; device runtime is declared
+**not validated**.
+
+Report the validation level actually reached (scale in
+[`testing.instructions.md`](.github/instructions/testing.instructions.md#validation-levels)).
+Never claim readiness beyond what was observed. A generated project that was not installed and
+built is not validated.
+
+## 8. Final report format
+
+- Summary of the change
+- Files changed
+- **Validation:** exact commands and the result of each
+- Validation not executed, concrete reason, residual risk
+- Validation level reached
+- Risks, limitations and follow-ups
+- Changeset: added / not needed (and why)
+
+## 9. Stop and flag when
+
+- the task contradicts approved decisions, the plan or an ADR;
+- the task would make generated projects depend on this repository or private packages;
+- the task touches authentication, authorization or tenancy in an ambiguous way;
+- a dependency upgrade requires template changes beyond a version bump.
+
+## 10. Prohibited
+
+- Hardcoding dependency versions outside `versions/`.
+- Copying Elyvan product domains, licensing, entitlements or impersonation into blocks.
+- Adding ESLint, Prettier, npm, yarn or bun configuration.
+- Skipping, disabling or weakening tests to get CI green.
+- Declaring a template or block done without E2E generation passing.
