@@ -29,3 +29,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0003](0003-elyvan-json-manifest.md) | `elyvan.json` project manifest | Proposed |
 | [0004](0004-version-matrix.md) | Version matrix | Proposed |
 | [0005](0005-testing-strategy.md) | Testing strategy | Proposed |
+| [0006](0006-distribution-and-release.md) | Distribution and release pipeline | Proposed |

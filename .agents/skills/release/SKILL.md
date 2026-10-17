@@ -9,8 +9,8 @@ description: "Use when preparing or verifying a release of @elyvan-platform/cli 
 
 # Release
 
-> Distribution is set up in Phase 0.4. Update the concrete commands and workflow names here once
-> they exist.
+> Pipeline: [ADR 0006](../../../docs/adr/0006-distribution-and-release.md). Workflow:
+> `.github/workflows/release.yml` (`Release`). Config: `.changeset/config.json`.
 
 ## Rules
 
@@ -18,6 +18,17 @@ description: "Use when preparing or verifying a release of @elyvan-platform/cli 
   (scope `@elyvan-platform`).
 - `@elyvan-platform/cli` and `@elyvan-platform/create` are released together with matching versions.
 - Never publish from a local machine unless CI publishing is broken and a human approves it.
+
+## How a release happens
+
+1. Pull requests add changesets (`pnpm changeset`); CI fails when packages changed without one.
+2. On merge to `main`, the `Release` workflow opens or updates the "Version Packages" pull request
+   (`changeset version`).
+3. Merging that pull request runs `pnpm release` (`pnpm build && changeset publish`) with
+   `GITHUB_TOKEN`, then creates the git tags and GitHub releases.
+
+One-time repository setting: Settings → Actions → General → "Allow GitHub Actions to create and
+approve pull requests".
 
 ## Before releasing
 
