@@ -8,8 +8,8 @@
 | Phase | Status | Last commit | Notes |
 |---|---|---|---|
 | 0.1 AI development docs | Done | `05af3ff` | AGENTS.md, adapters, instructions, skills, lessons, ADR 0001, templates |
-| 0.2 Toolchain | Next | — | |
-| 0.3 Core ADRs | Pending | — | |
+| 0.2 Toolchain | Done | (this commit) | pnpm 12 workspace + catalog, Biome 2.5, TypeScript 7, Vitest 5, Node 24, CI |
+| 0.3 Core ADRs | Next | — | |
 | 0.4 CLI skeleton and distribution | Pending | — | Publishing needs a GitHub Packages token — likely blocker |
 | 1a Engine, Fastify, Next.js, monorepo | Pending | — | |
 | 1b Astro and Expo | Pending | — | |
@@ -22,9 +22,9 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 0.2 Toolchain
-- **Next step:** propose and implement the root workspace (pnpm, Biome, TypeScript, Vitest,
-  Node 24, CI) following `AGENTS.md`.
+- **Phase:** 0.3 Core ADRs
+- **Next step:** write ADRs for the block model / `block.json`, `elyvan.json`, the version
+  matrix and the testing strategy.
 
 ## Proposed ADRs awaiting human review
 
@@ -33,3 +33,6 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 ## Log
 
 - 2026-10-17 — Discovery, plan and Phase 0.1 completed in a pairing session.
+- 2026-10-18 — Phase 0.2: root workspace. Local Node is 22 by default; use `nvm use` (Node 24
+  ships pnpm 12 globally). Corepack 0.34 cannot run pnpm 12, so CI uses `pnpm/action-setup`.
+  Validation V0/V1 boundary: `check`, `typecheck`, `test`, `build` pass with no packages yet.
