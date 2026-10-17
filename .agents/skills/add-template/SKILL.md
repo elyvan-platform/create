@@ -17,7 +17,7 @@ description: "Use when adding a new app template (or a major rework of one) unde
 - [ ] The template is in the approved plan (Next.js, Astro, Fastify, Expo).
 - [ ] Read `templates.instructions.md`, `testing.instructions.md` and the relevant lessons
       (LES-005, LES-007).
-- [ ] Look at how `luso-ai/product-factory` implements the stack (read-only). Verify against its
+- [ ] Look at how `luso-ai/product-factory` implements the stack (read-only; location in `AGENTS.md` §11). Verify against its
       **code**, not only its docs, and list what is Elyvan-specific and must be removed.
 - [ ] Confirm the current stable version of the framework in its official docs; add or update it
       in `versions/` — never in the template.

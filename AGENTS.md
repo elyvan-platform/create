@@ -62,7 +62,8 @@ Paths that do not exist yet are created in the phase that introduces them (see t
 6. **pnpm only. Node 24 LTS. English only.**
 7. **Biome only** for lint and format — never ESLint or Prettier.
 8. **`luso-ai/product-factory` is read-only reference.** Never modify it; extract patterns
-   manually, generalise them and remove Elyvan product-specific concepts.
+   manually, generalise them and remove Elyvan product-specific concepts. See
+   [§11](#11-reference-repository).
 
 ## 5. Before implementing
 
@@ -130,3 +131,18 @@ built is not validated.
 - Adding ESLint, Prettier, npm, yarn or bun configuration.
 - Skipping, disabling or weakening tests to get CI green.
 - Declaring a template or block done without E2E generation passing.
+
+## 11. Reference repository
+
+`luso-ai/product-factory` is the Elyvan platform monorepo whose proven patterns this CLI extracts.
+
+| | |
+|---|---|
+| Remote | <https://github.com/luso-ai/product-factory> |
+| Local clone (relative to this repository's root) | `../../luso-ai/product-factory` |
+
+- Read-only: never edit, commit, push or run write operations (installs, migrations, scripts
+  that change files) in it.
+- Prefer the local clone; if it is missing, read from the GitHub remote. Do not clone it inside
+  this repository.
+- Its rules (`AGENTS.md`, `lessons.md`, Portuguese docs) apply to that repository only, not here.

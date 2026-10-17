@@ -19,7 +19,7 @@ description: "Use when adding or changing a block in blocks/ — a package, tool
       LES-007 for config, LES-008 for database).
 - [ ] For external services or libraries: confirm behaviour and current stable versions in
       official documentation. Do not invent options, endpoints or fields.
-- [ ] If porting from `luso-ai/product-factory`: read the code, remove Elyvan product concepts
+- [ ] If porting from `luso-ai/product-factory` (location in `AGENTS.md` §11): read the code, remove Elyvan product concepts
       (products, licensing, entitlements, impersonation, tenants unless the block is `tenancy`).
 
 ## Steps
