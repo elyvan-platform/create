@@ -9,8 +9,9 @@ description: "Use when updating dependency versions in versions/ — routine bum
 
 # Bump the Version Matrix
 
-> The matrix format and the detection script are defined in Phase 0.3 / 0.2. Update the
-> concrete commands here once they exist.
+> The matrix format is defined in [ADR 0004](../../../docs/adr/0004-version-matrix.md)
+> (`versions/matrix.json`). The detection script is cross-cutting work (plan §4); update the
+> concrete commands here once it exists.
 
 ## Rules
 

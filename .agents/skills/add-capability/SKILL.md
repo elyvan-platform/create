@@ -9,8 +9,8 @@ description: "Use when adding or changing a block in blocks/ — a package, tool
 
 # Add a Block (Package, Capability or Integration)
 
-> `block.json` is defined by ADR in Phase 0.3 and the engine lands in Phase 1a. Update concrete
-> field names and commands here once they exist.
+> `block.json` is defined in [ADR 0002](../../../docs/adr/0002-block-model.md); the engine lands in
+> Phase 1a. Update concrete commands here once they exist.
 
 ## Before starting
 
