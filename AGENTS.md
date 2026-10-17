@@ -146,3 +146,26 @@ built is not validated.
 - Prefer the local clone; if it is missing, read from the GitHub remote. Do not clone it inside
   this repository.
 - Its rules (`AGENTS.md`, `lessons.md`, Portuguese docs) apply to that repository only, not here.
+
+## 12. Autonomous mode
+
+When asked to execute the plan without supervision:
+
+- Track state in [`docs/plan/progress.md`](docs/plan/progress.md). Read it first; update it at
+  the end of every phase (status, last commit, next step) and whenever blocked.
+- Per phase: implement → validate (§7) → update `progress.md` → commit → push to the **current
+  working branch**. Never push to `main`, never force-push, never rewrite history.
+- Reversible technical decisions: decide, record an ADR with status `Proposed`, list it under
+  "Proposed ADRs awaiting human review" in `progress.md`, and continue.
+- Real blockers — stop instead of working around them:
+  - missing credentials, tokens or account/organisation settings (e.g. GitHub Packages);
+  - decisions reserved for a human (e.g. the Phase 4.1 auth outcome);
+  - three materially different failed approaches to the same goal (LES-004);
+  - any situation listed in §9.
+
+  Write `BLOCKED.md` at the repository root (what, why, evidence, what is needed), update
+  `progress.md`, commit, push and stop.
+- When the whole plan is complete, write `DONE.md` at the repository root with a summary,
+  commit, push and stop.
+- After a blocker is resolved, a human deletes `BLOCKED.md` and the work resumes from
+  `progress.md`.
