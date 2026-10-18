@@ -10,8 +10,8 @@
 | 0.1 AI development docs | Done | `05af3ff` | AGENTS.md, adapters, instructions, skills, lessons, ADR 0001, templates |
 | 0.2 Toolchain | Done | `5e9074b` | pnpm 12 workspace + catalog, Biome 2.5, TypeScript 7, Vitest 5, Node 24, CI |
 | 0.3 Core ADRs | Done | `3307acf` | ADRs 0002–0005, all `Proposed` |
-| 0.4 CLI skeleton and distribution | Blocked | `efe4161` | Not published yet: PR #2 open, license decision pending — see `BLOCKED.md` |
-| 1a Engine, Fastify, Next.js, monorepo | Pending | — | |
+| 0.4 CLI skeleton and distribution | Done | `f9f5b4f` | 0.1.0 of both packages published to GitHub Packages; verified from the registry (V5) |
+| 1a Engine, Fastify, Next.js, monorepo | In progress | — | |
 | 1b Astro and Expo | Pending | — | |
 | 2 AI kit | Pending | — | |
 | 3 `add` and tooling capabilities | Pending | — | |
@@ -22,9 +22,9 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 0.4 CLI skeleton and distribution — **Blocked** (see [`BLOCKED.md`](../../BLOCKED.md))
-- **Next step:** human resolves the license conflict and merges PR #2; then verify with the
-  `release` skill (V5), mark 0.4 Done and start Phase 1a (engine, Fastify, Next.js, monorepo).
+- **Phase:** 1a Engine, Fastify, Next.js, monorepo — **In progress**
+- **Next step:** engine (render, structured edits, manifest, block resolution), base layer,
+  Fastify and Next.js templates, monorepo shape, wizard, `vitest` block, E2E harness.
 
 ## Proposed ADRs awaiting human review
 
@@ -50,3 +50,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 - 2026-10-18 — Resume attempt: `BLOCKED.md` had been deleted (`716da5e`) but the registry returns
   404 for both packages; `Release` runs only opened "Version Packages" PR #2 (still open) and
   the MIT `LICENSE` vs `UNLICENSED` conflict remains. 0.4 not marked Done; `BLOCKED.md` restored.
+- 2026-10-18 — Phase 0.4 Done. License replaced with a proprietary notice (`d0d4f6c`), PR #2
+  merged and `Release` published 0.1.0 of both packages. V5 in a clean directory (Node 24.11.0,
+  pnpm 12.14.0): `pnpm create @elyvan-platform --help` → `Usage: elyvan create [name] [options]`
+  (pnpm forwards `--help`); `pnpm dlx @elyvan-platform/cli --version` → `0.1.0`. `main` merged
+  into `phase-1a`; `BLOCKED.md` removed. Phase 1a started.
