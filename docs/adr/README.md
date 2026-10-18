@@ -32,3 +32,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0006](0006-distribution-and-release.md) | Distribution and release pipeline | Proposed |
 | [0007](0007-engine-generation-details.md) | Engine and generation details (Phase 1a) | Proposed |
 | [0008](0008-cli-runtime-dependencies.md) | CLI runtime dependencies: Zod, no prompt library | Proposed |
+| [0009](0009-astro-expo-and-version-constraints.md) | Astro and Expo templates, and their version constraints | Proposed |

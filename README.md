@@ -54,12 +54,12 @@ requires Node 24 and pnpm.
 
 ```bash
 elyvan create acme --template fastify --with vitest           # single app
-elyvan create acme --app api:fastify --app web:nextjs --yes   # monorepo
+elyvan create acme --app api:fastify --app web:nextjs --app mobile:expo --yes   # monorepo
 elyvan create acme --yes --dry-run --json                     # plan only, machine-readable
 ```
 
-Current status: Fastify and Next.js templates, single app and monorepo shapes, and the `vitest`
-block (Phase 1a of the [implementation plan](docs/plan/implementation-plan.md)). Astro, Expo,
+Current status: Fastify, Next.js, Astro and Expo templates, single app and monorepo shapes, and the
+`vitest` block (Phases 1a and 1b of the [implementation plan](docs/plan/implementation-plan.md)).
 `elyvan add` and the AI kit come in later phases.
 
 ## Development

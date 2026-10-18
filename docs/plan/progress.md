@@ -12,8 +12,8 @@
 | 0.3 Core ADRs | Done | `3307acf` | ADRs 0002–0005, all `Proposed` |
 | 0.4 CLI skeleton and distribution | Done | `f9f5b4f` | 0.1.0 of both packages published to GitHub Packages; verified from the registry (V5) |
 | 1a Engine, Fastify, Next.js, monorepo | Done | `bf9fa6c` | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally and in CI |
-| 1b Astro and Expo | In progress | — | Starts with the platform-neutral Expo check |
-| 2 AI kit | Pending | — | |
+| 1b Astro and Expo | Done | (see log) | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally |
+| 2 AI kit | Next | — | |
 | 3 `add` and tooling capabilities | Pending | — | |
 | 4 Authentication | Pending | — | 4.1 spike outcome needs human decision |
 | 5 Services, integrations and polish | Pending | — | |
@@ -22,9 +22,9 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 1b Astro and Expo — **In progress**
-- **Next step:** Phase 1b — short platform-neutral Expo check, then Astro and Expo templates
-  (single and monorepo), Expo validated with typecheck + `expo export`.
+- **Phase:** 1b Astro and Expo — **Done** (CI to confirm on the pushed commit)
+- **Next step:** Phase 2 — AI kit: `elyvan ai init` (governance levels, adapters for Claude Code,
+  Codex and Copilot), skills catalogue, `elyvan skills …`, `elyvan new …`, wizard offer.
 
 ## Proposed ADRs awaiting human review
 
@@ -37,6 +37,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   variants, `package.json` merge, env generation, `create` flags)
 - [ADR 0008](../adr/0008-cli-runtime-dependencies.md) — Zod as the CLI's only runtime dependency;
   prompts on `node:readline`
+- [ADR 0009](../adr/0009-astro-expo-and-version-constraints.md) — Astro and Expo templates; React
+  follows the Expo SDK, generated TypeScript 6.0.3 (Expo + `astro check`)
 
 ## Log
 
@@ -69,3 +71,10 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   (LES-009), so local runs use a directly installed pnpm 12.14.0.
 - 2026-10-18 — Phase 1a confirmed in CI on `bf9fa6c`: `quality` and `e2e (PR subset)` (run
   39172501086) and `e2e (full matrix)` (run 39172501175) green. Phase 1b started.
+- 2026-10-18 — Phase 1b: Expo check done first — `expo export` for iOS and Android works on Linux
+  with pnpm's isolated linker and catalogs, so Expo stays platform-neutral (no Android-first
+  fallback). Expo SDK 58 pins React 19.3.0 and expects TypeScript ~6.0.3; `@astrojs/check` supports
+  TypeScript ≤ 6, so the matrix moved to React 19.3.0 and TypeScript 6.0.3 (ADR 0009). Astro 7.4
+  template (Node SSR, endpoints, `astro check`) and Expo 58 template (Expo Router, `publicEnv`);
+  `vitest` supports Astro. Local full matrix: 9/9 variants pass (V4 for servers; Expo V3 with
+  `expo export`, device runtime not validated).
