@@ -41,7 +41,7 @@
 	},
 	"overrides": [
 		{
-			"includes": ["**/*.config.ts"],
+			"includes": ["**/*.config.ts", "templates/**", "blocks/**"],
 			"linter": {
 				"rules": {
 					"style": {

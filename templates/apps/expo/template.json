@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "expo",
+	"kind": "app",
+	"title": "Expo",
+	"description": "Expo Router app for iOS and Android with a single screen.",
+	"target": "app",
+	"defaultAppName": "mobile",
+	"requires": ["env"],
+	"dependencies": [
+		"expo",
+		"expo-constants",
+		"expo-linking",
+		"expo-router",
+		"expo-status-bar",
+		"react",
+		"react-native",
+		"react-native-safe-area-context",
+		"react-native-screens"
+	],
+	"devDependencies": ["@types/node", "@types/react", "typescript"],
+	"scripts": {
+		"dev": "expo start",
+		"build": "expo export --platform ios --platform android",
+		"check": "biome check . && pnpm env:example --check",
+		"typecheck": "tsc --noEmit"
+	},
+	"defaultScripts": {
+		"test": "node --test"
+	}
+}

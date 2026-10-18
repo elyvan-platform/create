@@ -236,6 +236,10 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 			await step(`smoke ${app.name}`, "pnpm start + GET /health /ready /version", () =>
 				smoke(join(dir, app.path)),
 			);
+		} else if (results.some((result) => result.name === "build" && result.status === "passed")) {
+			console.error(
+				`  - ${app.name} (${app.template}): exported by build; device runtime not validated`,
+			);
 		}
 	}
 

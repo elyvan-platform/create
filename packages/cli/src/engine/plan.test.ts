@@ -32,6 +32,20 @@ const variants: Record<string, ProjectSpec> = {
 		apps: [{ name: "acme", template: "nextjs" }],
 		blocks: [],
 	},
+	"astro-single": {
+		name: "acme",
+		shape: "single",
+		scope: null,
+		apps: [{ name: "acme", template: "astro" }],
+		blocks: ["vitest"],
+	},
+	"expo-single": {
+		name: "acme",
+		shape: "single",
+		scope: null,
+		apps: [{ name: "acme", template: "expo" }],
+		blocks: [],
+	},
 	monorepo: {
 		name: "acme",
 		shape: "monorepo",
@@ -39,6 +53,8 @@ const variants: Record<string, ProjectSpec> = {
 		apps: [
 			{ name: "api", template: "fastify" },
 			{ name: "web", template: "nextjs" },
+			{ name: "site", template: "astro" },
+			{ name: "mobile", template: "expo" },
 		],
 		blocks: ["vitest"],
 	},
@@ -80,12 +96,14 @@ describe("block selection", () => {
 	it("applies a requested app block only to the apps that support it", () => {
 		const plan = planProject(variants.monorepo as ProjectSpec, context);
 		expect(plan.manifest.blocks).toContainEqual({ id: "vitest", target: "app", app: "api" });
+		expect(plan.manifest.blocks).not.toContainEqual({ id: "vitest", target: "app", app: "mobile" });
 		expect(plan.manifest.packages).toEqual([
 			{ name: "config", block: "config", path: "packages/config" },
 		]);
 	});
 
 	it.each([
+		[{ apps: [{ name: "acme", template: "expo" }] }, "Block vitest does not support expo."],
 		[{ blocks: ["nope"] }, "Unknown block: nope."],
 		[{ blocks: ["config"] }, "does not support single projects"],
 		[{ apps: [{ name: "acme", template: "vite" }] }, "Unknown template: vite."],

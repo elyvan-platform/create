@@ -247,7 +247,7 @@ describe("elyvan list", () => {
 		expect(await run(["list", "--json"], io)).toBe(0);
 		const catalog: unknown = JSON.parse(out());
 		expect(catalog).toMatchObject({
-			templates: [{ id: "fastify" }, { id: "nextjs" }],
+			templates: [{ id: "astro" }, { id: "expo" }, { id: "fastify" }, { id: "nextjs" }],
 			blocks: expect.arrayContaining([expect.objectContaining({ id: "vitest" })]),
 		});
 	});
@@ -261,7 +261,7 @@ describe("elyvan list", () => {
 	it("prints a human list", async () => {
 		const { io, out } = capture();
 		expect(await run(["list"], io)).toBe(0);
-		expect(out()).toContain("Templates\n  fastify");
+		expect(out()).toContain("Templates\n  astro");
 		expect(out()).toContain("  vitest");
 	});
 

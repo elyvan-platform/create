@@ -4,6 +4,9 @@ node_modules
 # Build output
 dist
 .next
+.astro
+.expo
+expo-env.d.ts
 next-env.d.ts
 *.tsbuildinfo
 .turbo

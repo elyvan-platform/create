@@ -10,15 +10,32 @@ export type Variant = {
 export const variants: readonly Variant[] = [
 	{ id: "fastify-single", args: ["--template", "fastify", "--with", "vitest"], pr: true },
 	{ id: "nextjs-single", args: ["--template", "nextjs", "--with", "vitest"], pr: true },
+	{ id: "astro-single", args: ["--template", "astro", "--with", "vitest"], pr: true },
+	{ id: "expo-single", args: ["--template", "expo"], pr: true },
 	{
-		id: "monorepo-fastify-nextjs",
-		args: ["--app", "api:fastify", "--app", "web:nextjs", "--with", "vitest"],
+		id: "monorepo-all",
+		args: [
+			"--app",
+			"api:fastify",
+			"--app",
+			"web:nextjs",
+			"--app",
+			"site:astro",
+			"--app",
+			"mobile:expo",
+			"--with",
+			"vitest",
+		],
 		pr: true,
 	},
 	{ id: "fastify-single-minimal", args: ["--template", "fastify"], pr: false },
 	{ id: "nextjs-single-minimal", args: ["--template", "nextjs"], pr: false },
+	{ id: "astro-single-minimal", args: ["--template", "astro"], pr: false },
 	{ id: "monorepo-minimal", args: ["--app", "api:fastify", "--app", "web:nextjs"], pr: false },
 ];
 
-/** App templates that run a server and must answer the operational endpoints. */
-export const serverTemplates: ReadonlySet<string> = new Set(["fastify", "nextjs"]);
+/**
+ * App templates that run a server and must answer the operational endpoints. The others (Expo)
+ * are validated by their build (`expo export`); device runtime is not validated.
+ */
+export const serverTemplates: ReadonlySet<string> = new Set(["astro", "fastify", "nextjs"]);

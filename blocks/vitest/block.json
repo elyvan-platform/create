@@ -6,7 +6,7 @@
 	"description": "Unit tests with Vitest, starting with the operational endpoints.",
 	"target": "app",
 	"supports": {
-		"templates": ["fastify", "nextjs"],
+		"templates": ["astro", "fastify", "nextjs"],
 		"shapes": ["single", "monorepo"]
 	},
 	"devDependencies": ["vitest"],

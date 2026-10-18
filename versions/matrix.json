@@ -5,20 +5,42 @@
 		"pnpm": "12.14.0"
 	},
 	"packages": {
+		"@astrojs/check": "0.9.10",
+		"@astrojs/node": "11.1.8",
 		"@biomejs/biome": "2.5.15",
 		"@types/node": "24.19.2",
 		"@types/react": "19.3.0",
 		"@types/react-dom": "19.3.0",
+		"astro": "7.4.0",
+		"expo": "58.0.14",
+		"expo-constants": "58.0.12",
+		"expo-linking": "58.0.13",
+		"expo-router": "58.0.23",
+		"expo-status-bar": "58.0.3",
 		"fastify": "5.12.7",
 		"next": "16.4.2",
-		"react": "19.3.1",
-		"react-dom": "19.3.1",
+		"react": "19.3.0",
+		"react-dom": "19.3.0",
+		"react-native": "0.88.0",
+		"react-native-safe-area-context": "5.10.1",
+		"react-native-screens": "4.30.0",
 		"turbo": "2.11.9",
-		"typescript": "7.0.2",
+		"typescript": "6.0.3",
 		"vitest": "5.0.5",
 		"zod": "4.6.7"
 	},
 	"families": {
-		"react": ["react", "react-dom", "@types/react", "@types/react-dom"]
+		"react": ["react", "react-dom", "@types/react", "@types/react-dom"],
+		"astro": ["astro", "@astrojs/node"],
+		"expo": [
+			"expo",
+			"expo-constants",
+			"expo-linking",
+			"expo-router",
+			"expo-status-bar",
+			"react-native",
+			"react-native-safe-area-context",
+			"react-native-screens"
+		]
 	}
 }
