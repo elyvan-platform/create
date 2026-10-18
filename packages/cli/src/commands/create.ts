@@ -1,16 +1,24 @@
 import { relative, resolve } from "node:path";
 import { z } from "zod";
-import { assetsRoot } from "../assets.js";
 import { type Command, type CommandValues, writeJson } from "../command.js";
 import { ensureEmptyDirectory, writeFiles } from "../engine/apply.js";
 import { type AppSpec, type Plan, type ProjectSpec, planProject } from "../engine/plan.js";
-import { kebabCase, type Shape, scopePattern, shapes } from "../engine/schema.js";
-import { loadUnits, loadVersionMatrix, type Units } from "../engine/units.js";
+import {
+	type AiLevel,
+	agents,
+	aiLevels,
+	kebabCase,
+	type Shape,
+	scopePattern,
+	shapes,
+} from "../engine/schema.js";
+import type { Units } from "../engine/units.js";
 import { CliError } from "../errors.js";
 import type { Io } from "../io.js";
 import type { Prompter } from "../prompts.js";
 import { runProcess } from "../run-process.js";
 import { cliVersion } from "../version.js";
+import { loadCatalogue } from "./shared.js";
 
 const usage = "elyvan create [name] [options]";
 
@@ -20,6 +28,7 @@ const help = `Options:
   --app <name>:<template>    App of a monorepo; repeat for several (default: api:fastify)
   --scope <@scope>           Internal package scope of a monorepo (default: @<name>)
   --with <block>             Add a block to every app that supports it; repeatable
+  --ai <none|standard|full>  AI development kit for Claude Code, Codex and Copilot (default: standard)
   --dir <path>               Target directory (default: ./<name>)
   --no-git                   Do not initialise a git repository
   --no-install               Do not install dependencies
@@ -36,6 +45,7 @@ const flagsSchema = z.strictObject({
 	app: z.array(z.string()).optional(),
 	scope: z.string().regex(scopePattern, "must look like @acme").optional(),
 	with: z.array(z.string()).optional(),
+	ai: z.enum(aiLevels).optional(),
 	dir: z.string().min(1).optional(),
 	git: z.boolean().optional(),
 	install: z.boolean().optional(),
@@ -200,6 +210,26 @@ async function resolveAnswers(
 		}
 	}
 
+	const ai: AiLevel =
+		flags.ai ??
+		(prompter === null
+			? "standard"
+			: await prompter.select(
+					"AI development kit",
+					[
+						{
+							value: "standard",
+							label: "Standard — AGENTS.md, adapters, instructions, stack skills, lessons",
+						},
+						{
+							value: "full",
+							label: "Full — standard + journal, change reports, product approval, readiness gates",
+						},
+						{ value: "none", label: "None" },
+					],
+					"standard",
+				));
+
 	const git =
 		flags.git ??
 		(prompter === null ? true : await prompter.confirm("Initialise a git repository?", true));
@@ -207,7 +237,18 @@ async function resolveAnswers(
 		flags.install ??
 		(prompter === null ? true : await prompter.confirm("Install dependencies with pnpm?", true));
 
-	return { spec: { name, shape, scope, apps, blocks }, git, install };
+	return {
+		spec: {
+			name,
+			shape,
+			scope,
+			apps,
+			blocks,
+			ai: { level: ai, agents: [...agents], extraSkills: [] },
+		},
+		git,
+		install,
+	};
 }
 
 function describe(plan: Plan): string {
@@ -269,6 +310,7 @@ export const createCommand: Command = {
 		app: { type: "string", multiple: true },
 		scope: { type: "string" },
 		with: { type: "string", multiple: true },
+		ai: { type: "string" },
 		dir: { type: "string" },
 		git: { type: "boolean" },
 		install: { type: "boolean" },
@@ -280,8 +322,8 @@ export const createCommand: Command = {
 		if (args.length > 1) {
 			throw new CliError(`Unexpected argument: ${args[1]}`, { hint: `Usage: ${usage}` });
 		}
-		const root = assetsRoot();
-		const units = loadUnits(root);
+		const catalogue = loadCatalogue();
+		const { units } = catalogue;
 		const prompter = flags.yes === true ? null : io.prompter;
 		let answers: Answers;
 		try {
@@ -289,11 +331,7 @@ export const createCommand: Command = {
 		} finally {
 			prompter?.close();
 		}
-		const plan = planProject(answers.spec, {
-			units,
-			versions: loadVersionMatrix(root),
-			cliVersion: cliVersion(),
-		});
+		const plan = planProject(answers.spec, { ...catalogue, cliVersion: cliVersion() });
 		const dir = resolve(io.cwd, flags.dir ?? answers.spec.name);
 		const dryRun = flags["dry-run"] === true;
 		if (dryRun) {

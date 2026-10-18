@@ -5,5 +5,6 @@
 	"title": "Base layer",
 	"description": "TypeScript strict, Biome, Node and pnpm pinning, editor and git settings.",
 	"target": "project",
+	"skills": ["project-conventions"],
 	"devDependencies": ["@biomejs/biome"]
 }

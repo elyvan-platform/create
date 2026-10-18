@@ -65,6 +65,8 @@ const contributions = {
 	devDependencies: z.array(npmName).default([]),
 	scripts: scripts.default({}),
 	env: z.array(envVarSchema).default([]),
+	/** Catalogue skills (`ai-kit/skills`) installed wherever the unit is used. */
+	skills: z.array(unitId).default([]),
 };
 
 export const templateManifestSchema = z
@@ -117,7 +119,6 @@ export const blockManifestSchema = z
 			.refine((value) => Object.keys(value).length === 0, "compose contributions arrive in Phase 3")
 			.default({}),
 		ci: z.array(z.unknown()).max(0, "CI contributions arrive in Phase 3").default([]),
-		skills: z.array(z.unknown()).max(0, "skill contributions arrive in Phase 2").default([]),
 	})
 	.superRefine((manifest, context) => {
 		if (manifest.env.length > 0 && manifest.target !== "app") {
@@ -156,6 +157,24 @@ export const versionMatrixSchema = z
 	});
 export type VersionMatrix = z.infer<typeof versionMatrixSchema>;
 
+export const agents = ["claude-code", "codex", "copilot"] as const;
+export type Agent = (typeof agents)[number];
+export const aiLevels = ["none", "standard", "full"] as const;
+export type AiLevel = (typeof aiLevels)[number];
+
+export const aiSectionSchema = z.strictObject({
+	level: z.enum(aiLevels),
+	agents: z.array(z.enum(agents)),
+	skills: z.array(unitId),
+	prompts: z.array(unitId),
+});
+export type AiSection = z.infer<typeof aiSectionSchema>;
+
+export const kitManifestSchema = z.strictObject({
+	schemaVersion: z.literal(1),
+	skills: z.record(unitId, z.enum(["stack", "process"])),
+});
+
 export const projectManifestSchema = z.strictObject({
 	schemaVersion: z.literal(1),
 	name: unitId,
@@ -171,6 +190,6 @@ export const projectManifestSchema = z.strictObject({
 			app: unitId.optional(),
 		}),
 	),
-	ai: z.null(),
+	ai: aiSectionSchema.nullable(),
 });
 export type ProjectManifest = z.infer<typeof projectManifestSchema>;

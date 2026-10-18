@@ -5,6 +5,7 @@
 	"title": "Expo",
 	"description": "Expo Router app for iOS and Android with a single screen.",
 	"target": "app",
+	"skills": ["expo-app"],
 	"defaultAppName": "mobile",
 	"requires": ["env"],
 	"dependencies": [

@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,7 +24,53 @@ type Manifest = {
 		readonly template: string;
 		readonly path: string;
 	}[];
+	readonly ai: { readonly level: string; readonly agents: readonly string[] } | null;
 };
+
+/** Each agent's entry points exist where it reads them, and every skill is well formed. */
+function checkAiKit(dir: string, agents: readonly string[]): { ok: boolean; output: string } {
+	const problems: string[] = [];
+	const read = (path: string): string | null =>
+		existsSync(join(dir, path)) ? readFileSync(join(dir, path), "utf8") : null;
+	if (read("AGENTS.md") === null) {
+		problems.push("AGENTS.md missing");
+	}
+	const skillsDir = join(dir, ".agents/skills");
+	const skills = existsSync(skillsDir) ? readdirSync(skillsDir) : [];
+	if (skills.length === 0) {
+		problems.push(".agents/skills is empty");
+	}
+	for (const skill of skills) {
+		const name = /^---\nname: (.+)\n/.exec(read(`.agents/skills/${skill}/SKILL.md`) ?? "")?.[1];
+		if (name !== skill) {
+			problems.push(`.agents/skills/${skill}/SKILL.md: frontmatter name is ${name ?? "missing"}`);
+		}
+	}
+	if (agents.includes("claude-code")) {
+		if (!(read("CLAUDE.md") ?? "").startsWith("@AGENTS.md\n")) {
+			problems.push("CLAUDE.md does not import @AGENTS.md");
+		}
+		const link = join(dir, ".claude/skills");
+		if (!existsSync(link) || realpathSync(link) !== realpathSync(skillsDir)) {
+			problems.push(".claude/skills does not resolve to .agents/skills");
+		}
+		if (read(".claude/commands/spec.md") === null) {
+			problems.push(".claude/commands/spec.md missing");
+		}
+	}
+	if (
+		agents.includes("copilot") &&
+		(read(".github/copilot-instructions.md") === null ||
+			read(".github/prompts/spec.prompt.md") === null)
+	) {
+		problems.push("Copilot instructions or prompt files missing");
+	}
+	const summary = `[harness] ${skills.length} skills; agents: ${agents.join(", ")}`;
+	return {
+		ok: problems.length === 0,
+		output: problems.length === 0 ? summary : problems.join("\n"),
+	};
+}
 
 const repoRoot = new URL("../../", import.meta.url).pathname;
 const cli = join(repoRoot, "packages/cli/dist/bin.js");
@@ -212,7 +258,7 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 	// Baseline after install: the pipeline must not change any tracked or unignored file.
 	await run("install", "pnpm", ["install"]);
 	await run("stage", "git", ["add", "--all"]);
-	for (const script of ["check", "typecheck", "test", "build"]) {
+	for (const script of ["check", "typecheck", "test", "build", ...(variant.scripts ?? [])]) {
 		await run(script, "pnpm", [script]);
 	}
 	await step(
@@ -231,6 +277,10 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 	const manifest: Manifest | null = existsSync(join(dir, "elyvan.json"))
 		? JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"))
 		: null;
+	if (manifest?.ai !== undefined && manifest.ai !== null && manifest.ai.level !== "none") {
+		const agents = manifest.ai.agents;
+		await step("ai kit", "agent entry points and skills", async () => checkAiKit(dir, agents));
+	}
 	for (const app of manifest?.apps ?? []) {
 		if (serverTemplates.has(app.template)) {
 			await step(`smoke ${app.name}`, "pnpm start + GET /health /ready /version", () =>

@@ -33,6 +33,7 @@ export type Unit = {
 	readonly defaultScripts: Readonly<Record<string, string>>;
 	readonly defaultAppName: string | null;
 	readonly env: readonly EnvVar[];
+	readonly skills: readonly string[];
 	readonly dir: string;
 };
 
@@ -91,6 +92,7 @@ function fromTemplate(dir: string): Unit {
 		defaultScripts: manifest.defaultScripts,
 		defaultAppName: manifest.defaultAppName ?? null,
 		env: manifest.env,
+		skills: manifest.skills,
 		dir,
 	};
 }
@@ -112,6 +114,7 @@ function fromBlock(dir: string): Unit {
 		defaultScripts: {},
 		defaultAppName: null,
 		env: manifest.env,
+		skills: manifest.skills,
 		dir,
 	};
 }

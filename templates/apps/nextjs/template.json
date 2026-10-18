@@ -5,6 +5,7 @@
 	"title": "Next.js",
 	"description": "Next.js App Router app with /health, /ready and /version.",
 	"target": "app",
+	"skills": ["nextjs-app"],
 	"defaultAppName": "web",
 	"requires": ["env"],
 	"dependencies": ["next", "react", "react-dom"],

@@ -3,6 +3,8 @@ export type Variant = {
 	readonly id: string;
 	readonly args: readonly string[];
 	readonly pr: boolean;
+	/** Extra `pnpm` scripts run after `build`. */
+	readonly scripts?: readonly string[];
 };
 
 // The PR subset covers every template and both shapes; the rest runs nightly, on versions/
@@ -25,13 +27,20 @@ export const variants: readonly Variant[] = [
 			"mobile:expo",
 			"--with",
 			"vitest",
+			"--ai",
+			"full",
 		],
 		pr: true,
+		scripts: ["changes:check"],
 	},
-	{ id: "fastify-single-minimal", args: ["--template", "fastify"], pr: false },
-	{ id: "nextjs-single-minimal", args: ["--template", "nextjs"], pr: false },
-	{ id: "astro-single-minimal", args: ["--template", "astro"], pr: false },
-	{ id: "monorepo-minimal", args: ["--app", "api:fastify", "--app", "web:nextjs"], pr: false },
+	{ id: "fastify-single-minimal", args: ["--template", "fastify", "--ai", "none"], pr: false },
+	{ id: "nextjs-single-minimal", args: ["--template", "nextjs", "--ai", "none"], pr: false },
+	{ id: "astro-single-minimal", args: ["--template", "astro", "--ai", "none"], pr: false },
+	{
+		id: "monorepo-minimal",
+		args: ["--app", "api:fastify", "--app", "web:nextjs", "--ai", "none"],
+		pr: false,
+	},
 ];
 
 /**

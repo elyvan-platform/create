@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { CliError } from "../errors.js";
+import { type AiOptions, planAiKit } from "./ai.js";
 import { type EnvUnit, renderEnvExample, renderEnvIndex, renderEnvUnit } from "./env.js";
 import { EngineError } from "./errors.js";
 import { formatJson } from "./format.js";
+import type { Kit } from "./kit.js";
 import { listFiles, outputPath, type Placeholders, render } from "./render.js";
 import type { ProjectManifest, Shape, VersionMatrix } from "./schema.js";
 import type { Unit, Units } from "./units.js";
@@ -24,12 +26,14 @@ export type ProjectSpec = {
 	readonly apps: readonly AppSpec[];
 	/** Blocks requested by the user; app blocks apply to every app that supports them. */
 	readonly blocks: readonly string[];
+	/** AI kit to generate; absent leaves `ai: null` in the manifest. */
+	readonly ai?: AiOptions;
 };
 
-export type PlannedFile = {
-	readonly path: string;
-	readonly content: string;
-};
+/** A file with its content, or a symbolic link to `target` (relative to the link's folder). */
+export type PlannedFile =
+	| { readonly path: string; readonly content: string }
+	| { readonly path: string; readonly target: string };
 
 export type Plan = {
 	readonly files: readonly PlannedFile[];
@@ -40,6 +44,8 @@ export type PlanContext = {
 	readonly units: Units;
 	readonly versions: VersionMatrix;
 	readonly cliVersion: string;
+	/** Required when the specification asks for an AI kit. */
+	readonly kit?: Kit;
 };
 
 type Application = {
@@ -404,22 +410,46 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 		}
 	}
 
+	let manifest = projectManifest(spec, context, selection, applied);
+	const links: PlannedFile[] = [];
+	if (spec.ai !== undefined) {
+		if (context.kit === undefined) {
+			throw new EngineError("An AI kit was requested without the kit catalogue.");
+		}
+		const aiPlan = planAiKit(manifest, { units, versions, kit: context.kit }, spec.ai);
+		for (const file of aiPlan.files) {
+			if ("target" in file) {
+				links.push(file);
+			} else {
+				addFile(file.path, file.content, "ai-kit");
+			}
+		}
+		const root = packageJsonAt(".", "ai-kit");
+		for (const [name, command] of Object.entries(aiPlan.scripts)) {
+			if (root.scripts.has(name)) {
+				throw new EngineError(`The AI kit redefines the "${name}" script.`);
+			}
+			root.scripts.set(name, command);
+		}
+		manifest = { ...manifest, ai: aiPlan.ai };
+	}
+
 	const catalog = new Map<string, string>();
-	for (const [path, manifest] of packageJsons) {
+	for (const [path, packageJson] of packageJsons) {
 		const sorted = (entries: Map<string, string>) =>
 			entries.size === 0
 				? undefined
 				: Object.fromEntries([...entries].sort(([left], [right]) => (left < right ? -1 : 1)));
-		const leading = leadingPackageJsonFields.filter((field) => field in manifest.fields);
+		const leading = leadingPackageJsonFields.filter((field) => field in packageJson.fields);
 		const document = {
-			...Object.fromEntries(leading.map((field) => [field, manifest.fields[field]])),
-			...manifest.fields,
-			scripts: manifest.scripts.size === 0 ? undefined : Object.fromEntries(manifest.scripts),
-			dependencies: sorted(manifest.dependencies),
-			devDependencies: sorted(manifest.devDependencies),
+			...Object.fromEntries(leading.map((field) => [field, packageJson.fields[field]])),
+			...packageJson.fields,
+			scripts: packageJson.scripts.size === 0 ? undefined : Object.fromEntries(packageJson.scripts),
+			dependencies: sorted(packageJson.dependencies),
+			devDependencies: sorted(packageJson.devDependencies),
 		};
 		addFile(path, formatJson(document), "engine");
-		for (const [name, specifier] of [...manifest.dependencies, ...manifest.devDependencies]) {
+		for (const [name, specifier] of [...packageJson.dependencies, ...packageJson.devDependencies]) {
 			if (specifier !== "catalog:") {
 				continue;
 			}
@@ -432,13 +462,12 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	}
 	addFile("pnpm-workspace.yaml", renderWorkspace(spec.shape, catalog), "engine");
 
-	const manifest = projectManifest(spec, context, selection, applied);
 	addFile("elyvan.json", formatJson(manifest), "engine");
 
 	return {
-		files: [...files]
-			.map(([path, content]) => ({ path, content }))
-			.sort((left, right) => (left.path < right.path ? -1 : 1)),
+		files: [...[...files].map(([path, content]) => ({ path, content })), ...links].sort(
+			(left, right) => (left.path < right.path ? -1 : 1),
+		),
 		manifest,
 	};
 }

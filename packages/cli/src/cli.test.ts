@@ -171,13 +171,14 @@ describe("elyvan create", () => {
 			"nextjs",
 			"site",
 			false,
+			"none",
 		];
 		const asked: string[] = [];
 		const next = (question: string): unknown => {
 			asked.push(question);
 			return answers.shift();
 		};
-		const { io, out } = capture(cwd);
+		const { io, out, err } = capture(cwd);
 		const interactive = {
 			...io,
 			prompter: {
@@ -197,7 +198,9 @@ describe("elyvan create", () => {
 				close: () => {},
 			},
 		};
-		expect(await run(["create", "acme", ...quiet, "--json", "--dry-run"], interactive)).toBe(0);
+		const code = await run(["create", "acme", ...quiet, "--json", "--dry-run"], interactive);
+		expect(err()).toBe("");
+		expect(code).toBe(0);
 		expect(answers).toEqual([]);
 		expect(JSON.parse(out())).toMatchObject({
 			manifest: {
@@ -269,5 +272,107 @@ describe("elyvan list", () => {
 		const { io, err } = capture();
 		expect(await run(["list", "apps"], io)).toBe(1);
 		expect(err()).toContain("Unexpected argument: apps");
+	});
+});
+
+describe("elyvan ai, skills and new", () => {
+	async function project(ai: string): Promise<string> {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-ai-"));
+		const { io } = capture(cwd);
+		expect(await run(["create", "acme", "--yes", "--no-git", "--no-install", "--ai", ai], io)).toBe(
+			0,
+		);
+		return join(cwd, "acme");
+	}
+
+	function manifest(dir: string): { ai: { level: string; skills: string[] } | null } {
+		return JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"));
+	}
+
+	it("sets up the kit later, once", async () => {
+		const root = await project("none");
+		expect(manifest(root).ai).toMatchObject({ level: "none" });
+		const init = capture(root);
+		expect(
+			await run(["ai", "init", "--level", "full", "--agent", "codex", "--json"], init.io),
+		).toBe(0);
+		const result: unknown = JSON.parse(init.out());
+		expect(result).toMatchObject({ ai: { level: "full", agents: ["codex"], prompts: [] } });
+		expect(existsSync(join(root, "AGENTS.md"))).toBe(true);
+		expect(existsSync(join(root, "CLAUDE.md"))).toBe(false);
+		expect(existsSync(join(root, ".agents/skills/spec-review/SKILL.md"))).toBe(true);
+		const pkg: { scripts: Record<string, string> } = JSON.parse(
+			readFileSync(join(root, "package.json"), "utf8"),
+		);
+		expect(pkg.scripts["changes:check"]).toBe("node scripts/validate-change-reports.ts");
+
+		const again = capture(root);
+		expect(await run(["ai", "init", "--yes"], again.io)).toBe(1);
+		expect(again.err()).toContain("already set up");
+	});
+
+	it("refuses to overwrite existing files", async () => {
+		const root = await project("none");
+		writeFileSync(join(root, "AGENTS.md"), "mine\n");
+		const init = capture(root);
+		expect(await run(["ai", "init", "--yes"], init.io)).toBe(1);
+		expect(init.err()).toContain("AGENTS.md");
+		expect(readFileSync(join(root, "AGENTS.md"), "utf8")).toBe("mine\n");
+		expect(manifest(root).ai).toMatchObject({ level: "none" });
+	});
+
+	it("adds, updates and removes skills", async () => {
+		const dir = await project("standard");
+		const add = capture(dir);
+		expect(await run(["skills", "add", "spec-review"], add.io)).toBe(0);
+		expect(manifest(dir).ai?.skills).toContain("spec-review");
+
+		const list = capture(dir);
+		expect(await run(["skills", "list", "--json"], list.io)).toBe(0);
+		const listed: { skills: { name: string; installed: boolean }[] } = JSON.parse(list.out());
+		expect(listed.skills.find((skill) => skill.name === "spec-review")?.installed).toBe(true);
+
+		const skillFile = join(dir, ".agents/skills/spec-review/SKILL.md");
+		writeFileSync(skillFile, "edited\n");
+		const refused = capture(dir);
+		expect(await run(["skills", "update"], refused.io)).toBe(1);
+		expect(refused.err()).toContain("--yes");
+		expect(readFileSync(skillFile, "utf8")).toBe("edited\n");
+		const update = capture(dir);
+		expect(await run(["skills", "update", "--yes"], update.io)).toBe(0);
+		expect(readFileSync(skillFile, "utf8")).toContain("name: spec-review");
+
+		const remove = capture(dir);
+		expect(await run(["skills", "remove", "spec-review", "--yes"], remove.io)).toBe(0);
+		expect(existsSync(skillFile)).toBe(false);
+		expect(manifest(dir).ai?.skills).not.toContain("spec-review");
+	});
+
+	it("needs the kit before adding skills", async () => {
+		const dir = await project("none");
+		const { io, err } = capture(dir);
+		expect(await run(["skills", "add", "spec-review"], io)).toBe(1);
+		expect(err()).toContain("elyvan ai init");
+	});
+
+	it("creates documents from templates", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "elyvan-new-"));
+		const spec = capture(dir);
+		expect(await run(["new", "spec", "Checkout", "flow"], spec.io)).toBe(0);
+		expect(readFileSync(join(dir, "docs/specs/checkout-flow.md"), "utf8")).toContain(
+			"# Spec — Checkout flow",
+		);
+		expect(await run(["new", "adr", "Use queues"], capture(dir).io)).toBe(0);
+		expect(await run(["new", "adr", "Use caches"], capture(dir).io)).toBe(0);
+		expect(existsSync(join(dir, "docs/adr/0002-use-caches.md"))).toBe(true);
+		const pr = capture(dir);
+		expect(await run(["new", "pr", "Add checkout"], pr.io)).toBe(0);
+		expect(pr.out()).toContain("## What changed");
+		const again = capture(dir);
+		expect(await run(["new", "spec", "Checkout flow"], again.io)).toBe(1);
+		expect(again.err()).toContain("already exists");
+		const unknown = capture(dir);
+		expect(await run(["new", "memo", "x"], unknown.io)).toBe(1);
+		expect(unknown.err()).toContain("Types: adr");
 	});
 });

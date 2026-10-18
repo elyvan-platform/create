@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { CliError } from "../errors.js";
 import type { PlannedFile } from "./plan.js";
@@ -21,8 +21,8 @@ export function ensureEmptyDirectory(dir: string): void {
 }
 
 /**
- * Writes every planned file. Files are created exclusively (`wx`), so an existing file is never
- * overwritten; on failure the error states how many files were written.
+ * Writes every planned file and link. Files are created exclusively (`wx`) and links fail on an
+ * existing path, so nothing is overwritten; on failure the error states how many were written.
  */
 export function writeFiles(dir: string, files: readonly PlannedFile[]): void {
 	let written = 0;
@@ -30,7 +30,11 @@ export function writeFiles(dir: string, files: readonly PlannedFile[]): void {
 		const path = join(dir, file.path);
 		try {
 			mkdirSync(dirname(path), { recursive: true });
-			writeFileSync(path, file.content, { flag: "wx" });
+			if ("target" in file) {
+				symlinkSync(file.target, path, "dir");
+			} else {
+				writeFileSync(path, file.content, { flag: "wx" });
+			}
 		} catch (error) {
 			const reason = error instanceof Error ? error.message : String(error);
 			throw new CliError(`Could not write ${file.path}: ${reason}`, {

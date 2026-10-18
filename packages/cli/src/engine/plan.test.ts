@@ -7,11 +7,19 @@ import { assetsRoot } from "../assets.js";
 import { CliError } from "../errors.js";
 import { writeFiles } from "./apply.js";
 import { EngineError } from "./errors.js";
+import { loadKit } from "./kit.js";
 import { type PlanContext, type ProjectSpec, planProject } from "./plan.js";
+import { agents } from "./schema.js";
 import { loadUnits, loadVersionMatrix } from "./units.js";
 
 function contextFor(root: string): PlanContext {
-	return { units: loadUnits(root), versions: loadVersionMatrix(root), cliVersion: "0.0.0-test" };
+	const units = loadUnits(root);
+	return {
+		units,
+		versions: loadVersionMatrix(root),
+		kit: loadKit(root, units),
+		cliVersion: "0.0.0-test",
+	};
 }
 
 const context = contextFor(assetsRoot());
@@ -24,6 +32,7 @@ const variants: Record<string, ProjectSpec> = {
 		scope: null,
 		apps: [{ name: "acme", template: "fastify" }],
 		blocks: ["vitest"],
+		ai: { level: "standard", agents: [...agents], extraSkills: [] },
 	},
 	"nextjs-single-minimal": {
 		name: "acme",
@@ -57,11 +66,12 @@ const variants: Record<string, ProjectSpec> = {
 			{ name: "mobile", template: "expo" },
 		],
 		blocks: ["vitest"],
+		ai: { level: "full", agents: [...agents], extraSkills: [] },
 	},
 };
 
 const keyFiles =
-	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json)$|\/env\/(index|fastify)\.ts$/;
+	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify)\.ts$/;
 
 describe.each(Object.entries(variants))("plan %s", (_id, spec) => {
 	const plan = planProject(spec, context);
@@ -72,11 +82,15 @@ describe.each(Object.entries(variants))("plan %s", (_id, spec) => {
 
 	it("matches the key file snapshots", () => {
 		const files = plan.files.filter((file) => keyFiles.test(file.path));
-		expect(Object.fromEntries(files.map((file) => [file.path, file.content]))).toMatchSnapshot();
+		const contents = files.map((file) => [
+			file.path,
+			"target" in file ? `-> ${file.target}` : file.content,
+		]);
+		expect(Object.fromEntries(contents)).toMatchSnapshot();
 	});
 
 	it("never references private packages", () => {
-		const leaks = plan.files.filter((file) => /@elyvan/.test(file.content));
+		const leaks = plan.files.filter((file) => "content" in file && /@elyvan/.test(file.content));
 		expect(leaks.map((file) => file.path)).toEqual([]);
 	});
 
@@ -118,7 +132,7 @@ describe("block selection", () => {
 describe("engine guards", () => {
 	function fixture(edit: (root: string) => void): PlanContext {
 		const root = mkdtempSync(join(tmpdir(), "elyvan-assets-"));
-		for (const dir of ["templates", "blocks", "versions"]) {
+		for (const dir of ["templates", "blocks", "versions", "ai-kit"]) {
 			cpSync(join(assetsRoot(), dir), join(root, dir), { recursive: true });
 		}
 		edit(root);

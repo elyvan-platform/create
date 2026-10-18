@@ -257,13 +257,37 @@ export type Env = z.infer<typeof envSchema>;
 
 exports[`plan fastify-single > matches the file list snapshot 1`] = `
 [
+  ".agents/skills/fastify-api/SKILL.md",
+  ".agents/skills/project-conventions/SKILL.md",
+  ".agents/skills/vitest-testing/SKILL.md",
+  ".claude/commands/adr.md",
+  ".claude/commands/framing.md",
+  ".claude/commands/plan.md",
+  ".claude/commands/pr.md",
+  ".claude/commands/readiness.md",
+  ".claude/commands/spec.md",
+  ".claude/skills",
   ".editorconfig",
   ".env.example",
+  ".github/copilot-instructions.md",
+  ".github/instructions/app-acme.instructions.md",
+  ".github/instructions/commits.instructions.md",
+  ".github/instructions/typescript.instructions.md",
+  ".github/prompts/adr.prompt.md",
+  ".github/prompts/framing.prompt.md",
+  ".github/prompts/plan.prompt.md",
+  ".github/prompts/pr.prompt.md",
+  ".github/prompts/readiness.prompt.md",
+  ".github/prompts/spec.prompt.md",
+  ".github/pull_request_template.md",
   ".gitignore",
   ".nvmrc",
+  "AGENTS.md",
+  "CLAUDE.md",
   "README.md",
   "biome.json",
   "elyvan.json",
+  "lessons.md",
   "package.json",
   "pnpm-workspace.yaml",
   "scripts/env-example.ts",
@@ -284,6 +308,50 @@ exports[`plan fastify-single > matches the file list snapshot 1`] = `
 
 exports[`plan fastify-single > matches the key file snapshots 1`] = `
 {
+  ".claude/commands/spec.md": "---
+description: "Write a feature spec — objective, scope, rules and testable acceptance criteria."
+argument-hint: "<feature>"
+---
+
+Write a feature spec for: $ARGUMENTS
+
+- Read the related framing, existing specs and the code areas involved first.
+- Every acceptance criterion must be testable; every rule must be unambiguous.
+- Separate scope from out-of-scope explicitly; flag hidden scope.
+- Ask for missing facts instead of inventing them; list them under "Open questions".
+- Finish by reviewing it with the \`spec-review\` skill when it is installed.
+
+Save it as \`docs/specs/<slug>.md\`, where \`<slug>\` is a short kebab-case name. Never overwrite an existing file.
+
+Use this structure:
+
+\`\`\`markdown
+# Spec — <title>
+
+- **Date:** <YYYY-MM-DD>
+- **Status:** Draft
+
+## Objective
+
+## Users and context
+
+## Scope
+
+## Out of scope
+
+## Product rules
+
+## Technical rules
+
+## Acceptance criteria
+
+- [ ]
+
+## Risks
+
+## Open questions
+\`\`\`
+",
   ".env.example": "# Generated from the environment schema in src/env. Run \`pnpm env:example\` after changing it.
 
 # Port the server listens on.
@@ -294,6 +362,98 @@ HOST=0.0.0.0
 
 # Minimum level of the logs the server writes.
 LOG_LEVEL=info
+",
+  "AGENTS.md": "# AGENTS.md
+
+Canonical rules for AI coding agents (Claude Code, Codex, GitHub Copilot) working in acme.
+Tool-specific files (\`CLAUDE.md\`, \`.github/copilot-instructions.md\`) are thin adapters and never
+override this file.
+
+## 1. Project
+
+A single-app project: one Fastify app at the repository root.
+
+| Path | Name | Contents |
+|---|---|---|
+| \`.\` | acme | Fastify app |
+
+Requirements: Node.js 24 (\`.nvmrc\`) and pnpm 12.14.0. \`elyvan.json\` records how
+the project was generated; the project never depends on the generator to install, build or run.
+
+## 2. Documents
+
+| Document | Role |
+|---|---|
+| \`AGENTS.md\` | Canonical rules (this file) |
+| \`CLAUDE.md\`, \`.github/copilot-instructions.md\` | Thin adapters — never redefine rules |
+| \`.github/instructions/*.instructions.md\` | Rules per area |
+| \`.agents/skills/*/SKILL.md\` | Task execution guides (\`.claude/skills\` points to the same folder) |
+| \`lessons.md\` | Operational memory — read the entries of the area before relevant work |
+
+Precedence on conflict: \`AGENTS.md\` → area instructions → skills.
+
+Area instructions:
+
+- \`.github/instructions/typescript.instructions.md\` — TypeScript rules for every app and package.
+- \`.github/instructions/commits.instructions.md\` — Use when writing commit messages or preparing branches and pull requests.
+- \`.github/instructions/app-acme.instructions.md\` — Rules for the acme Fastify API.
+
+Skills live in \`.agents/skills/<name>/SKILL.md\`; load only the ones whose \`description\` matches
+the task.
+
+## 3. Principles
+
+1. **pnpm only.** Dependency versions live once, in the \`catalog\` of \`pnpm-workspace.yaml\`;
+   every \`package.json\` uses \`catalog:\`.
+2. **Shared operational contract.** Every app validates its environment with Zod (\`src/env/\`,
+   \`.env.example\` generated from it) and keeps the uniform scripts \`dev\`, \`build\`, \`check\`,
+   \`typecheck\`, \`test\`; every server answers \`/health\`, \`/ready\` and \`/version\`.
+3. **TypeScript strict, erasable syntax only.** Biome is the only linter and formatter.
+4. **Never swallow errors.** A failure never becomes an empty list, a neutral state or a silent
+   exit; distinguish auth errors (401/403) from technical errors (5xx).
+5. **No secrets in the repository** or in client bundles.
+
+## 4. Working rules
+
+- Read the relevant code, area instructions and lessons before changing anything; treat a
+  diagnosis in a prompt as a hypothesis and verify it against the code.
+- Smallest coherent change; no silent scope increase — propose out-of-scope work instead.
+- Confirm the behaviour of external libraries and services in their official documentation or
+  real output; never invent options, fields or endpoints.
+- After three materially different failed approaches to the same goal, stop and report the
+  symptom, what was tried and the evidence.
+- Update docs when reality changes.
+
+## 5. Validation
+
+Before declaring a change done, run and report:
+
+\`\`\`bash
+pnpm check       # Biome + .env.example freshness
+pnpm typecheck
+pnpm test
+pnpm build
+\`\`\`
+
+For servers, also start the build (\`pnpm start\`) and request \`/health\`. Mobile apps: \`pnpm build\`
+exports the bundles; device runtime is a separate manual check. Report only what actually ran;
+a change that was not built is not validated.
+
+## 6. Final report
+
+- Summary of the change and files changed
+- Validation: exact commands and the result of each
+- What was not validated, why, and the residual risk
+- Risks, limitations and follow-ups
+",
+  "CLAUDE.md": "@AGENTS.md
+
+## Claude Code
+
+- \`AGENTS.md\` (imported above) is the canonical source of rules; this file only adds
+  Claude-specific notes and never overrides it.
+- Skills are in \`.claude/skills\`, which points to \`.agents/skills\`.
+- Project commands are in \`.claude/commands\` (\`/spec\`, \`/plan\`, …).
 ",
   "elyvan.json": "{
 	"schemaVersion": 1,
@@ -323,7 +483,12 @@ LOG_LEVEL=info
 			"app": "acme"
 		}
 	],
-	"ai": null
+	"ai": {
+		"level": "standard",
+		"agents": ["claude-code", "codex", "copilot"],
+		"skills": ["fastify-api", "project-conventions", "vitest-testing"],
+		"prompts": ["adr", "framing", "plan", "pr", "readiness", "spec"]
+	}
 }
 ",
   "package.json": "{
@@ -415,9 +580,45 @@ export type Env = z.infer<typeof envSchema>;
 
 exports[`plan monorepo > matches the file list snapshot 1`] = `
 [
+  ".agents/skills/astro-site/SKILL.md",
+  ".agents/skills/expo-app/SKILL.md",
+  ".agents/skills/fastify-api/SKILL.md",
+  ".agents/skills/feedback-review/SKILL.md",
+  ".agents/skills/framing-review/SKILL.md",
+  ".agents/skills/monorepo/SKILL.md",
+  ".agents/skills/nextjs-app/SKILL.md",
+  ".agents/skills/plan-review/SKILL.md",
+  ".agents/skills/project-conventions/SKILL.md",
+  ".agents/skills/readiness-check/SKILL.md",
+  ".agents/skills/spec-review/SKILL.md",
+  ".agents/skills/technical-review/SKILL.md",
+  ".agents/skills/vitest-testing/SKILL.md",
+  ".claude/commands/adr.md",
+  ".claude/commands/framing.md",
+  ".claude/commands/plan.md",
+  ".claude/commands/pr.md",
+  ".claude/commands/readiness.md",
+  ".claude/commands/spec.md",
+  ".claude/skills",
   ".editorconfig",
+  ".github/copilot-instructions.md",
+  ".github/instructions/app-api.instructions.md",
+  ".github/instructions/app-mobile.instructions.md",
+  ".github/instructions/app-site.instructions.md",
+  ".github/instructions/app-web.instructions.md",
+  ".github/instructions/commits.instructions.md",
+  ".github/instructions/typescript.instructions.md",
+  ".github/prompts/adr.prompt.md",
+  ".github/prompts/framing.prompt.md",
+  ".github/prompts/plan.prompt.md",
+  ".github/prompts/pr.prompt.md",
+  ".github/prompts/readiness.prompt.md",
+  ".github/prompts/spec.prompt.md",
+  ".github/pull_request_template.md",
   ".gitignore",
   ".nvmrc",
+  "AGENTS.md",
+  "CLAUDE.md",
   "README.md",
   "apps/api/.env.example",
   "apps/api/package.json",
@@ -474,18 +675,202 @@ exports[`plan monorepo > matches the file list snapshot 1`] = `
   "apps/web/src/instrumentation.ts",
   "apps/web/tsconfig.json",
   "biome.json",
+  "docs/changes/README.md",
+  "docs/products/README.md",
+  "docs/products/_template/approval.md",
+  "docs/products/_template/plan.md",
+  "docs/products/_template/spec.md",
+  "docs/products/_template/vision.md",
+  "docs/readiness/README.md",
   "elyvan.json",
+  "journal.md",
+  "lessons.md",
   "package.json",
   "packages/config/README.md",
   "packages/config/package.json",
   "packages/config/tsconfig.base.json",
   "pnpm-workspace.yaml",
+  "scripts/validate-change-reports.ts",
   "turbo.json",
 ]
 `;
 
 exports[`plan monorepo > matches the key file snapshots 1`] = `
 {
+  ".claude/commands/spec.md": "---
+description: "Write a feature spec — objective, scope, rules and testable acceptance criteria."
+argument-hint: "<feature>"
+---
+
+Write a feature spec for: $ARGUMENTS
+
+- Read the related framing, existing specs and the code areas involved first.
+- Every acceptance criterion must be testable; every rule must be unambiguous.
+- Separate scope from out-of-scope explicitly; flag hidden scope.
+- Ask for missing facts instead of inventing them; list them under "Open questions".
+- Finish by reviewing it with the \`spec-review\` skill when it is installed.
+
+Save it as \`docs/specs/<slug>.md\`, where \`<slug>\` is a short kebab-case name. Never overwrite an existing file.
+
+Use this structure:
+
+\`\`\`markdown
+# Spec — <title>
+
+- **Date:** <YYYY-MM-DD>
+- **Status:** Draft
+
+## Objective
+
+## Users and context
+
+## Scope
+
+## Out of scope
+
+## Product rules
+
+## Technical rules
+
+## Acceptance criteria
+
+- [ ]
+
+## Risks
+
+## Open questions
+\`\`\`
+",
+  ".github/instructions/app-api.instructions.md": "---
+description: "Rules for the api Fastify API."
+applyTo: "apps/api/**"
+---
+
+# api (Fastify)
+
+- Features are plugins in \`src/plugins/\` exporting \`plugin\`; \`buildApp()\` registers them in file
+  name order. Keep \`src/server.ts\` thin.
+- Validate params, query and body with Zod; answer explicit 4xx errors, never empty successes.
+- Dependencies the service needs push a check to \`app.readinessChecks\`; keep \`/health\`
+  dependency-free.
+- Read configuration from the parsed environment (\`src/env/\`), never from \`process.env\` directly.
+- Log with \`request.log\` / \`app.log\`, structured, without secrets.
+- Skill: \`fastify-api\`.
+",
+  "AGENTS.md": "# AGENTS.md
+
+Canonical rules for AI coding agents (Claude Code, Codex, GitHub Copilot) working in acme.
+Tool-specific files (\`CLAUDE.md\`, \`.github/copilot-instructions.md\`) are thin adapters and never
+override this file.
+
+## 1. Project
+
+A pnpm + Turborepo monorepo: apps in \`apps/\`, internal packages in \`packages/\` under the \`@acme\` scope.
+
+| Path | Name | Contents |
+|---|---|---|
+| \`apps/api\` | api | Fastify app |
+| \`apps/web\` | web | Next.js app |
+| \`apps/site\` | site | Astro app |
+| \`apps/mobile\` | mobile | Expo app |
+| \`packages/config\` | config | Config package |
+
+Requirements: Node.js 24 (\`.nvmrc\`) and pnpm 12.14.0. \`elyvan.json\` records how
+the project was generated; the project never depends on the generator to install, build or run.
+
+## 2. Documents
+
+| Document | Role |
+|---|---|
+| \`AGENTS.md\` | Canonical rules (this file) |
+| \`CLAUDE.md\`, \`.github/copilot-instructions.md\` | Thin adapters — never redefine rules |
+| \`.github/instructions/*.instructions.md\` | Rules per area |
+| \`.agents/skills/*/SKILL.md\` | Task execution guides (\`.claude/skills\` points to the same folder) |
+| \`lessons.md\` | Operational memory — read the entries of the area before relevant work |
+
+Precedence on conflict: \`AGENTS.md\` → area instructions → skills.
+
+Area instructions:
+
+- \`.github/instructions/typescript.instructions.md\` — TypeScript rules for every app and package.
+- \`.github/instructions/commits.instructions.md\` — Use when writing commit messages or preparing branches and pull requests.
+- \`.github/instructions/app-api.instructions.md\` — Rules for the api Fastify API.
+- \`.github/instructions/app-web.instructions.md\` — Rules for the web Next.js app.
+- \`.github/instructions/app-site.instructions.md\` — Rules for the site Astro site.
+- \`.github/instructions/app-mobile.instructions.md\` — Rules for the mobile Expo app.
+
+Skills live in \`.agents/skills/<name>/SKILL.md\`; load only the ones whose \`description\` matches
+the task.
+
+## 3. Principles
+
+1. **pnpm only.** Dependency versions live once, in the \`catalog\` of \`pnpm-workspace.yaml\`;
+   every \`package.json\` uses \`catalog:\`.
+2. **Shared operational contract.** Every app validates its environment with Zod (\`src/env/\`,
+   \`.env.example\` generated from it) and keeps the uniform scripts \`dev\`, \`build\`, \`check\`,
+   \`typecheck\`, \`test\`; every server answers \`/health\`, \`/ready\` and \`/version\`.
+3. **TypeScript strict, erasable syntax only.** Biome is the only linter and formatter.
+4. **Never swallow errors.** A failure never becomes an empty list, a neutral state or a silent
+   exit; distinguish auth errors (401/403) from technical errors (5xx).
+5. **No secrets in the repository** or in client bundles.
+
+## 4. Working rules
+
+- Read the relevant code, area instructions and lessons before changing anything; treat a
+  diagnosis in a prompt as a hypothesis and verify it against the code.
+- Smallest coherent change; no silent scope increase — propose out-of-scope work instead.
+- Confirm the behaviour of external libraries and services in their official documentation or
+  real output; never invent options, fields or endpoints.
+- After three materially different failed approaches to the same goal, stop and report the
+  symptom, what was tried and the evidence.
+- Update docs when reality changes.
+
+## 5. Validation
+
+Before declaring a change done, run and report:
+
+\`\`\`bash
+pnpm check       # Biome + .env.example freshness
+pnpm typecheck
+pnpm test
+pnpm build
+\`\`\`
+
+For servers, also start the build (\`pnpm start\`) and request \`/health\`. Mobile apps: \`pnpm build\`
+exports the bundles; device runtime is a separate manual check. Report only what actually ran;
+a change that was not built is not validated.
+
+## 6. Final report
+
+- Summary of the change and files changed
+- Validation: exact commands and the result of each
+- What was not validated, why, and the residual risk
+- Risks, limitations and follow-ups
+
+## 7. Governance (full)
+
+- **Change reports.** Every change made by an agent creates
+  \`docs/changes/<YYYY>/<YYYY-MM-DD>-<area>-<slug>/\` with \`prompt.md\` (the original request,
+  verbatim) and \`report.md\` (what was actually done and validated), following
+  \`docs/changes/README.md\`. Trivial documentation-only changes may skip it if the journal says
+  why.
+- **Journal.** Add one line per change to \`journal.md\`, newest first, linking the report.
+- **Products.** New products or major features start in \`docs/products/<slug>/\` (copy
+  \`docs/products/_template/\`). Implementation starts only when \`approval.md\` says
+  \`status: approved\`; a material scope change needs a new approval.
+- **Readiness gates.** Before a demo, pilot or deploy, record a readiness check in
+  \`docs/readiness/\` (see \`docs/readiness/README.md\`).
+- Run \`pnpm changes:check\` before finishing; it validates every change folder and the journal.
+",
+  "CLAUDE.md": "@AGENTS.md
+
+## Claude Code
+
+- \`AGENTS.md\` (imported above) is the canonical source of rules; this file only adds
+  Claude-specific notes and never overrides it.
+- Skills are in \`.claude/skills\`, which points to \`.agents/skills\`.
+- Project commands are in \`.claude/commands\` (\`/spec\`, \`/plan\`, …).
+",
   "apps/api/.env.example": "# Generated from the environment schema in src/env. Run \`pnpm env:example\` after changing it.
 
 # Port the server listens on.
@@ -741,6 +1126,22 @@ export type Env = z.infer<typeof envSchema>;
 	"exclude": ["node_modules"]
 }
 ",
+  "docs/products/_template/spec.md": "# Spec — <product>
+
+## Objective
+
+## Scope
+
+## Out of scope
+
+## Rules
+
+## Acceptance criteria
+
+- [ ]
+
+## Open questions
+",
   "elyvan.json": "{
 	"schemaVersion": 1,
 	"name": "acme",
@@ -815,7 +1216,26 @@ export type Env = z.infer<typeof envSchema>;
 			"app": "site"
 		}
 	],
-	"ai": null
+	"ai": {
+		"level": "full",
+		"agents": ["claude-code", "codex", "copilot"],
+		"skills": [
+			"astro-site",
+			"expo-app",
+			"fastify-api",
+			"feedback-review",
+			"framing-review",
+			"monorepo",
+			"nextjs-app",
+			"plan-review",
+			"project-conventions",
+			"readiness-check",
+			"spec-review",
+			"technical-review",
+			"vitest-testing"
+		],
+		"prompts": ["adr", "framing", "plan", "pr", "readiness", "spec"]
+	}
 }
 ",
   "package.json": "{
@@ -831,7 +1251,8 @@ export type Env = z.infer<typeof envSchema>;
 		"build": "turbo run build",
 		"check": "biome check . && turbo run check",
 		"typecheck": "turbo run typecheck",
-		"test": "turbo run test"
+		"test": "turbo run test",
+		"changes:check": "node scripts/validate-change-reports.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "catalog:",

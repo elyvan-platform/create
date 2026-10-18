@@ -1,13 +1,23 @@
 import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import { type Command, writeJson } from "./command.js";
+import { aiCommand } from "./commands/ai.js";
 import { createCommand } from "./commands/create.js";
 import { infoCommand } from "./commands/info.js";
 import { listCommand } from "./commands/list.js";
+import { newCommand } from "./commands/new.js";
+import { skillsCommand } from "./commands/skills.js";
 import { CliError } from "./errors.js";
 import { type Io, processIo } from "./io.js";
 import { cliVersion } from "./version.js";
 
-export const commands: readonly Command[] = [createCommand, infoCommand, listCommand];
+export const commands: readonly Command[] = [
+	createCommand,
+	aiCommand,
+	skillsCommand,
+	newCommand,
+	infoCommand,
+	listCommand,
+];
 
 const globalOptions = {
 	help: { type: "boolean", short: "h" },

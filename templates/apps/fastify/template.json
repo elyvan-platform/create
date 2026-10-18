@@ -5,6 +5,7 @@
 	"title": "Fastify",
 	"description": "Fastify API with auto-registered plugins and /health, /ready and /version.",
 	"target": "app",
+	"skills": ["fastify-api"],
 	"defaultAppName": "api",
 	"requires": ["env"],
 	"dependencies": ["fastify"],
