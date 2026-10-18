@@ -38,11 +38,12 @@ description: "Use when adding a new app template (or a major rework of one) unde
 3. Make it work in both shapes: single app and inside the monorepo (`apps/<name>`, using
    `@<project-name>/config`).
 4. The CLI discovers the folder automatically (`elyvan list`, wizard, `--template`, `--app`).
-5. Declare which blocks support it (each block's `supports.templates`, at least `env`), adding
+5. Add the template's stack skill to `ai-kit/skills/` (tier `stack` in `ai-kit/kit.json`) and list it in
+   `skills` of `template.json`.
+6. Declare which blocks support it (each block's `supports.templates`, at least `env`), adding
    `variants/<id>/` files to blocks that need template-specific files.
-6. Add variants to `tests/e2e/variants.ts` (one in the PR subset) and, if it runs a server, to
+7. Add variants to `tests/e2e/variants.ts` (one in the PR subset) and, if it runs a server, to
    `serverTemplates`; add a snapshot spec in `packages/cli/src/engine/plan.test.ts`.
-7. Add or update the template's stack skill in the catalogue (Phase 2+).
 
 ## Validate
 

@@ -33,8 +33,10 @@ description: "Use when adding or changing a block in blocks/ — a package, tool
    - compose services, CI steps and related skills, when applicable.
 2. Keep it additive: new files and declared contributions only. If you need to edit existing
    code, stop and propose an extension point in the template instead.
-3. Add a minimal README section for the generated project explaining how to use the block.
-4. Add E2E variants in `tests/e2e/variants.ts`: every supported template, through `create`
+3. If the block brings a stack skill, add it to `ai-kit/skills/` (tier `stack` in `ai-kit/kit.json`)
+   and list it in `skills` of `block.json`.
+4. Add a minimal README section for the generated project explaining how to use the block.
+5. Add E2E variants in `tests/e2e/variants.ts`: every supported template, through `create`
    (`--with <block>`) and, from Phase 3, through `add` on an existing generated project.
 
 ## Validate

@@ -58,9 +58,24 @@ elyvan create acme --app api:fastify --app web:nextjs --app mobile:expo --yes   
 elyvan create acme --yes --dry-run --json                     # plan only, machine-readable
 ```
 
-Current status: Fastify, Next.js, Astro and Expo templates, single app and monorepo shapes, and the
-`vitest` block (Phases 1a and 1b of the [implementation plan](docs/plan/implementation-plan.md)).
-`elyvan add` and the AI kit come in later phases.
+Every project gets the AI development kit by default (`--ai standard`; `full` adds a journal,
+change reports, product approval and readiness gates; `none` skips it): `AGENTS.md` with adapters
+for Claude Code, Codex and GitHub Copilot, per-area instructions, `lessons.md` and the stack skills
+of its templates.
+
+```bash
+elyvan ai init                         # set up the kit in an existing project
+elyvan skills list                     # catalogue skills, installed and recommended
+elyvan skills add spec-review          # add a process skill
+elyvan new spec "Checkout flow"        # docs/specs/checkout-flow.md from the template
+```
+
+The skills catalogue (`ai-kit/skills`) also installs with `npx skills add`, for example
+`npx skills add https://github.com/elyvan-platform/create/tree/main/ai-kit`.
+
+Current status: Fastify, Next.js, Astro and Expo templates, single app and monorepo shapes, the
+`vitest` block and the AI kit (Phases 1a, 1b and 2 of the
+[implementation plan](docs/plan/implementation-plan.md)). `elyvan add` comes in Phase 3.
 
 ## Development
 
@@ -76,8 +91,8 @@ pnpm e2e --subset all
 pnpm changeset     # describe every user-facing change
 ```
 
-Templates live in `templates/`, blocks in `blocks/` and dependency versions only in
-`versions/matrix.json`. The E2E harness (`tests/e2e/`) uses whatever `pnpm` is first on `PATH`:
+Templates live in `templates/`, blocks in `blocks/`, the AI kit in `ai-kit/` and dependency
+versions only in `versions/matrix.json`. The E2E harness (`tests/e2e/`) uses whatever `pnpm` is first on `PATH`:
 use pnpm 12 installed directly, not a copy an older global pnpm switched to (see `lessons.md`,
 LES-009).
 
