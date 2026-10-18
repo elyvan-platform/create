@@ -12,7 +12,7 @@
 | 0.3 Core ADRs | Done | `3307acf` | ADRs 0002–0005, all `Proposed` |
 | 0.4 CLI skeleton and distribution | Done | `f9f5b4f` | 0.1.0 of both packages published to GitHub Packages; verified from the registry (V5) |
 | 1a Engine, Fastify, Next.js, monorepo | Done | `bf9fa6c` | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally and in CI |
-| 1b Astro and Expo | Done | (see log) | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally |
+| 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
 | 2 AI kit | Next | — | |
 | 3 `add` and tooling capabilities | Pending | — | |
 | 4 Authentication | Pending | — | 4.1 spike outcome needs human decision |
@@ -22,7 +22,7 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 1b Astro and Expo — **Done** (CI to confirm on the pushed commit)
+- **Phase:** 2 AI kit — **Next**
 - **Next step:** Phase 2 — AI kit: `elyvan ai init` (governance levels, adapters for Claude Code,
   Codex and Copilot), skills catalogue, `elyvan skills …`, `elyvan new …`, wizard offer.
 
@@ -78,3 +78,5 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   template (Node SSR, endpoints, `astro check`) and Expo 58 template (Expo Router, `publicEnv`);
   `vitest` supports Astro. Local full matrix: 9/9 variants pass (V4 for servers; Expo V3 with
   `expo export`, device runtime not validated).
+- 2026-10-18 — Phase 1b confirmed in CI on `0af11e0`: `quality` and `e2e (PR subset)` (run
+  39173361294) and `e2e (full matrix)` (run 39173361330) green.
