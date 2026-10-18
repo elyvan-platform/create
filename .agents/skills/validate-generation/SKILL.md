@@ -9,8 +9,7 @@ description: "Use when validating generated projects — running the E2E generat
 
 # Validate Generation
 
-> The harness lands in Phase 1a. Until then, validate manually following the same steps and
-> update this skill with the real commands when the harness exists.
+> The harness is `tests/e2e/run.ts`; variants are declared in `tests/e2e/variants.ts`.
 
 ## Choose the variants
 
@@ -21,19 +20,33 @@ description: "Use when validating generated projects — running the E2E generat
 | One block | Every supported template, through `create` and `add` |
 | `versions/` | Full matrix |
 
-## Steps per variant
+## Run
 
-1. Generate into a fresh temporary directory outside this repository.
-2. `pnpm install`
-3. `pnpm check`
-4. `pnpm typecheck`
-5. `pnpm test`
-6. `pnpm build`
-7. Runtime smoke: start servers and request `/health`; Expo: `expo export`.
+```bash
+pnpm --version                  # must be versions/matrix.json runtime.pnpm, installed directly (LES-009)
+pnpm build                      # the harness runs packages/cli/dist
+pnpm e2e                        # PR subset
+pnpm e2e --subset all           # full matrix
+pnpm e2e --variant nextjs-single --keep   # one variant, keep its directory to inspect
+```
+
+## Steps per variant (what the harness runs)
+
+1. Generate with the built CLI into a fresh directory under the OS temp folder (`git init` by the
+   CLI, `--no-install`).
+2. `pnpm install`, then stage everything in git as the baseline.
+3. `pnpm check` → `pnpm typecheck` → `pnpm test` → `pnpm build`.
+4. Tree unchanged: the pipeline must not modify or add any unignored file.
+5. Runtime smoke for every server app: `pnpm start` on a free port, then `/health`, `/ready` and
+   `/version` must answer 200 with the expected JSON. Expo (Phase 1b): `expo export`.
+
+Steps after a failure are reported as `not run`, never as passed; the harness exits non-zero.
+Failed variants keep their directory for inspection.
 
 ## Diagnosing failures
 
-- Reproduce the failing variant alone before changing anything.
+- Reproduce the failing variant alone (`--variant <id> --keep`) before changing anything.
+- Monorepo tasks failing with `Exec format error` locally: check the pnpm on `PATH` (LES-009).
 - Decide whether the problem is in the template/block, the engine or the version matrix.
 - After three materially different failed approaches, stop and report (LES-004).
 

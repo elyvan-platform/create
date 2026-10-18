@@ -9,8 +9,10 @@ description: "Use when adding or changing a block in blocks/ — a package, tool
 
 # Add a Block (Package, Capability or Integration)
 
-> `block.json` is defined in [ADR 0002](../../../docs/adr/0002-block-model.md); the engine lands in
-> Phase 1a. Update concrete commands here once they exist.
+> `block.json` is defined in [ADR 0002](../../../docs/adr/0002-block-model.md), engine details in
+> [ADR 0007](../../../docs/adr/0007-engine-generation-details.md). Example: `blocks/vitest`
+> (`variants/<template>/` for template-specific files). `elyvan add` arrives in Phase 3; until then
+> blocks are validated through `create --with <block>` only.
 
 ## Before starting
 
@@ -32,8 +34,8 @@ description: "Use when adding or changing a block in blocks/ — a package, tool
 2. Keep it additive: new files and declared contributions only. If you need to edit existing
    code, stop and propose an extension point in the template instead.
 3. Add a minimal README section for the generated project explaining how to use the block.
-4. Add E2E variants: every supported template, through `create` and through `add` on an
-   existing generated project.
+4. Add E2E variants in `tests/e2e/variants.ts`: every supported template, through `create`
+   (`--with <block>`) and, from Phase 3, through `add` on an existing generated project.
 
 ## Validate
 

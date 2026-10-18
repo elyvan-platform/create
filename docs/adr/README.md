@@ -30,3 +30,5 @@ ADRs record structural decisions and their trade-offs. Use
 | [0004](0004-version-matrix.md) | Version matrix | Proposed |
 | [0005](0005-testing-strategy.md) | Testing strategy | Proposed |
 | [0006](0006-distribution-and-release.md) | Distribution and release pipeline | Proposed |
+| [0007](0007-engine-generation-details.md) | Engine and generation details (Phase 1a) | Proposed |
+| [0008](0008-cli-runtime-dependencies.md) | CLI runtime dependencies: Zod, no prompt library | Proposed |

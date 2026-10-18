@@ -25,7 +25,8 @@ description: "Use when updating dependency versions in versions/ — routine bum
 1. List available updates and read the changelogs / migration guides of every major or
    framework-level bump.
 2. Update `versions/` only.
-3. Run the **full** E2E matrix (not the PR subset).
+3. Run the **full** E2E matrix (not the PR subset): `pnpm build && pnpm e2e --subset all`
+   (pushes touching `versions/` also run it in CI).
 4. If a bump needs template or block changes beyond the version: stop and flag (see
    `AGENTS.md` §9). Propose the change as separate work with its own validation.
 5. Note notable changes in the Changeset.

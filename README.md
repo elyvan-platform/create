@@ -47,14 +47,20 @@ requires Node 24 and pnpm.
    ```bash
    pnpm create @elyvan-platform        # same as `elyvan create`
    pnpm add -g @elyvan-platform/cli    # installs the `elyvan` command
-   elyvan info
-   elyvan list --json
+   elyvan list                         # templates and blocks
    ```
 
-Current status: `elyvan info`, `elyvan list`, `--help`, `--version` and `--json` work. Project
-generation (`elyvan create`) lands in Phase 1a of the
-[implementation plan](docs/plan/implementation-plan.md); until then it exits with an explicit
-"not available" error.
+`elyvan create` asks for what it needs, or takes flags (see `elyvan create --help`):
+
+```bash
+elyvan create acme --template fastify --with vitest           # single app
+elyvan create acme --app api:fastify --app web:nextjs --yes   # monorepo
+elyvan create acme --yes --dry-run --json                     # plan only, machine-readable
+```
+
+Current status: Fastify and Next.js templates, single app and monorepo shapes, and the `vitest`
+block (Phase 1a of the [implementation plan](docs/plan/implementation-plan.md)). Astro, Expo,
+`elyvan add` and the AI kit come in later phases.
 
 ## Development
 
@@ -65,8 +71,15 @@ pnpm check         # Biome
 pnpm build         # packages/cli, then packages/create
 pnpm typecheck
 pnpm test
+pnpm e2e           # generate and validate the PR subset of projects (needs `pnpm build`)
+pnpm e2e --subset all
 pnpm changeset     # describe every user-facing change
 ```
+
+Templates live in `templates/`, blocks in `blocks/` and dependency versions only in
+`versions/matrix.json`. The E2E harness (`tests/e2e/`) uses whatever `pnpm` is first on `PATH`:
+use pnpm 12 installed directly, not a copy an older global pnpm switched to (see `lessons.md`,
+LES-009).
 
 Rules for contributors and AI agents: [`AGENTS.md`](AGENTS.md).
 

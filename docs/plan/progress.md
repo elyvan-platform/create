@@ -11,8 +11,8 @@
 | 0.2 Toolchain | Done | `5e9074b` | pnpm 12 workspace + catalog, Biome 2.5, TypeScript 7, Vitest 5, Node 24, CI |
 | 0.3 Core ADRs | Done | `3307acf` | ADRs 0002–0005, all `Proposed` |
 | 0.4 CLI skeleton and distribution | Done | `f9f5b4f` | 0.1.0 of both packages published to GitHub Packages; verified from the registry (V5) |
-| 1a Engine, Fastify, Next.js, monorepo | In progress | — | |
-| 1b Astro and Expo | Pending | — | |
+| 1a Engine, Fastify, Next.js, monorepo | Done | (this commit) | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally |
+| 1b Astro and Expo | Next | — | Starts with the platform-neutral Expo check |
 | 2 AI kit | Pending | — | |
 | 3 `add` and tooling capabilities | Pending | — | |
 | 4 Authentication | Pending | — | 4.1 spike outcome needs human decision |
@@ -22,9 +22,10 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 1a Engine, Fastify, Next.js, monorepo — **In progress**
-- **Next step:** engine (render, structured edits, manifest, block resolution), base layer,
-  Fastify and Next.js templates, monorepo shape, wizard, `vitest` block, E2E harness.
+- **Phase:** 1a Engine, Fastify, Next.js, monorepo — **Done** (CI `e2e` job to confirm on the
+  pushed commit)
+- **Next step:** Phase 1b — short platform-neutral Expo check, then Astro and Expo templates
+  (single and monorepo), Expo validated with typecheck + `expo export`.
 
 ## Proposed ADRs awaiting human review
 
@@ -33,6 +34,10 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 - [ADR 0004](../adr/0004-version-matrix.md) — version matrix (catalogs in both shapes)
 - [ADR 0005](../adr/0005-testing-strategy.md) — testing strategy
 - [ADR 0006](../adr/0006-distribution-and-release.md) — distribution and release pipeline
+- [ADR 0007](../adr/0007-engine-generation-details.md) — engine and generation details (assets,
+  variants, `package.json` merge, env generation, `create` flags)
+- [ADR 0008](../adr/0008-cli-runtime-dependencies.md) — Zod as the CLI's only runtime dependency;
+  prompts on `node:readline`
 
 ## Log
 
@@ -55,3 +60,11 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   pnpm 12.14.0): `pnpm create @elyvan-platform --help` → `Usage: elyvan create [name] [options]`
   (pnpm forwards `--help`); `pnpm dlx @elyvan-platform/cli --version` → `0.1.0`. `main` merged
   into `phase-1a`; `BLOCKED.md` removed. Phase 1a started.
+- 2026-10-18 — Phase 1a: engine (plan → validate → apply; rendering, `package.json` merge,
+  catalogs, env generation, `elyvan.json`), base layer, single and monorepo shapes, Fastify and
+  Next.js templates, `env`/`config`/`vitest` blocks, `create` wizard + flags, E2E harness and CI
+  jobs (PR subset on push, full matrix nightly/on `versions/`). Versions checked on the registry:
+  Next.js 16.4.2 builds with TypeScript 7.0.2. Local E2E full matrix: 6/6 variants pass generate →
+  install → check → typecheck → test → build → tree unchanged → smoke (V4). Correction to the 0.2
+  log: the local global pnpm is 10.20.0, not 12; its managed 12.14.0 copy breaks Turborepo
+  (LES-009), so local runs use a directly installed pnpm 12.14.0.
