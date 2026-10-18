@@ -31,16 +31,8 @@
 		"zod": "4.6.7"
 	},
 	"families": {
-		"react": [
-			"react",
-			"react-dom",
-			"@types/react",
-			"@types/react-dom"
-		],
-		"astro": [
-			"astro",
-			"@astrojs/node"
-		],
+		"react": ["react", "react-dom", "@types/react", "@types/react-dom"],
+		"astro": ["astro", "@astrojs/node"],
 		"expo": [
 			"expo",
 			"expo-constants",
