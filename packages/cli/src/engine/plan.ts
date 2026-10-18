@@ -7,7 +7,8 @@ import { EngineError } from "./errors.js";
 import { formatJson } from "./format.js";
 import type { Kit } from "./kit.js";
 import { listFiles, outputPath, type Placeholders, render } from "./render.js";
-import type { ProjectManifest, Shape, VersionMatrix } from "./schema.js";
+import type { CiContribution, ProjectManifest, Service, Shape, VersionMatrix } from "./schema.js";
+import { mergeServices, renderCi, renderCompose } from "./services.js";
 import type { Unit, Units } from "./units.js";
 
 // Turns a project specification into a plan: every file of the new project with its final content.
@@ -431,6 +432,36 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 		}
 	}
 
+	// Development services and CI contributions; `{{name}}` in values is the project name.
+	const named = (values: Readonly<Record<string, string>>): Record<string, string> =>
+		Object.fromEntries(
+			Object.entries(values).map(([key, value]) => [key, value.replaceAll("{{name}}", spec.name)]),
+		);
+	const withName = (services: Readonly<Record<string, Service>>): Record<string, Service> =>
+		Object.fromEntries(
+			Object.entries(services).map(([key, service]) => [
+				key,
+				{ ...service, environment: named(service.environment) },
+			]),
+		);
+	const composeServices = new Map<string, Service>();
+	const ciContributions: CiContribution[] = [];
+	for (const { unit } of applied) {
+		mergeServices(composeServices, withName(unit.compose), unit.id);
+		ciContributions.push({
+			...unit.ci,
+			services: withName(unit.ci.services),
+			env: named(unit.ci.env),
+		});
+	}
+	const compose = renderCompose(composeServices, versions);
+	if (compose !== null) {
+		addFile("docker-compose.yml", compose, "engine");
+	}
+	if (selection.sharedBlocks.has("ci")) {
+		addFile(".github/workflows/ci.yml", renderCi(ciContributions, versions), "engine");
+	}
+
 	let manifest = projectManifest(spec, context, selection, applied);
 	const links: PlannedFile[] = [];
 	if (spec.ai !== undefined) {
@@ -481,7 +512,16 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 			catalog.set(name, version);
 		}
 	}
-	addFile("pnpm-workspace.yaml", renderWorkspace(spec.shape, catalog), "engine");
+	const allowBuilds = new Map<string, boolean>();
+	for (const { unit } of applied) {
+		for (const [name, allowed] of Object.entries(unit.allowBuilds)) {
+			if (allowBuilds.has(name) && allowBuilds.get(name) !== allowed) {
+				throw new EngineError(`${unit.id} sets allowBuilds.${name} differently from another unit.`);
+			}
+			allowBuilds.set(name, allowed);
+		}
+	}
+	addFile("pnpm-workspace.yaml", renderWorkspace(spec.shape, catalog, allowBuilds), "engine");
 
 	addFile("elyvan.json", formatJson(manifest), "engine");
 
@@ -497,12 +537,28 @@ function yamlKey(name: string): string {
 	return /^[a-z0-9][a-z0-9._-]*$/.test(name) ? name : JSON.stringify(name);
 }
 
-function renderWorkspace(shape: Shape, catalog: ReadonlyMap<string, string>): string {
-	const packages = shape === "monorepo" ? ["packages:", "  - apps/*", "  - packages/*", ""] : [];
-	const entries = [...catalog]
+function yamlSection(name: string, entries: ReadonlyMap<string, string | boolean>): string[] {
+	if (entries.size === 0) {
+		return [];
+	}
+	const lines = [...entries]
 		.sort(([left], [right]) => (left < right ? -1 : 1))
-		.map(([name, version]) => `  ${yamlKey(name)}: ${version}`);
-	return [...packages, "catalog:", ...entries, ""].join("\n");
+		.map(([key, value]) => `  ${yamlKey(key)}: ${String(value)}`);
+	return [`${name}:`, ...lines, ""];
+}
+
+function renderWorkspace(
+	shape: Shape,
+	catalog: ReadonlyMap<string, string>,
+	allowBuilds: ReadonlyMap<string, boolean>,
+): string {
+	const packages = shape === "monorepo" ? ["packages:", "  - apps/*", "  - packages/*", ""] : [];
+	const text = [
+		...packages,
+		...yamlSection("allowBuilds", allowBuilds),
+		...yamlSection("catalog", catalog),
+	];
+	return `${text.join("\n").trimEnd()}\n`;
 }
 
 function projectManifest(

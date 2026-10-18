@@ -11,7 +11,8 @@ Execution guide for the Fastify app. `AGENTS.md` keeps precedence.
 
 - `src/server.ts` — loads the environment, builds the app, listens, and closes on `SIGINT` /
   `SIGTERM`. Keep it thin.
-- `src/app.ts` — `buildApp(options)` creates the instance and registers **every module in
+- `src/app.ts` — `buildApp({ env, server })` creates the instance, decorates `app.env` (the
+  validated environment) and registers **every module in
   `src/plugins/`** that exports `plugin`, in file name order. Tests build the app the same way.
 - `src/plugins/health.ts` — `/health`, `/ready`, `/version`.
 

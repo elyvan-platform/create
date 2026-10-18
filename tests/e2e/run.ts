@@ -1,5 +1,13 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import {
+	existsSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -256,43 +264,56 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 		parent,
 	);
 	for (const args of variant.add ?? []) {
-		await run(`add ${args.join(" ")}`, "node", [cli, "add", ...args, "--no-install"]);
+		// The default path: `add` installs and regenerates stale `.env.example` files itself.
+		await run(`add ${args.join(" ")}`, "node", [cli, "add", ...args]);
 	}
 	// Baseline after install: the pipeline must not change any tracked or unignored file.
 	await run("install", "pnpm", ["install"]);
 	await run("stage", "git", ["add", "--all"]);
-	for (const script of ["check", "typecheck", "test", "build", ...(variant.scripts ?? [])]) {
-		await run(script, "pnpm", [script]);
+	const services = await startServices(variant.id, dir, parent, step);
+	try {
+		if (existsSync(join(dir, "docker-compose.yml"))) {
+			await run("db:migrate", "pnpm", ["-r", "--if-present", "run", "db:migrate"]);
+		}
+		for (const script of ["check", "typecheck", "test", "build", ...(variant.scripts ?? [])]) {
+			await run(script, "pnpm", [script]);
+		}
+		await afterBuild();
+	} finally {
+		await services.stop();
 	}
-	await step(
-		"tree unchanged",
-		"git diff --name-status; git ls-files --others --exclude-standard",
-		async () => {
-			const changed = await exec("git", ["diff", "--name-status"], dir);
-			const untracked = await exec("git", ["ls-files", "--others", "--exclude-standard"], dir);
-			const output = `${changed.output}${untracked.output}`;
-			return {
-				ok: changed.code === 0 && untracked.code === 0 && output.trim() === "",
-				output: output || "(clean)",
-			};
-		},
-	);
-	const manifest: Manifest | null = existsSync(join(dir, "elyvan.json"))
-		? JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"))
-		: null;
-	if (manifest?.ai !== undefined && manifest.ai !== null && manifest.ai.level !== "none") {
-		const agents = manifest.ai.agents;
-		await step("ai kit", "agent entry points and skills", async () => checkAiKit(dir, agents));
-	}
-	for (const app of manifest?.apps ?? []) {
-		if (serverTemplates.has(app.template)) {
-			await step(`smoke ${app.name}`, "pnpm start + GET /health /ready /version", () =>
-				smoke(join(dir, app.path)),
-			);
-		} else if (results.some((result) => result.name === "build" && result.status === "passed")) {
-			console.error(
-				`  - ${app.name} (${app.template}): exported by build; device runtime not validated`,
-			);
+
+	async function afterBuild(): Promise<void> {
+		await step(
+			"tree unchanged",
+			"git diff --name-status; git ls-files --others --exclude-standard",
+			async () => {
+				const changed = await exec("git", ["diff", "--name-status"], dir);
+				const untracked = await exec("git", ["ls-files", "--others", "--exclude-standard"], dir);
+				const output = `${changed.output}${untracked.output}`;
+				return {
+					ok: changed.code === 0 && untracked.code === 0 && output.trim() === "",
+					output: output || "(clean)",
+				};
+			},
+		);
+		const manifest: Manifest | null = existsSync(join(dir, "elyvan.json"))
+			? JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"))
+			: null;
+		if (manifest?.ai !== undefined && manifest.ai !== null && manifest.ai.level !== "none") {
+			const agents = manifest.ai.agents;
+			await step("ai kit", "agent entry points and skills", async () => checkAiKit(dir, agents));
+		}
+		for (const app of manifest?.apps ?? []) {
+			if (serverTemplates.has(app.template)) {
+				await step(`smoke ${app.name}`, "pnpm start + GET /health /ready /version", () =>
+					smoke(join(dir, app.path)),
+				);
+			} else if (results.some((result) => result.name === "build" && result.status === "passed")) {
+				console.error(
+					`  - ${app.name} (${app.template}): exported by build; device runtime not validated`,
+				);
+			}
 		}
 	}
 
@@ -302,6 +323,72 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 		console.error(`  kept ${dir}`);
 	}
 	return results;
+}
+
+/**
+ * `cp .env.example .env` in every app (the documented first step), and the development services of
+ * `docker-compose.yml` on free host ports, through an override file kept outside the project.
+ */
+async function startServices(
+	project: string,
+	dir: string,
+	parent: string,
+	step: (
+		name: string,
+		command: string,
+		body: () => Promise<{ ok: boolean; output: string }>,
+	) => Promise<void>,
+): Promise<{ stop: () => Promise<void> }> {
+	const compose = join(dir, "docker-compose.yml");
+	const remap = new Map<string, string>();
+	const override: string[] = ["services:"];
+	if (existsSync(compose)) {
+		let service = "";
+		for (const line of readFileSync(compose, "utf8").split("\n")) {
+			const name = /^ {2}([a-z0-9-]+):$/.exec(line)?.[1];
+			if (name !== undefined) {
+				service = name;
+			}
+			const port = /^ {6}- "(\d+):(\d+)"$/.exec(line);
+			if (port?.[1] !== undefined && port[2] !== undefined) {
+				const host = String(await freePort());
+				remap.set(port[1], host);
+				override.push(`  ${service}:`, "    ports: !override", `      - "${host}:${port[2]}"`);
+			}
+		}
+	}
+	const apps = [dir, join(dir, "apps")].flatMap((root) =>
+		root === dir
+			? [dir]
+			: existsSync(root)
+				? readdirSync(root).map((name) => join(root, name))
+				: [],
+	);
+	for (const app of apps) {
+		const example = join(app, ".env.example");
+		if (existsSync(example)) {
+			let env = readFileSync(example, "utf8");
+			for (const [from, to] of remap) {
+				env = env.replaceAll(`localhost:${from}`, `localhost:${to}`);
+			}
+			writeFileSync(join(app, ".env"), env);
+		}
+	}
+	if (!existsSync(compose)) {
+		return { stop: async () => {} };
+	}
+	const overrideFile = join(parent, "compose.override.yml");
+	writeFileSync(overrideFile, `${override.join("\n")}\n`);
+	const args = ["compose", "-p", `elyvan-e2e-${project}`, "-f", compose, "-f", overrideFile];
+	await step("services up", `docker ${args.join(" ")} up -d --wait`, async () => {
+		const { code, output } = await exec("docker", [...args, "up", "-d", "--wait"], dir);
+		return { ok: code === 0, output };
+	});
+	return {
+		stop: async () => {
+			await exec("docker", [...args, "down", "-v"], dir);
+		},
+	};
 }
 
 async function main(): Promise<number> {

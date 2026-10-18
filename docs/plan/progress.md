@@ -14,7 +14,7 @@
 | 1a Engine, Fastify, Next.js, monorepo | Done | `bf9fa6c` | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally and in CI |
 | 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
-| 3 `add` and tooling capabilities | In progress | — | 3a `add` and 3b packages done; 3c capabilities, 3d `doctor` pending |
+| 3 `add` and tooling capabilities | In progress | — | 3a, 3b, 3c `ci` + `database` done; `docker`, `railway`, `sentry`, `playwright`, 3d `doctor` pending |
 | 4 Authentication | Pending | — | 4.1 spike outcome needs human decision |
 | 5 Services, integrations and polish | Pending | — | |
 
@@ -23,8 +23,9 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 ## Current
 
 - **Phase:** 3 `add` and tooling capabilities — **In progress** (3a, 3b done)
-- **Next step:** 3c capabilities (`database`, `docker`, `ci`, `railway`, `sentry`, `playwright`),
-  then 3d `doctor`. Phase 3 scope: `elyvan add app | package` (`config`, `domain`, `api-client`, `ui`,
+- **Next step:** 3c `docker` (one Dockerfile template for the server apps, context = project root,
+  `node:24.16.0-alpine`; harness `docker build` + container smoke), then `railway`, `sentry`,
+  `playwright`, then 3d `doctor`. Phase 3 scope: `elyvan add app | package` (`config`, `domain`, `api-client`, `ui`,
   `mobile-ui`), capabilities `database`, `docker`, `railway`, `ci`, `sentry`, `playwright`, and
   `elyvan doctor`; each capability validated through `create` and `add` (incl. `docker build`).
 - **Follow-up for a human:** this repository's own `CLAUDE.md` links to `AGENTS.md` but does not
@@ -49,6 +50,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   and applies the difference
 - [ADR 0012](../adr/0012-workspace-packages.md) — packages as TypeScript source; `ui` with CSS
   Modules instead of Tailwind
+- [ADR 0013](../adr/0013-service-and-ci-contributions.md) — `compose`, `ci` and `allowBuilds`
+  contributions; images and actions in the matrix; `buildApp({ env })`
 
 ## Log
 
@@ -113,3 +116,17 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   build and `/health` all passed. `ui` uses CSS Modules + `@radix-ui/react-slot` instead of
   Tailwind, so it needs no app configuration (ADR 0012). E2E: `monorepo-all` (`--with` all four)
   and `add-to-monorepo` (`add package api-client`) pass; `api-client` runs 4 `node:test` tests.
+- 2026-10-19 — Process slip: `765b22d` was committed and pushed with `pnpm check` failing (the
+  version matrix had been rewritten by a script without Biome formatting; the check ran in a `;`
+  chain). Fixed in `297832c` (its `style` type is not in the allowed commit types; history is not
+  rewritten). Commits are now chained behind the checks with `&&`. CI green on `297832c` (run
+  39177256074).
+- 2026-10-19 — Phase 3c (part 1): `ci` (engine-generated `.github/workflows/ci.yml`) and
+  `database` for Fastify (Drizzle + pg, readiness check, `db:generate` / `db:migrate`, compose and
+  CI PostgreSQL services) — ADR 0013. pnpm 12 fails installs on unapproved build scripts, so units
+  declare `allowBuilds` (`esbuild: false` for drizzle-kit). Fastify `buildApp({ env, server })`.
+  Harness: `.env` from `.env.example`, compose services on free ports (local 5432 is busy),
+  `db:migrate`, then the pipeline. Full matrix 12/12 locally; generated `ci.yml` and compose file
+  parse as YAML and `docker compose config` accepts the file; the full drizzle flow (table →
+  `db:generate` → `db:migrate` → table exists) verified against PostgreSQL 18.6. The generated CI
+  workflow itself is not executed (not pushed to GitHub).

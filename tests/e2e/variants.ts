@@ -5,7 +5,7 @@ export type Variant = {
 	readonly pr: boolean;
 	/** Extra `pnpm` scripts run after `build`. */
 	readonly scripts?: readonly string[];
-	/** `elyvan add` invocations (arguments after `add`) run after `create`, before install. */
+	/** `elyvan add` invocations (arguments after `add`) run after `create`, with their own install. */
 	readonly add?: readonly (readonly string[])[];
 };
 
@@ -44,6 +44,11 @@ export const variants: readonly Variant[] = [
 		scripts: ["changes:check"],
 	},
 	{
+		id: "fastify-database",
+		args: ["--template", "fastify", "--with", "vitest", "--with", "database", "--with", "ci"],
+		pr: true,
+	},
+	{
 		id: "add-to-single",
 		args: ["--template", "fastify"],
 		add: [["vitest"]],
@@ -57,6 +62,8 @@ export const variants: readonly Variant[] = [
 			["app", "mobile", "--template", "expo"],
 			["vitest", "--app", "web"],
 			["package", "api-client"],
+			["database", "--app", "api"],
+			["ci"],
 		],
 		pr: true,
 	},

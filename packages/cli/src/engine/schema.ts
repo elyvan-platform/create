@@ -21,6 +21,24 @@ const exactVersion = z
 	.regex(/^\d+\.\d+\.\d+$/, "must be an exact stable version (no ranges, tags or pre-releases)");
 const scripts = z.record(z.string().min(1), z.string().min(1));
 
+/** A container service, for `docker-compose.yml` or a CI job; `image` names a `versions/` image. */
+export const serviceSchema = z.strictObject({
+	image: z.string().min(1),
+	environment: z.record(z.string(), z.string()).default({}),
+	ports: z.array(z.string().regex(/^\d+:\d+$/)).default([]),
+	/** Shell command reporting readiness (exit 0). */
+	healthcheck: z.string().min(1).optional(),
+});
+export type Service = z.infer<typeof serviceSchema>;
+
+const ciContribution = z.strictObject({
+	services: z.record(z.string().regex(kebabCase), serviceSchema).default({}),
+	env: z.record(z.string().regex(/^[A-Z][A-Z0-9_]*$/), z.string()).default({}),
+	/** Run after `pnpm install`, before the checks. */
+	steps: z.array(z.strictObject({ name: z.string().min(1), run: z.string().min(1) })).default([]),
+});
+export type CiContribution = z.infer<typeof ciContribution>;
+
 export const envVarSchema = z
 	.strictObject({
 		name: z.string().regex(/^[A-Z][A-Z0-9_]*$/, "must be UPPER_SNAKE_CASE"),
@@ -67,6 +85,8 @@ const contributions = {
 	env: z.array(envVarSchema).default([]),
 	/** Catalogue skills (`ai-kit/skills`) installed wherever the unit is used. */
 	skills: z.array(unitId).default([]),
+	/** pnpm `allowBuilds` decisions for dependencies with install scripts (pnpm fails otherwise). */
+	allowBuilds: z.record(npmName, z.boolean()).default({}),
 };
 
 export const templateManifestSchema = z
@@ -114,11 +134,10 @@ export const blockManifestSchema = z
 			shapes: z.array(z.enum(shapes)).min(1),
 		}),
 		...contributions,
-		compose: z
-			.record(z.string(), z.unknown())
-			.refine((value) => Object.keys(value).length === 0, "compose contributions arrive in Phase 3")
-			.default({}),
-		ci: z.array(z.unknown()).max(0, "CI contributions arrive in Phase 3").default([]),
+		/** Development services merged into the generated `docker-compose.yml`. */
+		compose: z.record(z.string().regex(kebabCase), serviceSchema).default({}),
+		/** Services, environment and steps merged into the generated CI workflow. */
+		ci: ciContribution.default({ services: {}, env: {}, steps: [] }),
 	})
 	.superRefine((manifest, context) => {
 		if (manifest.env.length > 0 && manifest.target !== "app") {
@@ -142,6 +161,14 @@ export const versionMatrixSchema = z
 		}),
 		packages: z.record(npmName, exactVersion),
 		families: z.record(z.string(), z.array(npmName).min(2)),
+		/** GitHub Actions used by generated workflows, by major tag (e.g. `v7`). */
+		actions: z
+			.record(z.string(), z.string().regex(/^v\d+$/, "must be a major tag like v7"))
+			.default({}),
+		/** Container images used by generated files, by exact tag. */
+		images: z
+			.record(z.string(), z.string().regex(/^\d+(\.\d+)*(-[a-z0-9]+)?$/, "must be an exact tag"))
+			.default({}),
 	})
 	.superRefine((matrix, context) => {
 		for (const [family, members] of Object.entries(matrix.families)) {

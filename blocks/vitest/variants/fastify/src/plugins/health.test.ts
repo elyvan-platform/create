@@ -1,12 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
+import { loadEnv } from "../env/load.ts";
 
 describe("operational endpoints", () => {
 	let app: FastifyInstance;
 
 	beforeEach(async () => {
-		app = await buildApp();
+		app = await buildApp({ env: loadEnv() });
 	});
 
 	afterEach(async () => {

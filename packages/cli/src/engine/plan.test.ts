@@ -31,7 +31,7 @@ const variants: Record<string, ProjectSpec> = {
 		shape: "single",
 		scope: null,
 		apps: [{ name: "acme", template: "fastify" }],
-		blocks: ["vitest"],
+		blocks: ["vitest", "database", "ci"],
 		ai: { level: "standard", agents: [...agents], extraSkills: [] },
 	},
 	"nextjs-single-minimal": {
@@ -71,7 +71,7 @@ const variants: Record<string, ProjectSpec> = {
 };
 
 const keyFiles =
-	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify)\.ts$/;
+	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose\.yml|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify)\.ts$/;
 
 describe.each(Object.entries(variants))("plan %s", (_id, spec) => {
 	const plan = planProject(spec, context);

@@ -5,6 +5,7 @@ import {
 	type FastifyServerOptions,
 	fastify,
 } from "fastify";
+import type { Env } from "./env/index.ts";
 
 /** A dependency `/ready` waits for; `check` rejects while the dependency is unavailable. */
 export type ReadinessCheck = {
@@ -14,9 +15,16 @@ export type ReadinessCheck = {
 
 declare module "fastify" {
 	interface FastifyInstance {
+		/** The validated environment (`src/env/`), for plugins. */
+		readonly env: Env;
 		readinessChecks: ReadinessCheck[];
 	}
 }
+
+export type BuildOptions = {
+	readonly env: Env;
+	readonly server?: FastifyServerOptions;
+};
 
 type PluginModule = { readonly plugin: FastifyPluginAsync };
 
@@ -34,8 +42,9 @@ function isPluginModule(value: unknown): value is PluginModule {
 }
 
 /** Builds the app and registers every module in `src/plugins/`, in file name order. */
-export async function buildApp(options: FastifyServerOptions = {}): Promise<FastifyInstance> {
-	const app = fastify(options);
+export async function buildApp({ env, server = {} }: BuildOptions): Promise<FastifyInstance> {
+	const app = fastify(server);
+	app.decorate("env", env);
 	app.decorate("readinessChecks", []);
 	const files = (await readdir(pluginsDir)).filter((file) => pluginFile.test(file)).sort();
 	for (const file of files) {

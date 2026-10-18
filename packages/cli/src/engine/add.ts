@@ -96,13 +96,14 @@ function editPackageJson(path: string, before: string, after: string, disk: stri
 	return formatJson(result);
 }
 
-function catalogEntries(text: string): Map<string, string> {
+function sectionEntries(text: string, section: string): Map<string, string> {
 	const entries = new Map<string, string>();
-	const start = text.split("\n").indexOf("catalog:");
+	const lines = text.split("\n");
+	const start = lines.indexOf(`${section}:`);
 	if (start < 0) {
 		return entries;
 	}
-	for (const line of text.split("\n").slice(start + 1)) {
+	for (const line of lines.slice(start + 1)) {
 		const entry = /^ {2}("?)([^":]+)\1:\s*(\S+)\s*$/.exec(line);
 		if (entry === null || entry[2] === undefined || entry[3] === undefined) {
 			break;
@@ -112,15 +113,15 @@ function catalogEntries(text: string): Map<string, string> {
 	return entries;
 }
 
-/** Adds the catalog entries the new plan has and the old one did not to the file on disk. */
-function editWorkspace(before: string, after: string, disk: string): string {
-	const old = catalogEntries(before);
-	const present = catalogEntries(disk);
+/** Adds the entries of `section` that the new plan has and the old one did not, keeping it sorted. */
+function editSection(section: string, before: string, after: string, disk: string): string {
+	const old = sectionEntries(before, section);
+	const present = sectionEntries(disk, section);
 	const lines: string[] = [];
-	for (const [name, version] of catalogEntries(after)) {
+	for (const [name, value] of sectionEntries(after, section)) {
 		if (!old.has(name) && !present.has(name)) {
 			lines.push(
-				`  ${/^[a-z0-9][a-z0-9._-]*$/.test(name) ? name : JSON.stringify(name)}: ${version}`,
+				`  ${/^[a-z0-9][a-z0-9._-]*$/.test(name) ? name : JSON.stringify(name)}: ${value}`,
 			);
 		}
 	}
@@ -128,9 +129,9 @@ function editWorkspace(before: string, after: string, disk: string): string {
 		return disk;
 	}
 	const all = disk.replace(/\n*$/, "").split("\n");
-	const start = all.indexOf("catalog:");
+	const start = all.indexOf(`${section}:`);
 	if (start < 0) {
-		return `${all.join("\n")}\n\ncatalog:\n${lines.join("\n")}\n`;
+		return `${all.join("\n")}\n\n${section}:\n${lines.join("\n")}\n`;
 	}
 	let end = start + 1;
 	while (end < all.length && /^ {2}\S/.test(all[end] ?? "")) {
@@ -142,6 +143,20 @@ function editWorkspace(before: string, after: string, disk: string): string {
 	);
 	all.splice(start + 1, end - start - 1, ...block);
 	return `${all.join("\n")}\n`;
+}
+
+/** Adds missing `allowBuilds` and catalog entries to the `pnpm-workspace.yaml` on disk. */
+function editWorkspace(before: string, after: string, disk: string): string {
+	return editSection("catalog", before, after, editSection("allowBuilds", before, after, disk));
+}
+
+/** Files the engine generates in full and may rewrite (ADR 0002, rule 3). */
+function engineOwned(path: string): boolean {
+	return (
+		path.endsWith("src/env/index.ts") ||
+		path === "docker-compose.yml" ||
+		path === ".github/workflows/ci.yml"
+	);
 }
 
 function exists(path: string): boolean {
@@ -205,7 +220,7 @@ export function planAddition(
 				path: file.path,
 				content: editWorkspace(previous.content, file.content, readFileSync(target, "utf8")),
 			});
-		} else if (file.path.endsWith("src/env/index.ts")) {
+		} else if (engineOwned(file.path)) {
 			update.push({ path: file.path, content: file.content });
 		} else if (name === ".env.example") {
 			envExample.push(posix.dirname(file.path));

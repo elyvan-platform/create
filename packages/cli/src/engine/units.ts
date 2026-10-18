@@ -5,7 +5,9 @@ import { EngineError } from "./errors.js";
 import {
 	type BlockManifest,
 	blockManifestSchema,
+	type CiContribution,
 	type EnvVar,
+	type Service,
 	type Shape,
 	type TemplateManifest,
 	templateManifestSchema,
@@ -34,6 +36,9 @@ export type Unit = {
 	readonly defaultAppName: string | null;
 	readonly env: readonly EnvVar[];
 	readonly skills: readonly string[];
+	readonly allowBuilds: Readonly<Record<string, boolean>>;
+	readonly compose: Readonly<Record<string, Service>>;
+	readonly ci: CiContribution;
 	readonly dir: string;
 };
 
@@ -93,6 +98,9 @@ function fromTemplate(dir: string): Unit {
 		defaultAppName: manifest.defaultAppName ?? null,
 		env: manifest.env,
 		skills: manifest.skills,
+		allowBuilds: manifest.allowBuilds,
+		compose: {},
+		ci: { services: {}, env: {}, steps: [] },
 		dir,
 	};
 }
@@ -115,6 +123,9 @@ function fromBlock(dir: string): Unit {
 		defaultAppName: null,
 		env: manifest.env,
 		skills: manifest.skills,
+		allowBuilds: manifest.allowBuilds,
+		compose: manifest.compose,
+		ci: manifest.ci,
 		dir,
 	};
 }

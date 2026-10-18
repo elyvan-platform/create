@@ -1,0 +1,63 @@
+{
+	"schemaVersion": 1,
+	"id": "database",
+	"kind": "capability",
+	"title": "Database",
+	"description": "PostgreSQL with Drizzle ORM and drizzle-kit migrations, a readiness check and a dev service.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"skills": ["database"],
+	"dependencies": ["drizzle-orm", "fastify-plugin", "pg"],
+	"devDependencies": ["@types/pg", "drizzle-kit"],
+	"allowBuilds": {
+		"esbuild": false
+	},
+	"scripts": {
+		"db:generate": "drizzle-kit generate",
+		"db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.ts",
+		"db:studio": "drizzle-kit studio"
+	},
+	"env": [
+		{
+			"name": "DATABASE_URL",
+			"kind": "url",
+			"description": "PostgreSQL connection string.",
+			"required": true,
+			"example": "postgres://postgres:postgres@localhost:5432/postgres"
+		}
+	],
+	"compose": {
+		"postgres": {
+			"image": "postgres",
+			"environment": {
+				"POSTGRES_PASSWORD": "postgres"
+			},
+			"ports": ["5432:5432"],
+			"healthcheck": "pg_isready -U postgres"
+		}
+	},
+	"ci": {
+		"services": {
+			"postgres": {
+				"image": "postgres",
+				"environment": {
+					"POSTGRES_PASSWORD": "postgres"
+				},
+				"ports": ["5432:5432"],
+				"healthcheck": "pg_isready -U postgres"
+			}
+		},
+		"env": {
+			"DATABASE_URL": "postgres://postgres:postgres@localhost:5432/postgres"
+		},
+		"steps": [
+			{
+				"name": "Apply database migrations",
+				"run": "pnpm -r --if-present run db:migrate"
+			}
+		]
+	}
+}
