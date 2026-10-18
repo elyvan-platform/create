@@ -1,0 +1,15 @@
+---
+description: "Rules for the {{appName}} Fastify API."
+applyTo: "{{applyTo}}"
+---
+
+# {{appName}} (Fastify)
+
+- Features are plugins in `src/plugins/` exporting `plugin`; `buildApp()` registers them in file
+  name order. Keep `src/server.ts` thin.
+- Validate params, query and body with Zod; answer explicit 4xx errors, never empty successes.
+- Dependencies the service needs push a check to `app.readinessChecks`; keep `/health`
+  dependency-free.
+- Read configuration from the parsed environment (`src/env/`), never from `process.env` directly.
+- Log with `request.log` / `app.log`, structured, without secrets.
+- Skill: `fastify-api`.

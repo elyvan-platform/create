@@ -1,0 +1,12 @@
+---
+description: "Rules for the {{appName}} Astro site."
+applyTo: "{{applyTo}}"
+---
+
+# {{appName}} (Astro)
+
+- Pages and endpoints in `src/pages/`; files starting with `_` are not routes.
+- Server-rendered HTML first; client JavaScript only where interaction needs it.
+- Every page has a `<title>` and a description; only `PUBLIC_*` variables reach the browser.
+- Keep the `health`, `ready` and `version` endpoints; `pnpm typecheck` runs `astro check`.
+- Skill: `astro-site`.

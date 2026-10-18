@@ -1,0 +1,80 @@
+# AGENTS.md
+
+Canonical rules for AI coding agents (Claude Code, Codex, GitHub Copilot) working in {{name}}.
+Tool-specific files (`CLAUDE.md`, `.github/copilot-instructions.md`) are thin adapters and never
+override this file.
+
+## 1. Project
+
+{{projectSummary}}
+
+{{appsTable}}
+
+Requirements: Node.js {{nodeVersion}} (`.nvmrc`) and pnpm {{pnpmVersion}}. `elyvan.json` records how
+the project was generated; the project never depends on the generator to install, build or run.
+
+## 2. Documents
+
+| Document | Role |
+|---|---|
+| `AGENTS.md` | Canonical rules (this file) |
+| `CLAUDE.md`, `.github/copilot-instructions.md` | Thin adapters — never redefine rules |
+| `.github/instructions/*.instructions.md` | Rules per area |
+| `.agents/skills/*/SKILL.md` | Task execution guides (`.claude/skills` points to the same folder) |
+| `lessons.md` | Operational memory — read the entries of the area before relevant work |
+
+Precedence on conflict: `AGENTS.md` → area instructions → skills.
+
+Area instructions:
+
+{{instructionsList}}
+
+Skills (load only the ones whose description matches the task):
+
+{{skillsList}}
+
+## 3. Principles
+
+1. **pnpm only.** Dependency versions live once, in the `catalog` of `pnpm-workspace.yaml`;
+   every `package.json` uses `catalog:`.
+2. **Shared operational contract.** Every app validates its environment with Zod (`src/env/`,
+   `.env.example` generated from it) and keeps the uniform scripts `dev`, `build`, `check`,
+   `typecheck`, `test`; every server answers `/health`, `/ready` and `/version`.
+3. **TypeScript strict, erasable syntax only.** Biome is the only linter and formatter.
+4. **Never swallow errors.** A failure never becomes an empty list, a neutral state or a silent
+   exit; distinguish auth errors (401/403) from technical errors (5xx).
+5. **No secrets in the repository** or in client bundles.
+
+## 4. Working rules
+
+- Read the relevant code, area instructions and lessons before changing anything; treat a
+  diagnosis in a prompt as a hypothesis and verify it against the code.
+- Smallest coherent change; no silent scope increase — propose out-of-scope work instead.
+- Confirm the behaviour of external libraries and services in their official documentation or
+  real output; never invent options, fields or endpoints.
+- After three materially different failed approaches to the same goal, stop and report the
+  symptom, what was tried and the evidence.
+- Update docs when reality changes.
+
+## 5. Validation
+
+Before declaring a change done, run and report:
+
+```bash
+pnpm check       # Biome + .env.example freshness
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+For servers, also start the build (`pnpm start`) and request `/health`. Mobile apps: `pnpm build`
+exports the bundles; device runtime is a separate manual check. Report only what actually ran;
+a change that was not built is not validated.
+
+## 6. Final report
+
+- Summary of the change and files changed
+- Validation: exact commands and the result of each
+- What was not validated, why, and the residual risk
+- Risks, limitations and follow-ups
+{{governanceSection}}

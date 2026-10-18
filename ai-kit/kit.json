@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"skills": {
+		"project-conventions": "stack",
+		"monorepo": "stack",
+		"fastify-api": "stack",
+		"nextjs-app": "stack",
+		"astro-site": "stack",
+		"expo-app": "stack",
+		"vitest-testing": "stack",
+		"framing-review": "process",
+		"spec-review": "process",
+		"plan-review": "process",
+		"technical-review": "process",
+		"readiness-check": "process",
+		"feedback-review": "process"
+	}
+}

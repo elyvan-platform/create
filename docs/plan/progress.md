@@ -13,7 +13,7 @@
 | 0.4 CLI skeleton and distribution | Done | `f9f5b4f` | 0.1.0 of both packages published to GitHub Packages; verified from the registry (V5) |
 | 1a Engine, Fastify, Next.js, monorepo | Done | `bf9fa6c` | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally and in CI |
 | 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
-| 2 AI kit | Next | — | |
+| 2 AI kit | In progress | — | Catalogue content written; engine/commands not started |
 | 3 `add` and tooling capabilities | Pending | — | |
 | 4 Authentication | Pending | — | 4.1 spike outcome needs human decision |
 | 5 Services, integrations and polish | Pending | — | |
@@ -22,9 +22,23 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 2 AI kit — **Next**
-- **Next step:** Phase 2 — AI kit: `elyvan ai init` (governance levels, adapters for Claude Code,
-  Codex and Copilot), skills catalogue, `elyvan skills …`, `elyvan new …`, wizard offer.
+- **Phase:** 2 AI kit — **In progress** (checkpoint, not validated)
+- **Done so far:** `ai-kit/` content — `kit.json`, 13 skills (7 stack, 6 process), 6 prompts
+  (single source: instructions above `<!-- template -->`, document below), standard governance
+  templates (`AGENTS.md`, `CLAUDE.md` importing `@AGENTS.md`, Copilot adapter, `lessons.md`) and
+  per-area instruction templates. Not wired into the CLI; not validated.
+- **Next step:** full governance files (journal, `docs/changes` + validator script and
+  `changes:check`, `docs/products/_template` with approval, readiness gates); ADR 0010 (`ai`
+  section of `elyvan.json`, `skills` in template manifests, symlink `.claude/skills`, prompt
+  format); engine `planAiKit` + symlink support + script edits on existing files; commands
+  `ai init`, `skills list|add|update|remove`, `new`; `create --ai` (default `standard`); tests,
+  snapshots, E2E (incl. a `--ai full` variant) and `npx skills add ./ai-kit --list` check;
+  changeset and docs. Confirmed formats: Claude Code reads `AGENTS.md` only without a
+  `CLAUDE.md` (so `CLAUDE.md` imports `@AGENTS.md`); `.claude/commands` still works
+  (`description`, `argument-hint`, `$ARGUMENTS`); Copilot prompt files use `description`,
+  `argument-hint`, `agent`; Codex and Copilot read `.agents/skills`, Claude Code
+  `.claude/skills`. Follow-up for a human: this repository's own `CLAUDE.md` links to
+  `AGENTS.md` but does not import it.
 
 ## Proposed ADRs awaiting human review
 
@@ -80,3 +94,5 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   `expo export`, device runtime not validated).
 - 2026-10-18 — Phase 1b confirmed in CI on `0af11e0`: `quality` and `e2e (PR subset)` (run
   39173361294) and `e2e (full matrix)` (run 39173361330) green.
+- 2026-10-18 — Phase 2 started: explored `product-factory` skills/templates/governance and the
+  `skills` CLI; wrote the `ai-kit/` catalogue content. Paused at a usage limit; checkpoint commit.
