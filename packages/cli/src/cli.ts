@@ -1,5 +1,6 @@
 import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import { type Command, writeJson } from "./command.js";
+import { addCommand } from "./commands/add.js";
 import { aiCommand } from "./commands/ai.js";
 import { createCommand } from "./commands/create.js";
 import { infoCommand } from "./commands/info.js";
@@ -12,6 +13,7 @@ import { cliVersion } from "./version.js";
 
 export const commands: readonly Command[] = [
 	createCommand,
+	addCommand,
 	aiCommand,
 	skillsCommand,
 	newCommand,

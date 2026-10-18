@@ -255,6 +255,9 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 		[cli, "create", variant.id, ...variant.args, "--no-install"],
 		parent,
 	);
+	for (const args of variant.add ?? []) {
+		await run(`add ${args.join(" ")}`, "node", [cli, "add", ...args, "--no-install"]);
+	}
 	// Baseline after install: the pipeline must not change any tracked or unignored file.
 	await run("install", "pnpm", ["install"]);
 	await run("stage", "git", ["add", "--all"]);

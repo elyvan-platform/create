@@ -16,6 +16,8 @@ import type { Unit, Units } from "./units.js";
 export type AppSpec = {
 	readonly name: string;
 	readonly template: string;
+	/** Blocks applied to this app only (`elyvan add <block> --app <name>`, and `elyvan.json`). */
+	readonly blocks?: readonly string[];
 };
 
 export type ProjectSpec = {
@@ -158,7 +160,7 @@ function validateSpec(spec: ProjectSpec, units: Units): void {
 		}
 		names.add(app.name);
 	}
-	for (const id of spec.blocks) {
+	for (const id of [...spec.blocks, ...spec.apps.flatMap((app) => app.blocks ?? [])]) {
 		if (!units.blocks.has(id)) {
 			throw new CliError(`Unknown block: ${id}.`, {
 				hint: `Available blocks: ${[...units.blocks.keys()].join(", ")}.`,
@@ -223,6 +225,11 @@ function selectBlocks(spec: ProjectSpec, units: Units): Selection {
 	for (const app of spec.apps) {
 		for (const required of units.apps.get(app.template)?.requires ?? []) {
 			add(required, app, app.template);
+		}
+	}
+	for (const app of spec.apps) {
+		for (const id of app.blocks ?? []) {
+			add(id, app, app.name);
 		}
 	}
 	for (const id of spec.blocks) {

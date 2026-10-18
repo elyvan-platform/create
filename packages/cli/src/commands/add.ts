@@ -1,0 +1,176 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { type Command, writeJson } from "../command.js";
+import { planAddition } from "../engine/add.js";
+import { writeFiles } from "../engine/apply.js";
+import type { ProjectSpec } from "../engine/plan.js";
+import { readProjectManifest, writeProjectManifest } from "../engine/project.js";
+import { kebabCase } from "../engine/schema.js";
+import { CliError } from "../errors.js";
+import { runProcess } from "../run-process.js";
+import { cliVersion } from "../version.js";
+import { loadCatalogue, projectDir } from "./shared.js";
+
+const usage =
+	"elyvan add app <name> --template <id> | elyvan add package <id> | elyvan add <block> [--app <name>]";
+
+export const addCommand: Command = {
+	name: "add",
+	summary: "Add an app, a package or a capability to an existing project",
+	usage,
+	help: `Options:
+  --template <id>   Template of a new app (add app)
+  --app <name>      Add a capability to one app only (default: every app that supports it)
+  --dir <path>      Project directory (default: current directory)
+  --no-install      Do not install dependencies afterwards
+  --dry-run         Print the planned changes without writing anything
+
+New files are created, package.json and the pnpm catalog get the entries they need, and
+elyvan.json is updated. Other existing files are never edited; they are listed for review.
+`,
+	options: {
+		template: { type: "string" },
+		app: { type: "string" },
+		dir: { type: "string" },
+		install: { type: "boolean" },
+		"dry-run": { type: "boolean" },
+	},
+	run: async ({ io, json, args, values }) => {
+		const dir = projectDir(io, values);
+		const manifest = readProjectManifest(dir);
+		const catalogue = loadCatalogue();
+		const [what, name, ...rest] = args;
+		if (what === undefined || rest.length > 0) {
+			throw new CliError("Say what to add.", { hint: `Usage: ${usage}` });
+		}
+
+		let change: (spec: ProjectSpec) => ProjectSpec;
+		let description: string;
+		if (what === "app") {
+			const template = values.template;
+			if (name === undefined || typeof template !== "string") {
+				throw new CliError("add app needs a name and --template.", { hint: `Usage: ${usage}` });
+			}
+			if (!kebabCase.test(name)) {
+				throw new CliError(`App name "${name}" must be kebab-case.`);
+			}
+			if (manifest.shape !== "monorepo") {
+				throw new CliError("A single-app project has exactly one app.", {
+					hint: "Apps can be added to monorepos only.",
+				});
+			}
+			change = (spec) => ({ ...spec, apps: [...spec.apps, { name, template }] });
+			description = `app ${name} (${template})`;
+		} else if (what === "package") {
+			const block = name === undefined ? undefined : catalogue.units.blocks.get(name);
+			if (name === undefined || block?.kind !== "package") {
+				const packages = [...catalogue.units.blocks.values()].filter(
+					(unit) => unit.kind === "package",
+				);
+				throw new CliError(
+					name === undefined ? "Name the package to add." : `Unknown package: ${name}.`,
+					{
+						hint: `Packages: ${packages.map((unit) => unit.id).join(", ")}.`,
+					},
+				);
+			}
+			change = (spec) => ({ ...spec, blocks: [...spec.blocks, name] });
+			description = `package ${name}`;
+		} else {
+			if (name !== undefined) {
+				throw new CliError(`Unexpected argument: ${name}`, { hint: `Usage: ${usage}` });
+			}
+			const block = catalogue.units.blocks.get(what);
+			if (block === undefined || block.kind === "package") {
+				throw new CliError(`Unknown capability: ${what}.`, { hint: "Run `elyvan list blocks`." });
+			}
+			const app = values.app;
+			if (typeof app === "string") {
+				if (!manifest.apps.some((entry) => entry.name === app)) {
+					throw new CliError(`Unknown app: ${app}.`, {
+						hint: `Apps: ${manifest.apps.map((entry) => entry.name).join(", ")}.`,
+					});
+				}
+				change = (spec) => ({
+					...spec,
+					apps: spec.apps.map((entry) =>
+						entry.name === app ? { ...entry, blocks: [...(entry.blocks ?? []), what] } : entry,
+					),
+				});
+				description = `${what} to ${app}`;
+			} else {
+				change = (spec) => ({ ...spec, blocks: [...spec.blocks, what] });
+				description = what;
+			}
+		}
+
+		const addition = planAddition(dir, manifest, change, {
+			...catalogue,
+			cliVersion: cliVersion(),
+		});
+		const dryRun = values["dry-run"] === true;
+		const install = values.install !== false;
+		if (!dryRun) {
+			writeFiles(dir, addition.create);
+			for (const file of addition.update) {
+				mkdirSync(dirname(join(dir, file.path)), { recursive: true });
+				writeFileSync(join(dir, file.path), file.content);
+			}
+			writeProjectManifest(dir, { ...addition.manifest, generator: { cli: cliVersion() } });
+			const written = `The changes were written to ${dir}.`;
+			if (install) {
+				io.stderr("Installing dependencies with pnpm…\n");
+				runProcess(
+					"pnpm",
+					["install"],
+					dir,
+					`${written} Fix the problem above and run \`pnpm install\`.`,
+				);
+				for (const app of addition.envExample) {
+					runProcess(
+						"pnpm",
+						["env:example"],
+						join(dir, app),
+						`${written} Run \`pnpm env:example\` in ${app}.`,
+					);
+				}
+			}
+		}
+
+		const created = addition.create.map((file) => file.path);
+		const updated = [...addition.update.map((file) => file.path), "elyvan.json"];
+		const pending = install
+			? []
+			: addition.envExample.map((app) => `run \`pnpm env:example\` in ${app}`);
+		if (json) {
+			writeJson(io, {
+				added: description,
+				dryRun,
+				created,
+				updated,
+				skipped: addition.skipped,
+				pending,
+				manifest: addition.manifest,
+			});
+			return;
+		}
+		io.stdout(
+			[
+				`${dryRun ? "Would add" : "Added"} ${description}: ${created.length} files created, ${updated.length} updated.`,
+				...created.map((path) => `  + ${path}`),
+				...updated.map((path) => `  ~ ${path}`),
+				...(addition.skipped.length === 0
+					? []
+					: [
+							"",
+							"Not edited (they would change; review them by hand):",
+							...addition.skipped.map((path) => `  ! ${path}`),
+						]),
+				...(pending.length === 0
+					? []
+					: ["", "Next:", ...pending.map((step) => `  ${step}`), "  pnpm install"]),
+				"",
+			].join("\n"),
+		);
+	},
+};

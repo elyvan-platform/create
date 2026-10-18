@@ -376,3 +376,73 @@ describe("elyvan ai, skills and new", () => {
 		expect(unknown.err()).toContain("Types: adr");
 	});
 });
+
+describe("elyvan add", () => {
+	async function project(args: readonly string[]): Promise<string> {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-add-"));
+		expect(
+			await run(["create", "acme", ...args, "--no-git", "--no-install"], capture(cwd).io),
+		).toBe(0);
+		return join(cwd, "acme");
+	}
+
+	it("adds an app to a monorepo and reports files it does not edit", async () => {
+		const dir = await project(["--app", "api:fastify"]);
+		const { io, out } = capture(dir);
+		expect(await run(["add", "app", "web", "--template", "nextjs", "--no-install"], io)).toBe(0);
+		expect(out()).toContain("+ apps/web/package.json");
+		expect(out()).toContain("! AGENTS.md");
+		const workspace = readFileSync(join(dir, "pnpm-workspace.yaml"), "utf8");
+		const entries = workspace.split("catalog:\n")[1]?.trim().split("\n") ?? [];
+		expect(entries).toContain("  next: 16.4.2");
+		expect(
+			[...entries].sort((a, b) =>
+				a.trim().replace(/^"/, "") < b.trim().replace(/^"/, "") ? -1 : 1,
+			),
+		).toEqual(entries);
+		const manifest: { apps: { name: string }[] } = JSON.parse(
+			readFileSync(join(dir, "elyvan.json"), "utf8"),
+		);
+		expect(manifest.apps.map((app) => app.name)).toEqual(["api", "web"]);
+	});
+
+	it("adds a capability to one app and refuses to add it twice", async () => {
+		const dir = await project(["--app", "api:fastify", "--app", "web:nextjs"]);
+		expect(await run(["add", "vitest", "--app", "api", "--no-install"], capture(dir).io)).toBe(0);
+		expect(existsSync(join(dir, "apps/api/src/plugins/health.test.ts"))).toBe(true);
+		expect(existsSync(join(dir, "apps/web/src/app/endpoints.test.ts"))).toBe(false);
+		const again = capture(dir);
+		expect(await run(["add", "vitest", "--app", "api", "--no-install"], again.io)).toBe(1);
+		expect(again.err()).toContain("Nothing to add");
+	});
+
+	it("never overwrites a file and never replaces a script changed by hand", async () => {
+		const dir = await project(["--template", "fastify"]);
+		writeFileSync(join(dir, "src/plugins/health.test.ts"), "mine\n");
+		const conflict = capture(dir);
+		expect(await run(["add", "vitest", "--no-install"], conflict.io)).toBe(1);
+		expect(conflict.err()).toContain("already exists");
+		expect(readFileSync(join(dir, "src/plugins/health.test.ts"), "utf8")).toBe("mine\n");
+
+		const other = await project(["--template", "fastify"]);
+		const pkgFile = join(other, "package.json");
+		const pkg: { scripts: Record<string, string> } = JSON.parse(readFileSync(pkgFile, "utf8"));
+		writeFileSync(pkgFile, JSON.stringify({ ...pkg, scripts: { ...pkg.scripts, test: "jest" } }));
+		const changed = capture(other);
+		expect(await run(["add", "vitest", "--no-install"], changed.io)).toBe(1);
+		expect(changed.err()).toContain('"scripts.test" was changed by hand');
+		expect(existsSync(join(other, "src/plugins/health.test.ts"))).toBe(false);
+	});
+
+	it.each([
+		[["add", "app", "web", "--template", "nextjs"], "exactly one app"],
+		[["add", "nope"], "Unknown capability: nope."],
+		[["add", "package", "vitest"], "Unknown package: vitest."],
+		[["add", "vitest", "--app", "ghost"], "Unknown app: ghost."],
+	])("rejects %j", async (argv, message) => {
+		const dir = await project(["--template", "fastify"]);
+		const { io, err } = capture(dir);
+		expect(await run([...argv, "--no-install"], io)).toBe(1);
+		expect(err()).toContain(message);
+	});
+});

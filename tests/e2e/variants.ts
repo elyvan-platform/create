@@ -5,6 +5,8 @@ export type Variant = {
 	readonly pr: boolean;
 	/** Extra `pnpm` scripts run after `build`. */
 	readonly scripts?: readonly string[];
+	/** `elyvan add` invocations (arguments after `add`) run after `create`, before install. */
+	readonly add?: readonly (readonly string[])[];
 };
 
 // The PR subset covers every template and both shapes; the rest runs nightly, on versions/
@@ -32,6 +34,22 @@ export const variants: readonly Variant[] = [
 		],
 		pr: true,
 		scripts: ["changes:check"],
+	},
+	{
+		id: "add-to-single",
+		args: ["--template", "fastify"],
+		add: [["vitest"]],
+		pr: true,
+	},
+	{
+		id: "add-to-monorepo",
+		args: ["--app", "api:fastify"],
+		add: [
+			["app", "web", "--template", "nextjs"],
+			["app", "mobile", "--template", "expo"],
+			["vitest", "--app", "web"],
+		],
+		pr: true,
 	},
 	{ id: "fastify-single-minimal", args: ["--template", "fastify", "--ai", "none"], pr: false },
 	{ id: "nextjs-single-minimal", args: ["--template", "nextjs", "--ai", "none"], pr: false },
