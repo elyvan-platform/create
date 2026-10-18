@@ -1,0 +1,9 @@
+{
+	"schemaVersion": 1,
+	"id": "base",
+	"kind": "base",
+	"title": "Base layer",
+	"description": "TypeScript strict, Biome, Node and pnpm pinning, editor and git settings.",
+	"target": "project",
+	"devDependencies": ["@biomejs/biome"]
+}

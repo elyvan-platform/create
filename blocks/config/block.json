@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "config",
+	"kind": "package",
+	"title": "Config package",
+	"description": "Shared TypeScript configuration for the apps and packages of a monorepo.",
+	"target": "package",
+	"supports": {
+		"templates": ["fastify", "nextjs"],
+		"shapes": ["monorepo"]
+	}
+}

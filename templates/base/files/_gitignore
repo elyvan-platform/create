@@ -1,0 +1,19 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+.next
+next-env.d.ts
+*.tsbuildinfo
+.turbo
+coverage
+
+# Environment (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# System and logs
+.DS_Store
+*.log

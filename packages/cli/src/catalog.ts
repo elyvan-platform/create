@@ -1,3 +1,6 @@
+import { assetsRoot } from "./assets.js";
+import { loadUnits, type Unit } from "./engine/units.js";
+
 export type CatalogEntry = {
 	readonly id: string;
 	readonly title: string;
@@ -9,10 +12,15 @@ export type Catalog = {
 	readonly blocks: readonly CatalogEntry[];
 };
 
-/**
- * Templates and blocks shipped with this CLI. Empty until the engine and the first templates land
- * (Phase 1a); then it is read from the bundled `templates/` and `blocks/` manifests.
- */
-export function loadCatalog(): Catalog {
-	return { templates: [], blocks: [] };
+function entry(unit: Unit): CatalogEntry {
+	return { id: unit.id, title: unit.title, description: unit.description };
+}
+
+/** App templates and blocks shipped with this CLI, read from the bundled manifests. */
+export function loadCatalog(root: string = assetsRoot()): Catalog {
+	const units = loadUnits(root);
+	return {
+		templates: [...units.apps.values()].map(entry),
+		blocks: [...units.blocks.values()].map(entry),
+	};
 }

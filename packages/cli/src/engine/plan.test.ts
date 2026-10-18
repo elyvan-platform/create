@@ -1,0 +1,173 @@
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { assetsRoot } from "../assets.js";
+import { CliError } from "../errors.js";
+import { writeFiles } from "./apply.js";
+import { EngineError } from "./errors.js";
+import { type PlanContext, type ProjectSpec, planProject } from "./plan.js";
+import { loadUnits, loadVersionMatrix } from "./units.js";
+
+function contextFor(root: string): PlanContext {
+	return { units: loadUnits(root), versions: loadVersionMatrix(root), cliVersion: "0.0.0-test" };
+}
+
+const context = contextFor(assetsRoot());
+const biome = join(assetsRoot(), "node_modules", ".bin", "biome");
+
+const variants: Record<string, ProjectSpec> = {
+	"fastify-single": {
+		name: "acme",
+		shape: "single",
+		scope: null,
+		apps: [{ name: "acme", template: "fastify" }],
+		blocks: ["vitest"],
+	},
+	"nextjs-single-minimal": {
+		name: "acme",
+		shape: "single",
+		scope: null,
+		apps: [{ name: "acme", template: "nextjs" }],
+		blocks: [],
+	},
+	monorepo: {
+		name: "acme",
+		shape: "monorepo",
+		scope: "@acme",
+		apps: [
+			{ name: "api", template: "fastify" },
+			{ name: "web", template: "nextjs" },
+		],
+		blocks: ["vitest"],
+	},
+};
+
+const keyFiles =
+	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json)$|\/env\/(index|fastify)\.ts$/;
+
+describe.each(Object.entries(variants))("plan %s", (_id, spec) => {
+	const plan = planProject(spec, context);
+
+	it("matches the file list snapshot", () => {
+		expect(plan.files.map((file) => file.path)).toMatchSnapshot();
+	});
+
+	it("matches the key file snapshots", () => {
+		const files = plan.files.filter((file) => keyFiles.test(file.path));
+		expect(Object.fromEntries(files.map((file) => [file.path, file.content]))).toMatchSnapshot();
+	});
+
+	it("never references private packages", () => {
+		const leaks = plan.files.filter((file) => /@elyvan/.test(file.content));
+		expect(leaks.map((file) => file.path)).toEqual([]);
+	});
+
+	it("is formatted exactly as Biome formats it", () => {
+		const dir = mkdtempSync(join(tmpdir(), "elyvan-plan-"));
+		writeFiles(dir, plan.files);
+		const result = spawnSync(biome, ["check", "--vcs-enabled=false", "."], {
+			cwd: dir,
+			encoding: "utf8",
+		});
+		expect(result.stdout + result.stderr).toContain("No fixes applied");
+		expect(result.status).toBe(0);
+	});
+});
+
+describe("block selection", () => {
+	it("applies a requested app block only to the apps that support it", () => {
+		const plan = planProject(variants.monorepo as ProjectSpec, context);
+		expect(plan.manifest.blocks).toContainEqual({ id: "vitest", target: "app", app: "api" });
+		expect(plan.manifest.packages).toEqual([
+			{ name: "config", block: "config", path: "packages/config" },
+		]);
+	});
+
+	it.each([
+		[{ blocks: ["nope"] }, "Unknown block: nope."],
+		[{ blocks: ["config"] }, "does not support single projects"],
+		[{ apps: [{ name: "acme", template: "vite" }] }, "Unknown template: vite."],
+		[{ scope: "@acme" }, "only allowed there"],
+	])("rejects %j", (change, message) => {
+		const spec = { ...(variants["fastify-single"] as ProjectSpec), ...change };
+		expect(() => planProject(spec, context)).toThrow(CliError);
+		expect(() => planProject(spec, context)).toThrow(message);
+	});
+});
+
+describe("engine guards", () => {
+	function fixture(edit: (root: string) => void): PlanContext {
+		const root = mkdtempSync(join(tmpdir(), "elyvan-assets-"));
+		for (const dir of ["templates", "blocks", "versions"]) {
+			cpSync(join(assetsRoot(), dir), join(root, dir), { recursive: true });
+		}
+		edit(root);
+		return contextFor(root);
+	}
+
+	function editJson(file: string, change: (value: Record<string, unknown>) => void): void {
+		const value: Record<string, unknown> = JSON.parse(readFileSync(file, "utf8"));
+		change(value);
+		writeFileSync(file, JSON.stringify(value));
+	}
+
+	const spec = variants["fastify-single"] as ProjectSpec;
+
+	it("rejects an unknown placeholder", () => {
+		const guarded = fixture((root) => {
+			writeFileSync(join(root, "templates/base/files/NOTES.md.tmpl"), "{{unknown}}\n");
+		});
+		expect(() => planProject(spec, guarded)).toThrow("Unknown placeholder {{unknown}}");
+	});
+
+	it("rejects a block redefining a script", () => {
+		const guarded = fixture((root) => {
+			editJson(join(root, "blocks/vitest/block.json"), (block) => {
+				block.scripts = { build: "vitest build" };
+			});
+		});
+		expect(() => planProject(spec, guarded)).toThrow('redefines the "build" script');
+	});
+
+	it("rejects two units writing the same file", () => {
+		const guarded = fixture((root) => {
+			mkdirSync(join(root, "blocks/vitest/files"));
+			writeFileSync(join(root, "blocks/vitest/files/README.md"), "# duplicate\n");
+			writeFileSync(join(root, "templates/apps/fastify/files/README.md"), "# readme\n");
+		});
+		expect(() => planProject(spec, guarded)).toThrow(EngineError);
+	});
+
+	it("rejects a dependency missing from the version matrix", () => {
+		const guarded = fixture((root) => {
+			editJson(join(root, "blocks/vitest/block.json"), (block) => {
+				block.devDependencies = ["vitest", "left-pad"];
+			});
+		});
+		expect(() => planProject(spec, guarded)).toThrow(
+			"left-pad (used in package.json) has no version",
+		);
+	});
+
+	it("rejects unknown manifest fields", () => {
+		expect(() =>
+			fixture((root) => {
+				editJson(join(root, "blocks/vitest/block.json"), (block) => {
+					block.extra = true;
+				});
+			}),
+		).toThrow(/Invalid .*block\.json/);
+	});
+
+	it("rejects version ranges in the matrix", () => {
+		expect(() =>
+			fixture((root) => {
+				editJson(join(root, "versions/matrix.json"), (matrix) => {
+					matrix.packages = { ...(matrix.packages as object), zod: "^4.0.0" };
+				});
+			}),
+		).toThrow("must be an exact stable version");
+	});
+});

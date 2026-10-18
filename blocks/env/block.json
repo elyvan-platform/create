@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "env",
+	"kind": "capability",
+	"title": "Environment",
+	"description": "Zod-validated environment with a generated .env.example (part of every app).",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify", "nextjs"],
+		"shapes": ["single", "monorepo"]
+	},
+	"dependencies": ["zod"],
+	"scripts": {
+		"env:example": "node scripts/env-example.ts"
+	}
+}

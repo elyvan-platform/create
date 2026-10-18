@@ -1,4 +1,4 @@
-import { parseArgs } from "node:util";
+import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import { type Command, writeJson } from "./command.js";
 import { createCommand } from "./commands/create.js";
 import { infoCommand } from "./commands/info.js";
@@ -34,15 +34,17 @@ function mainHelp(): string {
 }
 
 function commandHelp(command: Command): string {
-	return `Usage: ${command.usage}\n\n${command.summary}.\n`;
+	const help = command.help === undefined ? "" : `\n${command.help}`;
+	return `Usage: ${command.usage}\n\n${command.summary}.\n${help}`;
 }
 
-function parse(argv: readonly string[]) {
+function parse(argv: readonly string[], commandOptions: ParseArgsOptionsConfig = {}) {
 	try {
 		return parseArgs({
 			args: [...argv],
-			options: globalOptions,
+			options: { ...commandOptions, ...globalOptions },
 			allowPositionals: true,
+			allowNegative: true,
 			strict: true,
 		});
 	} catch (error) {
@@ -51,12 +53,18 @@ function parse(argv: readonly string[]) {
 	}
 }
 
+function firstPositional(argv: readonly string[]): string | undefined {
+	return argv.find((arg) => !arg.startsWith("-"));
+}
+
 /** Runs the CLI and returns the process exit code. Never throws. */
 export async function run(argv: readonly string[], io: Io = processIo()): Promise<number> {
 	const json = argv.includes("--json");
 	const verbose = argv.includes("--verbose");
 	try {
-		const { values, positionals } = parse(argv);
+		// Global options are all boolean, so the first non-option argument is the command.
+		const requested = commands.find((candidate) => candidate.name === firstPositional(argv));
+		const { values, positionals } = parse(argv, requested?.options);
 		const [name, ...args] = positionals;
 		if (values.version === true && name === undefined) {
 			if (json) {
@@ -80,7 +88,14 @@ export async function run(argv: readonly string[], io: Io = processIo()): Promis
 			io.stdout(commandHelp(command));
 			return 0;
 		}
-		await command.run({ io, json: values.json === true, args });
+		const {
+			help: _help,
+			version: _version,
+			json: _json,
+			verbose: _verbose,
+			...commandValues
+		} = values;
+		await command.run({ io, json: values.json === true, args, values: commandValues });
 		return 0;
 	} catch (error) {
 		return reportError(io, error, { json, verbose });
