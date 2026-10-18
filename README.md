@@ -29,21 +29,46 @@ The goal is simple: spend less time configuring infrastructure and more time bui
 
 ## Quick Start
 
-**Planned CLI usage:**
+The CLI is private and published to GitHub Packages under the `@elyvan-platform` scope. It
+requires Node 24 and pnpm.
+
+1. Create a GitHub personal access token (classic) with the `read:packages` scope — GitHub
+   Packages does not accept fine-grained tokens for npm.
+2. Point the scope at GitHub Packages in `~/.npmrc`:
+
+   ```ini
+   @elyvan-platform:registry=https://npm.pkg.github.com
+   //npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
+   ```
+
+   and export `GITHUB_PACKAGES_TOKEN` in your shell.
+3. Run the CLI:
+
+   ```bash
+   pnpm create @elyvan-platform        # same as `elyvan create`
+   pnpm add -g @elyvan-platform/cli    # installs the `elyvan` command
+   elyvan info
+   elyvan list --json
+   ```
+
+Current status: `elyvan info`, `elyvan list`, `--help`, `--version` and `--json` work. Project
+generation (`elyvan create`) lands in Phase 1a of the
+[implementation plan](docs/plan/implementation-plan.md); until then it exits with an explicit
+"not available" error.
+
+## Development
 
 ```bash
-pnpm create elyvan
+nvm use            # Node 24 (.nvmrc)
+pnpm install
+pnpm check         # Biome
+pnpm build         # packages/cli, then packages/create
+pnpm typecheck
+pnpm test
+pnpm changeset     # describe every user-facing change
 ```
 
-Alternatively:
-
-```bash
-npx create-elyvan@latest
-```
-
-The CLI will guide developers through project type, technology stack, and optional capabilities.
-
-These commands are not yet guaranteed to be available on npm.
+Rules for contributors and AI agents: [`AGENTS.md`](AGENTS.md).
 
 ## Project Templates
 

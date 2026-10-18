@@ -1,0 +1,41 @@
+{
+	"name": "@elyvan-platform/cli",
+	"version": "0.0.0",
+	"description": "Create and evolve TypeScript projects with Next.js, Astro, Fastify and Expo.",
+	"license": "UNLICENSED",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/elyvan-platform/create.git",
+		"directory": "packages/cli"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"bin": {
+		"elyvan": "./dist/bin.js"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
+	},
+	"scripts": {
+		"build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"test": "vitest run"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}
