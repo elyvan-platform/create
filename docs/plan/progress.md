@@ -11,8 +11,8 @@
 | 0.2 Toolchain | Done | `5e9074b` | pnpm 12 workspace + catalog, Biome 2.5, TypeScript 7, Vitest 5, Node 24, CI |
 | 0.3 Core ADRs | Done | `3307acf` | ADRs 0002–0005, all `Proposed` |
 | 0.4 CLI skeleton and distribution | Done | `f9f5b4f` | 0.1.0 of both packages published to GitHub Packages; verified from the registry (V5) |
-| 1a Engine, Fastify, Next.js, monorepo | Done | (this commit) | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally |
-| 1b Astro and Expo | Next | — | Starts with the platform-neutral Expo check |
+| 1a Engine, Fastify, Next.js, monorepo | Done | `bf9fa6c` | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally and in CI |
+| 1b Astro and Expo | In progress | — | Starts with the platform-neutral Expo check |
 | 2 AI kit | Pending | — | |
 | 3 `add` and tooling capabilities | Pending | — | |
 | 4 Authentication | Pending | — | 4.1 spike outcome needs human decision |
@@ -22,8 +22,7 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 1a Engine, Fastify, Next.js, monorepo — **Done** (CI `e2e` job to confirm on the
-  pushed commit)
+- **Phase:** 1b Astro and Expo — **In progress**
 - **Next step:** Phase 1b — short platform-neutral Expo check, then Astro and Expo templates
   (single and monorepo), Expo validated with typecheck + `expo export`.
 
@@ -68,3 +67,5 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   install → check → typecheck → test → build → tree unchanged → smoke (V4). Correction to the 0.2
   log: the local global pnpm is 10.20.0, not 12; its managed 12.14.0 copy breaks Turborepo
   (LES-009), so local runs use a directly installed pnpm 12.14.0.
+- 2026-10-18 — Phase 1a confirmed in CI on `bf9fa6c`: `quality` and `e2e (PR subset)` (run
+  39172501086) and `e2e (full matrix)` (run 39172501175) green. Phase 1b started.
