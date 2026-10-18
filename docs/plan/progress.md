@@ -10,7 +10,7 @@
 | 0.1 AI development docs | Done | `05af3ff` | AGENTS.md, adapters, instructions, skills, lessons, ADR 0001, templates |
 | 0.2 Toolchain | Done | `5e9074b` | pnpm 12 workspace + catalog, Biome 2.5, TypeScript 7, Vitest 5, Node 24, CI |
 | 0.3 Core ADRs | Done | `3307acf` | ADRs 0002–0005, all `Proposed` |
-| 0.4 CLI skeleton and distribution | Blocked | `efe4161` | Implemented; publish + registry verification need a human — see `BLOCKED.md` |
+| 0.4 CLI skeleton and distribution | Blocked | `efe4161` | Not published yet: PR #2 open, license decision pending — see `BLOCKED.md` |
 | 1a Engine, Fastify, Next.js, monorepo | Pending | — | |
 | 1b Astro and Expo | Pending | — | |
 | 2 AI kit | Pending | — | |
@@ -23,8 +23,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 ## Current
 
 - **Phase:** 0.4 CLI skeleton and distribution — **Blocked** (see [`BLOCKED.md`](../../BLOCKED.md))
-- **Next step:** after the first publish, verify with the `release` skill (V5), mark 0.4 Done
-  and start Phase 1a (engine, Fastify, Next.js, monorepo).
+- **Next step:** human resolves the license conflict and merges PR #2; then verify with the
+  `release` skill (V5), mark 0.4 Done and start Phase 1a (engine, Fastify, Next.js, monorepo).
 
 ## Proposed ADRs awaiting human review
 
@@ -47,3 +47,6 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   CI green (run 39080571884). Packed tarballs work in clean projects (V2 for the CLI artifact).
   Blocked on publish: merge to `main`, Actions PR permission, `read:packages` token, and the
   MIT `LICENSE` vs `UNLICENSED` conflict.
+- 2026-10-18 — Resume attempt: `BLOCKED.md` had been deleted (`716da5e`) but the registry returns
+  404 for both packages; `Release` runs only opened "Version Packages" PR #2 (still open) and
+  the MIT `LICENSE` vs `UNLICENSED` conflict remains. 0.4 not marked Done; `BLOCKED.md` restored.
