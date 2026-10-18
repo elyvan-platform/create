@@ -1,0 +1,302 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { serverTemplates, type Variant, variants } from "./variants.ts";
+
+// E2E generation harness (ADR 0005). Usage:
+//   node tests/e2e/run.ts [--subset pr|all] [--variant <id>]... [--keep]
+// Requires a built CLI (`pnpm build`). Exits non-zero when any step of any variant fails.
+
+type StepResult = {
+	readonly name: string;
+	readonly command: string;
+	readonly status: "passed" | "failed" | "not run";
+	readonly durationMs: number;
+	readonly output: string;
+};
+
+type Manifest = {
+	readonly apps: readonly {
+		readonly name: string;
+		readonly template: string;
+		readonly path: string;
+	}[];
+};
+
+const repoRoot = new URL("../../", import.meta.url).pathname;
+const cli = join(repoRoot, "packages/cli/dist/bin.js");
+const stepTimeoutMs = 10 * 60_000;
+const smokeTimeoutMs = 60_000;
+
+function tail(output: string, lines = 40): string {
+	return output.trimEnd().split("\n").slice(-lines).join("\n");
+}
+
+function exec(command: string, args: readonly string[], cwd: string, env: NodeJS.ProcessEnv = {}) {
+	return new Promise<{ code: number | null; output: string }>((resolve) => {
+		let output = "";
+		const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, shell: false });
+		const timer = setTimeout(() => {
+			output += `\n[harness] timed out after ${stepTimeoutMs / 1000}s\n`;
+			child.kill("SIGKILL");
+		}, stepTimeoutMs);
+		child.stdout.on("data", (chunk: Buffer) => {
+			output += chunk.toString();
+		});
+		child.stderr.on("data", (chunk: Buffer) => {
+			output += chunk.toString();
+		});
+		child.on("error", (error) => {
+			output += `\n[harness] ${error.message}\n`;
+		});
+		child.on("close", (code) => {
+			clearTimeout(timer);
+			resolve({ code, output });
+		});
+	});
+}
+
+async function freePort(): Promise<number> {
+	return new Promise((resolve, reject) => {
+		const server = createServer();
+		server.once("error", reject);
+		server.listen(0, "127.0.0.1", () => {
+			const address = server.address();
+			server.close(() => {
+				if (address === null || typeof address === "string") {
+					reject(new Error("No port assigned."));
+				} else {
+					resolve(address.port);
+				}
+			});
+		});
+	});
+}
+
+async function stop(child: ChildProcess): Promise<void> {
+	if (child.exitCode !== null || child.pid === undefined) {
+		return;
+	}
+	const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
+	process.kill(-child.pid, "SIGTERM");
+	const killer = setTimeout(() => {
+		if (child.pid !== undefined && child.exitCode === null) {
+			process.kill(-child.pid, "SIGKILL");
+		}
+	}, 10_000);
+	await exited;
+	clearTimeout(killer);
+}
+
+async function get(url: string): Promise<{ status: number; body: unknown } | null> {
+	try {
+		const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+		const text = await response.text();
+		let body: unknown = text;
+		try {
+			body = JSON.parse(text);
+		} catch {
+			// Not JSON: kept as text and reported as a failed expectation below.
+		}
+		return { status: response.status, body };
+	} catch {
+		return null;
+	}
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null;
+}
+
+/** Starts the app's production build and checks /health, /ready and /version. */
+async function smoke(appDir: string): Promise<{ ok: boolean; output: string }> {
+	const port = await freePort();
+	const base = `http://127.0.0.1:${port}`;
+	let output = "";
+	const child = spawn("pnpm", ["start"], {
+		cwd: appDir,
+		env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", HOSTNAME: "127.0.0.1" },
+		detached: true,
+		shell: false,
+	});
+	child.stdout.on("data", (chunk: Buffer) => {
+		output += chunk.toString();
+	});
+	child.stderr.on("data", (chunk: Buffer) => {
+		output += chunk.toString();
+	});
+	const log = (line: string): void => {
+		output += `[harness] ${line}\n`;
+	};
+	try {
+		const deadline = Date.now() + smokeTimeoutMs;
+		let health = await get(`${base}/health`);
+		while (health?.status !== 200 && Date.now() < deadline && child.exitCode === null) {
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			health = await get(`${base}/health`);
+		}
+		if (health?.status !== 200) {
+			log(
+				`/health did not answer 200 within ${smokeTimeoutMs / 1000}s (last: ${JSON.stringify(health)})`,
+			);
+			return { ok: false, output };
+		}
+		const ready = await get(`${base}/ready`);
+		const version = await get(`${base}/version`);
+		const checks = [
+			["/health", isRecord(health.body) && health.body.status === "ok"],
+			["/ready", ready?.status === 200 && isRecord(ready.body) && ready.body.status === "ready"],
+			[
+				"/version",
+				version?.status === 200 &&
+					isRecord(version.body) &&
+					typeof version.body.name === "string" &&
+					typeof version.body.version === "string",
+			],
+		] as const;
+		for (const [path, ok] of checks) {
+			log(`${path}: ${ok ? "ok" : "unexpected response"}`);
+		}
+		log(`responses: ${JSON.stringify({ health: health.body, ready, version })}`);
+		return { ok: checks.every(([, ok]) => ok), output };
+	} finally {
+		await stop(child);
+	}
+}
+
+async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]> {
+	const parent = mkdtempSync(join(tmpdir(), `elyvan-e2e-${variant.id}-`));
+	const dir = join(parent, variant.id);
+	const results: StepResult[] = [];
+	let failed = false;
+
+	const step = async (
+		name: string,
+		command: string,
+		body: () => Promise<{ ok: boolean; output: string }>,
+	): Promise<void> => {
+		if (failed) {
+			results.push({ name, command, status: "not run", durationMs: 0, output: "" });
+			return;
+		}
+		const started = Date.now();
+		const { ok, output } = await body();
+		const durationMs = Date.now() - started;
+		results.push({ name, command, status: ok ? "passed" : "failed", durationMs, output });
+		console.error(`  ${ok ? "✓" : "✗"} ${name} (${(durationMs / 1000).toFixed(1)}s)`);
+		if (ok) {
+			for (const line of output.split("\n").filter((text) => text.startsWith("[harness]"))) {
+				console.error(`    ${line}`);
+			}
+		} else {
+			failed = true;
+			console.error(tail(output).replace(/^/gm, "    | "));
+		}
+	};
+	const run = (name: string, command: string, args: readonly string[], cwd = dir) =>
+		step(name, [command, ...args].join(" "), async () => {
+			const { code, output } = await exec(command, args, cwd);
+			return { ok: code === 0, output };
+		});
+
+	console.error(`\n▶ ${variant.id} → ${dir}`);
+	await run(
+		"generate",
+		"node",
+		[cli, "create", variant.id, ...variant.args, "--no-install"],
+		parent,
+	);
+	// Baseline after install: the pipeline must not change any tracked or unignored file.
+	await run("install", "pnpm", ["install"]);
+	await run("stage", "git", ["add", "--all"]);
+	for (const script of ["check", "typecheck", "test", "build"]) {
+		await run(script, "pnpm", [script]);
+	}
+	await step(
+		"tree unchanged",
+		"git diff --name-status; git ls-files --others --exclude-standard",
+		async () => {
+			const changed = await exec("git", ["diff", "--name-status"], dir);
+			const untracked = await exec("git", ["ls-files", "--others", "--exclude-standard"], dir);
+			const output = `${changed.output}${untracked.output}`;
+			return {
+				ok: changed.code === 0 && untracked.code === 0 && output.trim() === "",
+				output: output || "(clean)",
+			};
+		},
+	);
+	const manifest: Manifest | null = existsSync(join(dir, "elyvan.json"))
+		? JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"))
+		: null;
+	for (const app of manifest?.apps ?? []) {
+		if (serverTemplates.has(app.template)) {
+			await step(`smoke ${app.name}`, "pnpm start + GET /health /ready /version", () =>
+				smoke(join(dir, app.path)),
+			);
+		}
+	}
+
+	if (!keep && !failed) {
+		rmSync(parent, { recursive: true, force: true });
+	} else {
+		console.error(`  kept ${dir}`);
+	}
+	return results;
+}
+
+async function main(): Promise<number> {
+	const { values } = parseArgs({
+		options: {
+			subset: { type: "string", default: "pr" },
+			variant: { type: "string", multiple: true },
+			keep: { type: "boolean", default: false },
+		},
+	});
+	if (!existsSync(cli)) {
+		console.error(`No built CLI at ${cli}. Run \`pnpm build\` first.`);
+		return 1;
+	}
+	const unknown = (values.variant ?? []).filter(
+		(id) => !variants.some((variant) => variant.id === id),
+	);
+	if (unknown.length > 0 || (values.subset !== "pr" && values.subset !== "all")) {
+		console.error(
+			`Unknown variant or subset. Variants: ${variants.map((variant) => variant.id).join(", ")}`,
+		);
+		return 1;
+	}
+	const selected = variants.filter((variant) =>
+		values.variant !== undefined
+			? values.variant.includes(variant.id)
+			: values.subset === "all" || variant.pr,
+	);
+
+	const versions = await Promise.all([
+		exec("node", ["--version"], repoRoot),
+		exec("pnpm", ["--version"], repoRoot),
+	]);
+	console.error(`node ${versions[0].output.trim()} · pnpm ${versions[1].output.trim()}`);
+
+	const report: [Variant, StepResult[]][] = [];
+	for (const variant of selected) {
+		report.push([variant, await runVariant(variant, values.keep)]);
+	}
+
+	console.error("\nSummary");
+	let allPassed = true;
+	for (const [variant, results] of report) {
+		const failedSteps = results.filter((result) => result.status !== "passed");
+		allPassed &&= failedSteps.length === 0;
+		const total = results.reduce((sum, result) => sum + result.durationMs, 0);
+		const detail = results.map((result) => `${result.name}:${result.status}`).join(", ");
+		console.error(
+			`  ${failedSteps.length === 0 ? "PASS" : "FAIL"} ${variant.id} (${(total / 1000).toFixed(0)}s) — ${detail}`,
+		);
+	}
+	return allPassed ? 0 : 1;
+}
+
+process.exitCode = await main();
