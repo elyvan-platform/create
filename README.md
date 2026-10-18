@@ -379,7 +379,8 @@ The initial priority is establishing stable templates, capability boundaries, au
 
 ## License
 
-License to be defined before public distribution.
+Proprietary — see [`LICENSE`](LICENSE). Projects generated with Elyvan Create belong to their
+authors.
 
 ---
 
