@@ -1,0 +1,18 @@
+# {{packageName}}
+
+Typed HTTP client shared by the web and mobile apps.
+
+```ts
+import { ApiError, createApiClient } from "{{packageName}}";
+
+const api = createApiClient({ baseUrl: "https://api.example.com" });
+const health = await api.request("/health", { parse: healthSchema.parse });
+```
+
+- Failures are always an `ApiError` with `kind` `network` (no response: the outcome is unknown,
+  so writes are never retried automatically), `http` (non-2xx, with `status` and `body`) or
+  `parse` (invalid JSON or a failed `parse`). `isAuthError` marks 401/403.
+- Every request carries an `x-request-id` header for correlation (`requestIdHeader: false` turns
+  it off). Pass auth headers through `headers`.
+- Use it from an app: add `"{{packageName}}": "workspace:*"` to its `dependencies` and run
+  `pnpm install`. The package is consumed as TypeScript source; tests run with `pnpm test`.

@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "mobile-ui",
+	"kind": "package",
+	"title": "Mobile UI package",
+	"description": "React Native components for Expo apps.",
+	"target": "package",
+	"supports": {
+		"templates": ["expo"],
+		"shapes": ["monorepo"]
+	},
+	"dependencies": [],
+	"devDependencies": [
+		"@types/react",
+		"react",
+		"react-native",
+		"react-native-safe-area-context",
+		"typescript"
+	],
+	"scripts": {
+		"check": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "node --test"
+	}
+}

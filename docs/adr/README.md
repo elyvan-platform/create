@@ -35,3 +35,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0009](0009-astro-expo-and-version-constraints.md) | Astro and Expo templates, and their version constraints | Proposed |
 | [0010](0010-ai-kit.md) | AI kit: catalogue, generation and the `ai` manifest section | Proposed |
 | [0011](0011-add-by-replanning.md) | `elyvan add` by replanning and applying the difference | Proposed |
+| [0012](0012-workspace-packages.md) | Workspace packages as TypeScript source, and CSS Modules for `ui` | Proposed |

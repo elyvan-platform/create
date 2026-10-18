@@ -286,7 +286,11 @@ function applications(
 				}
 			}
 		} else if (unit.target === "package") {
-			const values = { ...common, packageName: packageName(spec, id) };
+			const values = {
+				...common,
+				packageName: packageName(spec, id),
+				tsconfigBase: `${spec.scope}/config/tsconfig.base.json`,
+			};
 			result.push({ unit, root: `packages/${id}`, app: null, values });
 		} else {
 			result.push({ unit, root: ".", app: null, values: project });
@@ -385,6 +389,16 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 		}
 		for (const name of unit.devDependencies) {
 			manifest.devDependencies.set(name, "catalog:");
+		}
+	}
+
+	// Every package except the config package itself extends the shared tsconfig.
+	for (const id of selection.order) {
+		if (id !== "config" && units.blocks.get(id)?.target === "package") {
+			packageJsonAt(`packages/${id}`, id).devDependencies.set(
+				packageName(spec, "config"),
+				"workspace:*",
+			);
 		}
 	}
 

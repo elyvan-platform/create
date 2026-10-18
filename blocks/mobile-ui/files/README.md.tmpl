@@ -1,0 +1,15 @@
+# {{packageName}}
+
+React Native components for the Expo apps, copied into the project and owned by it: change them
+freely. Built on React Native primitives and `react-native-safe-area-context`.
+
+```tsx
+import { Button, Screen } from "{{packageName}}";
+
+<Screen scroll>
+	<Button title="Continue" onPress={next} />
+</Screen>
+```
+
+Use it from an app: add `"{{packageName}}": "workspace:*"` to its `dependencies` and run
+`pnpm install`. The package is consumed as TypeScript source; there is no build step.

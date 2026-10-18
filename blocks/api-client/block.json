@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "api-client",
+	"kind": "package",
+	"title": "API client package",
+	"description": "Typed HTTP client with explicit network, HTTP and parse errors.",
+	"target": "package",
+	"supports": {
+		"templates": ["astro", "expo", "fastify", "nextjs"],
+		"shapes": ["monorepo"]
+	},
+	"dependencies": [],
+	"devDependencies": ["@types/node", "typescript"],
+	"scripts": {
+		"check": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "node --test"
+	}
+}

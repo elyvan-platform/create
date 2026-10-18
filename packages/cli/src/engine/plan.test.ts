@@ -65,7 +65,7 @@ const variants: Record<string, ProjectSpec> = {
 			{ name: "site", template: "astro" },
 			{ name: "mobile", template: "expo" },
 		],
-		blocks: ["vitest"],
+		blocks: ["vitest", "domain", "api-client", "ui", "mobile-ui"],
 		ai: { level: "full", agents: [...agents], extraSkills: [] },
 	},
 };
@@ -111,8 +111,12 @@ describe("block selection", () => {
 		const plan = planProject(variants.monorepo as ProjectSpec, context);
 		expect(plan.manifest.blocks).toContainEqual({ id: "vitest", target: "app", app: "api" });
 		expect(plan.manifest.blocks).not.toContainEqual({ id: "vitest", target: "app", app: "mobile" });
-		expect(plan.manifest.packages).toEqual([
-			{ name: "config", block: "config", path: "packages/config" },
+		expect(plan.manifest.packages.map((entry) => entry.name)).toEqual([
+			"api-client",
+			"config",
+			"domain",
+			"mobile-ui",
+			"ui",
 		]);
 	});
 

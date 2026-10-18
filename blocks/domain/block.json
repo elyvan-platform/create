@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "domain",
+	"kind": "package",
+	"title": "Domain package",
+	"description": "Shared types and Zod schemas, safe for server, web and React Native.",
+	"target": "package",
+	"supports": {
+		"templates": ["astro", "expo", "fastify", "nextjs"],
+		"shapes": ["monorepo"]
+	},
+	"dependencies": ["zod"],
+	"devDependencies": ["typescript"],
+	"scripts": {
+		"check": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "node --test"
+	}
+}
