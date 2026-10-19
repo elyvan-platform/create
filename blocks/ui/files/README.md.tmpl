@@ -1,0 +1,15 @@
+# {{packageName}}
+
+React components for the web apps, copied into the project and owned by it (shadcn-style): change
+them freely. Styles are CSS Modules, so they work without extra build configuration; behaviour
+comes from Radix primitives (`asChild` uses `@radix-ui/react-slot`).
+
+```tsx
+import { Button } from "{{packageName}}";
+
+<Button variant="secondary">Cancel</Button>
+<Button asChild><a href="/start">Start</a></Button>
+```
+
+Use it from an app: add `"{{packageName}}": "workspace:*"` to its `dependencies` and run
+`pnpm install`. The package is consumed as TypeScript source; there is no build step.

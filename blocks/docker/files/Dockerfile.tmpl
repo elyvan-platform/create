@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+# Build from the project root: docker build -f {{appPath}}/Dockerfile -t {{appName}} .
+
+FROM {{nodeImage}} AS base
+RUN npm install --global pnpm@{{pnpmVersion}}
+WORKDIR /repo
+
+FROM base AS build
+ENV CI=true
+COPY . .
+RUN pnpm install --frozen-lockfile{{pnpmFilter}}
+RUN pnpm{{pnpmFilter}} run build
+RUN pnpm install --frozen-lockfile --prod{{pnpmFilter}}
+
+FROM base AS runtime
+ENV NODE_ENV=production \
+	NEXT_TELEMETRY_DISABLED=1 \
+	HOST=0.0.0.0 \
+	HOSTNAME=0.0.0.0 \
+	PORT=3000
+COPY --from=build --chown=node:node /repo /repo
+WORKDIR /repo/{{appPath}}
+USER node
+EXPOSE 3000
+CMD ["pnpm", "start"]

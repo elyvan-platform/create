@@ -40,6 +40,7 @@ P4 — impossible to violate without failing a technical guard
 | [LES-006](#les-006--a-technical-error-never-becomes-an-empty-or-silent-state) | A technical error never becomes an empty or silent state | P1 |
 | [LES-007](#les-007--critical-configuration-has-a-single-effective-source) | Critical configuration has a single effective source | P1 |
 | [LES-008](#les-008--migrations-exist-only-through-the-drizzle-kit-flow) | Migrations exist only through the drizzle-kit flow | P1 |
+| [LES-009](#les-009--validate-with-the-pinned-pnpm-installed-directly) | Validate with the pinned pnpm, installed directly | P1 |
 
 ---
 
@@ -193,3 +194,27 @@ duplicate indexes outside the journal, failing migrations and manual cleanup.
 PostgreSQL in E2E.
 
 **Origin.** `product-factory` LES-013.
+
+---
+
+## LES-009 — Validate with the pinned pnpm, installed directly
+
+**Rule.** Before running E2E generation locally, check `pnpm --version` outside any project. If it
+is not the version in `versions/matrix.json` (`runtime.pnpm`), put a directly installed copy of that
+version first on `PATH` (e.g. `npm install --prefix <scratch> pnpm@<version>`, whose binary is in
+`<scratch>/node_modules/.bin`) instead of relying on an older global pnpm switching to it through
+`packageManager`, and confirm with `pnpm --version` in the same shell — a `PATH` entry naming a
+missing folder fails silently (2026-10-19). Never record which pnpm "ships" with a Node version
+without checking it.
+
+**Why.** On 2026-10-18 the local global pnpm was 10.20.0 (the Phase 0.2 log had assumed Node 24
+ships pnpm 12). It switched to a managed 12.14.0 copy installed with lifecycle scripts blocked,
+whose `pnpm` bin is a shebang-less placeholder. Shells run it, but Turborepo executes it directly
+and every monorepo task failed with `Exec format error (os error 8)` — a local environment
+problem that looked like a template defect. CI installs pnpm directly and is not affected.
+
+**Applies to.** Local E2E runs of monorepo variants, and any tool that spawns pnpm without a shell.
+
+**Prevention.** P1 — README development notes and the `validate-generation` skill.
+
+**Origin.** This repository, Phase 1a.

@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "permissions",
+	"kind": "capability",
+	"title": "Permissions",
+	"description": "Tenant roles and permission codes (resource → actions) with a guard for routes, shared with the organization API.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"requires": ["tenancy"]
+}

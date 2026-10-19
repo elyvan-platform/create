@@ -1,0 +1,46 @@
+{
+	"schemaVersion": 1,
+	"id": "openrouter",
+	"kind": "integration",
+	"title": "OpenRouter",
+	"description": "LLM chat completions through OpenRouter, with JSON answers validated by Zod.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"dependencies": ["fastify-plugin", "zod"],
+	"scripts": {
+		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
+	},
+	"env": [
+		{
+			"name": "OPENROUTER_API_KEY",
+			"kind": "string",
+			"description": "OpenRouter API key (https://openrouter.ai/settings/keys).",
+			"required": true,
+			"example": "sk-or-v1-replace-me"
+		},
+		{
+			"name": "OPENROUTER_MODEL",
+			"kind": "string",
+			"description": "Model used when a call names none, e.g. openai/gpt-5-mini.",
+			"default": "openrouter/auto"
+		},
+		{
+			"name": "OPENROUTER_API_URL",
+			"kind": "url",
+			"description": "OpenRouter API base URL (tests point it at a local fake).",
+			"default": "https://openrouter.ai/api/v1"
+		}
+	],
+	"ci": {
+		"steps": [
+			{
+				"name": "Integration tests",
+				"run": "pnpm -r --if-present run test:integration",
+				"phase": "verify"
+			}
+		]
+	}
+}

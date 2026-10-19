@@ -30,3 +30,14 @@ ADRs record structural decisions and their trade-offs. Use
 | [0004](0004-version-matrix.md) | Version matrix | Proposed |
 | [0005](0005-testing-strategy.md) | Testing strategy | Proposed |
 | [0006](0006-distribution-and-release.md) | Distribution and release pipeline | Proposed |
+| [0007](0007-engine-generation-details.md) | Engine and generation details (Phase 1a) | Proposed |
+| [0008](0008-cli-runtime-dependencies.md) | CLI runtime dependencies: Zod, no prompt library | Proposed |
+| [0009](0009-astro-expo-and-version-constraints.md) | Astro and Expo templates, and their version constraints | Proposed |
+| [0010](0010-ai-kit.md) | AI kit: catalogue, generation and the `ai` manifest section | Proposed |
+| [0011](0011-add-by-replanning.md) | `elyvan add` by replanning and applying the difference | Proposed |
+| [0012](0012-workspace-packages.md) | Workspace packages as TypeScript source, and CSS Modules for `ui` | Proposed |
+| [0013](0013-service-and-ci-contributions.md) | Service, CI and build-script contributions | Proposed |
+| [0014](0014-authentication-better-auth-spike.md) | Authentication: Better Auth spike and coverage matrix | Accepted (option A) |
+| [0015](0015-authentication-layers.md) | Authentication layers on Better Auth | Proposed |
+| [0016](0016-service-blocks-and-combined-files.md) | Service blocks and files for combined blocks | Proposed |
+| [0017](0017-ai-sync.md) | `elyvan ai sync` | Proposed |

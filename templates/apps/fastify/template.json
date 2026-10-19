@@ -1,0 +1,45 @@
+{
+	"schemaVersion": 1,
+	"id": "fastify",
+	"kind": "app",
+	"title": "Fastify",
+	"description": "Fastify API with auto-registered plugins and /health, /ready and /version.",
+	"target": "app",
+	"skills": ["fastify-api"],
+	"defaultAppName": "api",
+	"requires": ["env"],
+	"dependencies": ["fastify"],
+	"devDependencies": ["@types/node", "typescript"],
+	"scripts": {
+		"dev": "node --env-file-if-exists=.env --import ./src/instrument.ts --watch src/server.ts",
+		"build": "tsc -p tsconfig.build.json",
+		"start": "node --env-file-if-exists=.env --import ./dist/instrument.js dist/server.js",
+		"check": "biome check . && pnpm env:example --check",
+		"typecheck": "tsc -p tsconfig.json"
+	},
+	"instrumentationIndex": "src/instrument.ts",
+	"defaultScripts": {
+		"test": "node --test"
+	},
+	"env": [
+		{
+			"name": "PORT",
+			"kind": "port",
+			"description": "Port the server listens on.",
+			"default": "3000"
+		},
+		{
+			"name": "HOST",
+			"kind": "string",
+			"description": "Interface the server binds to.",
+			"default": "0.0.0.0"
+		},
+		{
+			"name": "LOG_LEVEL",
+			"kind": "enum",
+			"values": ["fatal", "error", "warn", "info", "debug", "trace", "silent"],
+			"description": "Minimum level of the logs the server writes.",
+			"default": "info"
+		}
+	]
+}

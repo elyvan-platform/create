@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "nextjs",
+	"kind": "app",
+	"title": "Next.js",
+	"description": "Next.js App Router app with /health, /ready and /version.",
+	"target": "app",
+	"skills": ["nextjs-app"],
+	"defaultAppName": "web",
+	"requires": ["env"],
+	"dependencies": ["next", "react", "react-dom"],
+	"devDependencies": ["@types/node", "@types/react", "@types/react-dom", "typescript"],
+	"scripts": {
+		"dev": "next dev",
+		"build": "next build",
+		"start": "next start",
+		"check": "biome check . && pnpm env:example --check",
+		"typecheck": "next typegen && tsc --noEmit"
+	},
+	"defaultScripts": {
+		"test": "node --test"
+	}
+}

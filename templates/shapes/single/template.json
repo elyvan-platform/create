@@ -1,0 +1,8 @@
+{
+	"schemaVersion": 1,
+	"id": "single",
+	"kind": "shape",
+	"title": "Single app",
+	"description": "One app at the project root.",
+	"target": "project"
+}

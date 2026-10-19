@@ -47,14 +47,52 @@ requires Node 24 and pnpm.
    ```bash
    pnpm create @elyvan-platform        # same as `elyvan create`
    pnpm add -g @elyvan-platform/cli    # installs the `elyvan` command
-   elyvan info
-   elyvan list --json
+   elyvan list                         # templates and blocks
    ```
 
-Current status: `elyvan info`, `elyvan list`, `--help`, `--version` and `--json` work. Project
-generation (`elyvan create`) lands in Phase 1a of the
-[implementation plan](docs/plan/implementation-plan.md); until then it exits with an explicit
-"not available" error.
+`elyvan create` asks for what it needs, or takes flags (see `elyvan create --help`):
+
+```bash
+elyvan create acme --template fastify --with vitest           # single app
+elyvan create acme --app api:fastify --app web:nextjs --app mobile:expo --yes   # monorepo
+elyvan create acme --yes --dry-run --json                     # plan only, machine-readable
+```
+
+Every project gets the AI development kit by default (`--ai standard`; `full` adds a journal,
+change reports, product approval and readiness gates; `none` skips it): `AGENTS.md` with adapters
+for Claude Code, Codex and GitHub Copilot, per-area instructions, `lessons.md` and the stack skills
+of its templates.
+
+```bash
+elyvan ai init                         # set up the kit in an existing project
+elyvan ai sync --level full            # change level or agents; add skills new blocks imply
+elyvan skills list                     # catalogue skills, installed and recommended
+elyvan skills add spec-review          # add a process skill
+elyvan new spec "Checkout flow"        # docs/specs/checkout-flow.md from the template
+```
+
+The skills catalogue (`ai-kit/skills`) also installs with `npx skills add`, for example
+`npx skills add https://github.com/elyvan-platform/create/tree/main/ai-kit`.
+
+Evolve a project later, and check it:
+
+```bash
+elyvan add app web --template nextjs   # monorepos
+elyvan add package api-client          # domain, api-client, ui, mobile-ui
+elyvan add database --app api          # vitest, database, docker, railway, ci, sentry, playwright
+elyvan add permissions --app api       # auth, security, tenancy, permissions (Better Auth)
+elyvan add email --app api             # Resend in production, Mailpit in development
+elyvan add storage --app api           # S3 / R2 with signed URLs, RustFS in development
+elyvan add github --app api            # also openrouter, telegram (clients and webhooks)
+elyvan doctor                          # drift between elyvan.json, files and toolchain
+```
+
+Current status: Phases 1–4 of the [implementation plan](docs/plan/implementation-plan.md) —
+Fastify, Next.js, Astro and Expo templates in single-app and monorepo shapes, the AI kit, the
+workspace packages, the capabilities above (`database` and `sentry` support Fastify for now;
+`playwright` supports Next.js and Astro) and the authentication layers for Fastify: sessions and
+platform roles (`auth`), TOTP with step-up (`security`), tenants (`tenancy`) and tenant
+permissions (`permissions`), each with integration tests (`pnpm test:integration`).
 
 ## Development
 
@@ -65,8 +103,15 @@ pnpm check         # Biome
 pnpm build         # packages/cli, then packages/create
 pnpm typecheck
 pnpm test
+pnpm e2e           # generate and validate the PR subset of projects (needs `pnpm build`)
+pnpm e2e --subset all
 pnpm changeset     # describe every user-facing change
 ```
+
+Templates live in `templates/`, blocks in `blocks/`, the AI kit in `ai-kit/` and dependency
+versions only in `versions/matrix.json`. The E2E harness (`tests/e2e/`) uses whatever `pnpm` is first on `PATH`:
+use pnpm 12 installed directly, not a copy an older global pnpm switched to (see `lessons.md`,
+LES-009).
 
 Rules for contributors and AI agents: [`AGENTS.md`](AGENTS.md).
 

@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "astro",
+	"kind": "app",
+	"title": "Astro",
+	"description": "Astro site rendered on a Node server, with /health, /ready and /version.",
+	"target": "app",
+	"skills": ["astro-site"],
+	"defaultAppName": "site",
+	"requires": ["env"],
+	"dependencies": ["@astrojs/node", "astro"],
+	"devDependencies": ["@astrojs/check", "@types/node", "typescript"],
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"start": "node --env-file-if-exists=.env dist/server/entry.mjs",
+		"check": "biome check . && pnpm env:example --check",
+		"typecheck": "astro check"
+	},
+	"defaultScripts": {
+		"test": "node --test"
+	}
+}

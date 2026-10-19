@@ -1,0 +1,76 @@
+{
+	"schemaVersion": 1,
+	"id": "email",
+	"kind": "service",
+	"title": "Email",
+	"description": "Transactional email: Resend in production, SMTP to a local Mailpit inbox in development.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"dependencies": ["fastify-plugin", "nodemailer", "resend"],
+	"scripts": {
+		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
+	},
+	"env": [
+		{
+			"name": "EMAIL_FROM",
+			"kind": "string",
+			"description": "Sender of every email, e.g. Acme <noreply@acme.com>.",
+			"required": true,
+			"example": "App <noreply@example.com>"
+		},
+		{
+			"name": "EMAIL_TRANSPORT",
+			"kind": "enum",
+			"values": ["smtp", "resend"],
+			"description": "smtp (Mailpit in development) or resend (production).",
+			"default": "smtp"
+		},
+		{
+			"name": "SMTP_URL",
+			"kind": "url",
+			"description": "SMTP server for EMAIL_TRANSPORT=smtp.",
+			"default": "smtp://localhost:1025"
+		},
+		{
+			"name": "RESEND_API_KEY",
+			"kind": "string",
+			"description": "Resend API key; required for EMAIL_TRANSPORT=resend.",
+			"example": "re_123456789"
+		},
+		{
+			"name": "MAILPIT_URL",
+			"kind": "url",
+			"description": "Mailpit web UI and API (development inbox; the integration tests read it).",
+			"default": "http://localhost:8025"
+		}
+	],
+	"compose": {
+		"mailpit": {
+			"image": "axllent/mailpit",
+			"ports": ["1025:1025", "8025:8025"],
+			"healthcheck": "/mailpit readyz"
+		}
+	},
+	"ci": {
+		"services": {
+			"mailpit": {
+				"image": "axllent/mailpit",
+				"ports": ["1025:1025", "8025:8025"],
+				"healthcheck": "/mailpit readyz"
+			}
+		},
+		"env": {
+			"EMAIL_FROM": "CI <ci@example.com>"
+		},
+		"steps": [
+			{
+				"name": "Integration tests",
+				"run": "pnpm -r --if-present run test:integration",
+				"phase": "verify"
+			}
+		]
+	}
+}

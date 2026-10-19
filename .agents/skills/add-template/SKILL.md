@@ -9,8 +9,9 @@ description: "Use when adding a new app template (or a major rework of one) unde
 
 # Add an App Template
 
-> The engine and harness arrive in Phase 1a. Until then, use this skill for design and review;
-> update the concrete commands here when they exist.
+> Engine rules: [ADR 0002](../../../docs/adr/0002-block-model.md) and
+> [ADR 0007](../../../docs/adr/0007-engine-generation-details.md). Existing templates to copy from:
+> `templates/apps/fastify` (server) and `templates/apps/nextjs` (web).
 
 ## Before starting
 
@@ -24,23 +25,31 @@ description: "Use when adding a new app template (or a major rework of one) unde
 
 ## Steps
 
-1. Create the template folder with only what the selected app needs to start:
+1. Create `templates/apps/<id>/` with `template.json` (`kind: "app"`, `defaultAppName`,
+   `requires: ["env"]`, dependencies by name, scripts, `defaultScripts`, `env`) and `files/` with
+   only what the app needs to start:
    - one clean page/screen or the service endpoints;
    - `/health`, `/ready`, `/version` for services;
-   - Zod-validated env with a per-capability extension point;
-   - uniform scripts: `dev`, `build`, `check`, `typecheck`, `test`.
+   - `package.json.tmpl` (`name: "{{packageName}}"`, no scripts or dependencies) and a
+     `tsconfig.json.tmpl` extending `{{tsconfigBase}}`;
+   - uniform scripts: `dev`, `build`, `start` (servers), `check` (Biome +
+     `pnpm env:example --check`), `typecheck`, `test`.
 2. Design extension points so blocks can add files (folders + index files), never edit code.
 3. Make it work in both shapes: single app and inside the monorepo (`apps/<name>`, using
    `@<project-name>/config`).
-4. Register the template so the CLI can list and select it (`elyvan list`, wizard, flags).
-5. Declare which blocks support it (update each block's `supports`).
-6. Add the variants to the E2E matrix (PR subset and nightly).
-7. Add or update the template's stack skill in the catalogue (Phase 2+).
+4. The CLI discovers the folder automatically (`elyvan list`, wizard, `--template`, `--app`).
+5. Add the template's stack skill to `ai-kit/skills/` (tier `stack` in `ai-kit/kit.json`) and list it in
+   `skills` of `template.json`.
+6. Declare which blocks support it (each block's `supports.templates`, at least `env`), adding
+   `variants/<id>/` files to blocks that need template-specific files.
+7. Add variants to `tests/e2e/variants.ts` (one in the PR subset) and, if it runs a server, to
+   `serverTemplates`; add a snapshot spec in `packages/cli/src/engine/plan.test.ts`.
 
 ## Validate
 
-- E2E generation for single app and monorepo: generate → install → check → typecheck → test →
-  build → runtime smoke.
+- `pnpm test` (snapshots: review, then `pnpm --filter @elyvan-platform/cli exec vitest run -u`).
+- E2E generation for single app and monorepo: `pnpm build && pnpm e2e --variant <id>` for each
+  affected variant (see `validate-generation`).
 - Confirm the generated output contains no `@elyvan/*`, `@elyvan-platform/*` or hardcoded
   versions.
 - Report the validation level reached (V0–V5).

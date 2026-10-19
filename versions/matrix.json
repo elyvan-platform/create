@@ -1,0 +1,72 @@
+{
+	"schemaVersion": 1,
+	"runtime": {
+		"node": "24",
+		"pnpm": "12.14.0"
+	},
+	"packages": {
+		"@astrojs/check": "0.9.10",
+		"@astrojs/node": "11.1.8",
+		"@aws-sdk/client-s3": "3.1152.0",
+		"@aws-sdk/s3-request-presigner": "3.1152.0",
+		"@biomejs/biome": "2.5.15",
+		"@playwright/test": "1.64.1",
+		"@radix-ui/react-slot": "1.5.0",
+		"@sentry/node": "11.8.0",
+		"@types/node": "24.19.2",
+		"@types/pg": "8.23.1",
+		"@types/react": "19.3.0",
+		"@types/react-dom": "19.3.0",
+		"astro": "7.4.0",
+		"better-auth": "1.7.11",
+		"drizzle-kit": "0.31.11",
+		"drizzle-orm": "0.45.4",
+		"expo": "58.0.14",
+		"expo-constants": "58.0.12",
+		"expo-linking": "58.0.13",
+		"expo-router": "58.0.23",
+		"expo-status-bar": "58.0.3",
+		"fastify": "5.12.7",
+		"fastify-plugin": "6.0.1",
+		"next": "16.4.2",
+		"nodemailer": "10.1.7",
+		"pg": "8.23.1",
+		"railway": "3.16.0",
+		"react": "19.3.0",
+		"react-dom": "19.3.0",
+		"react-native": "0.88.0",
+		"react-native-safe-area-context": "5.10.1",
+		"react-native-screens": "4.30.0",
+		"resend": "6.34.1",
+		"turbo": "2.11.9",
+		"typescript": "6.0.3",
+		"vitest": "5.0.5",
+		"zod": "4.6.7"
+	},
+	"families": {
+		"react": ["react", "react-dom", "@types/react", "@types/react-dom"],
+		"astro": ["astro", "@astrojs/node"],
+		"expo": [
+			"expo",
+			"expo-constants",
+			"expo-linking",
+			"expo-router",
+			"expo-status-bar",
+			"react-native",
+			"react-native-safe-area-context",
+			"react-native-screens"
+		],
+		"aws-sdk": ["@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner"]
+	},
+	"actions": {
+		"actions/checkout": "v7",
+		"actions/setup-node": "v7",
+		"pnpm/action-setup": "v6"
+	},
+	"images": {
+		"axllent/mailpit": "v1.31.6",
+		"node": "24.16.0-alpine",
+		"postgres": "18.6-alpine",
+		"rustfs/rustfs": "1.0.3"
+	}
+}

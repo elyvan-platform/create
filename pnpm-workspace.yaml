@@ -1,11 +1,12 @@
 packages:
   - packages/*
 
-# Versions of this repository's own tooling. Versions used by generated projects live only in
-# versions/ (AGENTS.md §4.4).
+# Versions of this repository's own tooling and of the CLI's dependencies. Versions used by
+# generated projects live only in versions/ (AGENTS.md §4.4).
 catalog:
   "@changesets/cli": 3.0.3
   "@biomejs/biome": 2.5.15
   "@types/node": 24.19.2
   typescript: 7.0.2
   vitest: 5.0.5
+  zod: 4.6.7

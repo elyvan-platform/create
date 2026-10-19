@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "railway",
+	"kind": "capability",
+	"title": "Railway",
+	"description": "Railway infrastructure as code: one service per app, built from its Dockerfile.",
+	"target": "project",
+	"supports": {
+		"templates": ["astro", "fastify", "nextjs"],
+		"shapes": ["single", "monorepo"]
+	},
+	"requires": ["docker"],
+	"devDependencies": ["railway", "typescript"],
+	"scripts": {
+		"railway:typecheck": "tsc -p .railway"
+	}
+}

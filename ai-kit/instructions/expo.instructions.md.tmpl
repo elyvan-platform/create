@@ -1,0 +1,13 @@
+---
+description: "Rules for the {{appName}} Expo app."
+applyTo: "{{applyTo}}"
+---
+
+# {{appName}} (Expo)
+
+- Expo Router: routes in `src/app/`; screens export a default component.
+- Platform-neutral code (iOS and Android); platform files only for real differences.
+- Public variables are `EXPO_PUBLIC_*`, declared in `src/env/` and listed in `src/env/public.ts`;
+  no secrets in the app.
+- `pnpm build` (expo export) proves the bundles compile, not that the app runs on a device.
+- Skill: `expo-app`.

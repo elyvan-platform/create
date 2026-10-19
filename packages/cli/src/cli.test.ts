@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,6 +18,7 @@ function capture(cwd = process.cwd()): { io: Io; out: () => string; err: () => s
 				err += text;
 			},
 			cwd,
+			prompter: null,
 		},
 		out: () => out,
 		err: () => err,
@@ -66,10 +67,151 @@ describe("elyvan", () => {
 		expect(out()).toContain("Usage: elyvan create");
 	});
 
-	it("does not pretend to create a project yet", async () => {
-		const { io, err } = capture();
-		expect(await run(["create", "acme"], io)).toBe(1);
-		expect(err()).toContain("not available");
+	it("lists create options in its help", async () => {
+		const { io, out } = capture();
+		expect(await run(["create", "--help"], io)).toBe(0);
+		expect(out()).toContain("--app <name>:<template>");
+		expect(out()).toContain("--no-install");
+	});
+});
+
+describe("elyvan create", () => {
+	const quiet = ["--no-git", "--no-install"];
+
+	it("creates a single-app project without installing", async () => {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-create-"));
+		const { io, out } = capture(cwd);
+		expect(await run(["create", "acme", "--template", "fastify", ...quiet], io)).toBe(0);
+		expect(out()).toContain("Created acme (single app: acme (fastify))");
+		expect(out()).toContain("pnpm install");
+		const manifest: unknown = JSON.parse(readFileSync(join(cwd, "acme", "elyvan.json"), "utf8"));
+		expect(manifest).toMatchObject({ name: "acme", shape: "single", scope: null });
+	});
+
+	it("creates a monorepo from --app flags and reports JSON", async () => {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-create-"));
+		const { io, out } = capture(cwd);
+		const args = [
+			"create",
+			"acme",
+			"--app",
+			"api:fastify",
+			"--app",
+			"web:nextjs",
+			"--with",
+			"vitest",
+		];
+		expect(await run([...args, ...quiet, "--json"], io)).toBe(0);
+		const result: unknown = JSON.parse(out());
+		expect(result).toMatchObject({
+			name: "acme",
+			directory: join(cwd, "acme"),
+			git: false,
+			installed: false,
+			manifest: { shape: "monorepo", scope: "@acme" },
+		});
+		expect(existsSync(join(cwd, "acme", "apps", "web", "src", "app", "endpoints.test.ts"))).toBe(
+			true,
+		);
+	});
+
+	it("writes nothing with --dry-run", async () => {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-create-"));
+		const { io, out } = capture(cwd);
+		expect(await run(["create", "acme", "--yes", "--dry-run"], io)).toBe(0);
+		expect(out()).toContain("Would create acme");
+		expect(out()).toContain("  src/server.ts");
+		expect(existsSync(join(cwd, "acme"))).toBe(false);
+	});
+
+	it("requires a name without a terminal or --yes", async () => {
+		const { io, err } = capture(mkdtempSync(join(tmpdir(), "elyvan-create-")));
+		expect(await run(["create", ...quiet], io)).toBe(1);
+		expect(err()).toContain("A project name is required.");
+	});
+
+	it("defaults the name with --yes", async () => {
+		const { io, out } = capture(mkdtempSync(join(tmpdir(), "elyvan-create-")));
+		expect(await run(["create", "--yes", "--dry-run", "--json"], io)).toBe(0);
+		expect(JSON.parse(out())).toMatchObject({ name: "my-app" });
+	});
+
+	it("refuses a non-empty target directory", async () => {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-create-"));
+		writeFileSync(join(cwd, "file.txt"), "user file\n");
+		const { io, err } = capture(cwd);
+		expect(await run(["create", "acme", "--dir", ".", ...quiet], io)).toBe(1);
+		expect(err()).toContain("is not empty");
+		expect(readFileSync(join(cwd, "file.txt"), "utf8")).toBe("user file\n");
+	});
+
+	it.each([
+		[["create", "Acme"], "must be kebab-case"],
+		[["create", "acme", "--template", "vite"], "Unknown template: vite."],
+		[["create", "acme", "--app", "api"], "Use --app <name>:<template>"],
+		[["create", "acme", "--template", "fastify", "--app", "a:fastify"], "use one"],
+		[["create", "acme", "--with", "config"], "does not support single projects"],
+		[["create", "acme", "--shape", "triple"], "--shape"],
+		[["create", "acme", "--scope", "acme", "--shape", "monorepo"], "must look like @acme"],
+		[["create", "acme", "--app", "config:fastify"], "taken by the config package"],
+	])("rejects %j", async (argv, message) => {
+		const { io, err } = capture(mkdtempSync(join(tmpdir(), "elyvan-create-")));
+		expect(await run([...argv, ...quiet], io)).toBe(1);
+		expect(err()).toContain(message);
+	});
+
+	it("asks for missing answers when interactive", async () => {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-create-"));
+		const answers: unknown[] = [
+			"monorepo",
+			"@team",
+			"fastify",
+			"api",
+			true,
+			"nextjs",
+			"site",
+			false,
+			"none",
+		];
+		const asked: string[] = [];
+		const next = (question: string): unknown => {
+			asked.push(question);
+			return answers.shift();
+		};
+		const { io, out, err } = capture(cwd);
+		const interactive = {
+			...io,
+			prompter: {
+				text: async (question: string) => String(next(question)),
+				select: async <T extends string>(question: string, choices: readonly { value: T }[]) => {
+					const answer = next(question);
+					const choice = choices.find((candidate) => candidate.value === answer);
+					if (choice === undefined) {
+						throw new Error(`Unexpected answer ${String(answer)} to ${question}`);
+					}
+					return choice.value;
+				},
+				confirm: async (question: string, defaultValue: boolean) =>
+					question.startsWith("Add ") && !question.startsWith("Add another")
+						? defaultValue
+						: Boolean(next(question)),
+				close: () => {},
+			},
+		};
+		const code = await run(["create", "acme", ...quiet, "--json", "--dry-run"], interactive);
+		expect(err()).toBe("");
+		expect(code).toBe(0);
+		expect(answers).toEqual([]);
+		expect(JSON.parse(out())).toMatchObject({
+			manifest: {
+				scope: "@team",
+				apps: [
+					{ name: "api", template: "fastify", path: "apps/api" },
+					{ name: "site", template: "nextjs", path: "apps/site" },
+				],
+			},
+		});
+		expect(asked[0]).toBe("Project shape");
 	});
 });
 
@@ -106,24 +248,304 @@ describe("elyvan list", () => {
 	it("lists templates and blocks as JSON", async () => {
 		const { io, out } = capture();
 		expect(await run(["list", "--json"], io)).toBe(0);
-		expect(JSON.parse(out())).toEqual({ templates: [], blocks: [] });
+		const catalog: unknown = JSON.parse(out());
+		expect(catalog).toMatchObject({
+			templates: [{ id: "astro" }, { id: "expo" }, { id: "fastify" }, { id: "nextjs" }],
+			blocks: expect.arrayContaining([expect.objectContaining({ id: "vitest" })]),
+		});
 	});
 
 	it("filters by section", async () => {
 		const { io, out } = capture();
-		expect(await run(["list", "blocks", "--json"], io)).toBe(0);
-		expect(JSON.parse(out())).toEqual({ blocks: [] });
+		expect(await run(["list", "templates", "--json"], io)).toBe(0);
+		expect(Object.keys(JSON.parse(out()))).toEqual(["templates"]);
 	});
 
-	it("says explicitly when nothing is available", async () => {
+	it("prints a human list", async () => {
 		const { io, out } = capture();
 		expect(await run(["list"], io)).toBe(0);
-		expect(out()).toContain("(none available in this version)");
+		expect(out()).toContain("Templates\n  astro");
+		expect(out()).toContain("  vitest");
 	});
 
 	it("rejects an unknown section", async () => {
 		const { io, err } = capture();
 		expect(await run(["list", "apps"], io)).toBe(1);
 		expect(err()).toContain("Unexpected argument: apps");
+	});
+});
+
+describe("elyvan ai, skills and new", () => {
+	async function project(ai: string): Promise<string> {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-ai-"));
+		const { io } = capture(cwd);
+		expect(await run(["create", "acme", "--yes", "--no-git", "--no-install", "--ai", ai], io)).toBe(
+			0,
+		);
+		return join(cwd, "acme");
+	}
+
+	function manifest(dir: string): { ai: { level: string; skills: string[] } | null } {
+		return JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"));
+	}
+
+	it("sets up the kit later, once", async () => {
+		const root = await project("none");
+		expect(manifest(root).ai).toMatchObject({ level: "none" });
+		const init = capture(root);
+		expect(
+			await run(["ai", "init", "--level", "full", "--agent", "codex", "--json"], init.io),
+		).toBe(0);
+		const result: unknown = JSON.parse(init.out());
+		expect(result).toMatchObject({ ai: { level: "full", agents: ["codex"], prompts: [] } });
+		expect(existsSync(join(root, "AGENTS.md"))).toBe(true);
+		expect(existsSync(join(root, "CLAUDE.md"))).toBe(false);
+		expect(existsSync(join(root, ".agents/skills/spec-review/SKILL.md"))).toBe(true);
+		const pkg: { scripts: Record<string, string> } = JSON.parse(
+			readFileSync(join(root, "package.json"), "utf8"),
+		);
+		expect(pkg.scripts["changes:check"]).toBe("node scripts/validate-change-reports.ts");
+
+		const again = capture(root);
+		expect(await run(["ai", "init", "--yes"], again.io)).toBe(1);
+		expect(again.err()).toContain("already set up");
+	});
+
+	it("refuses to overwrite existing files", async () => {
+		const root = await project("none");
+		writeFileSync(join(root, "AGENTS.md"), "mine\n");
+		const init = capture(root);
+		expect(await run(["ai", "init", "--yes"], init.io)).toBe(1);
+		expect(init.err()).toContain("AGENTS.md");
+		expect(readFileSync(join(root, "AGENTS.md"), "utf8")).toBe("mine\n");
+		expect(manifest(root).ai).toMatchObject({ level: "none" });
+	});
+
+	it("adds, updates and removes skills", async () => {
+		const dir = await project("standard");
+		const add = capture(dir);
+		expect(await run(["skills", "add", "spec-review"], add.io)).toBe(0);
+		expect(manifest(dir).ai?.skills).toContain("spec-review");
+
+		const list = capture(dir);
+		expect(await run(["skills", "list", "--json"], list.io)).toBe(0);
+		const listed: { skills: { name: string; installed: boolean }[] } = JSON.parse(list.out());
+		expect(listed.skills.find((skill) => skill.name === "spec-review")?.installed).toBe(true);
+
+		const skillFile = join(dir, ".agents/skills/spec-review/SKILL.md");
+		writeFileSync(skillFile, "edited\n");
+		const refused = capture(dir);
+		expect(await run(["skills", "update"], refused.io)).toBe(1);
+		expect(refused.err()).toContain("--yes");
+		expect(readFileSync(skillFile, "utf8")).toBe("edited\n");
+		const update = capture(dir);
+		expect(await run(["skills", "update", "--yes"], update.io)).toBe(0);
+		expect(readFileSync(skillFile, "utf8")).toContain("name: spec-review");
+
+		const remove = capture(dir);
+		expect(await run(["skills", "remove", "spec-review", "--yes"], remove.io)).toBe(0);
+		expect(existsSync(skillFile)).toBe(false);
+		expect(manifest(dir).ai?.skills).not.toContain("spec-review");
+	});
+
+	it("syncs the level and agents, keeping files edited by hand", async () => {
+		const dir = await project("full");
+		const changeReports = join(dir, "scripts/validate-change-reports.ts");
+		writeFileSync(join(dir, "journal.md"), "my notes\n");
+
+		const refused = capture(dir);
+		expect(await run(["ai", "sync", "--level", "standard", "--agent", "codex"], refused.io)).toBe(
+			1,
+		);
+		expect(refused.err()).toContain("--yes");
+		expect(existsSync(changeReports)).toBe(true);
+
+		const sync = capture(dir);
+		expect(
+			await run(
+				["ai", "sync", "--level", "standard", "--agent", "codex", "--yes", "--json"],
+				sync.io,
+			),
+		).toBe(0);
+		const result: { removed: string[]; kept: string[] } = JSON.parse(sync.out());
+		expect(result.kept).toEqual(["journal.md"]);
+		expect(result.removed).toContain("CLAUDE.md");
+		expect(existsSync(join(dir, "journal.md"))).toBe(true);
+		expect(existsSync(changeReports)).toBe(false);
+		expect(existsSync(join(dir, "CLAUDE.md"))).toBe(false);
+		expect(existsSync(join(dir, ".agents/skills/spec-review"))).toBe(false);
+		expect(existsSync(join(dir, ".agents/skills/fastify-api/SKILL.md"))).toBe(true);
+		const pkg: { scripts: Record<string, string> } = JSON.parse(
+			readFileSync(join(dir, "package.json"), "utf8"),
+		);
+		expect(pkg.scripts["changes:check"]).toBeUndefined();
+		expect(manifest(dir).ai).toMatchObject({ level: "standard" });
+	});
+
+	it("adds stack skills the project lacks, and keeps extra skills", async () => {
+		const dir = await project("standard");
+		expect(await run(["skills", "add", "spec-review"], capture(dir).io)).toBe(0);
+		expect(await run(["add", "database", "--no-install"], capture(dir).io)).toBe(0);
+		// As in a project created before the database block had a skill.
+		rmSync(join(dir, ".agents/skills/database"), { recursive: true });
+		const recorded = JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"));
+		recorded.ai.skills = recorded.ai.skills.filter((name: string) => name !== "database");
+		writeFileSync(join(dir, "elyvan.json"), JSON.stringify(recorded));
+		const sync = capture(dir);
+		expect(await run(["ai", "sync", "--json"], sync.io)).toBe(0);
+		const result: { created: string[]; removed: string[] } = JSON.parse(sync.out());
+		expect(result.created).toContain(".agents/skills/database/SKILL.md");
+		expect(result.removed).toEqual([]);
+		expect(manifest(dir).ai?.skills).toEqual(expect.arrayContaining(["database", "spec-review"]));
+	});
+
+	it("reports kit files that differ and replaces them only with --overwrite", async () => {
+		const dir = await project("standard");
+		writeFileSync(join(dir, "AGENTS.md"), "mine\n");
+		const report = capture(dir);
+		expect(await run(["ai", "sync", "--json"], report.io)).toBe(0);
+		expect(JSON.parse(report.out()).differ).toEqual(["AGENTS.md"]);
+		expect(readFileSync(join(dir, "AGENTS.md"), "utf8")).toBe("mine\n");
+		expect(await run(["ai", "sync", "--overwrite", "--yes"], capture(dir).io)).toBe(0);
+		expect(readFileSync(join(dir, "AGENTS.md"), "utf8")).not.toBe("mine\n");
+	});
+
+	it("needs the kit before adding skills", async () => {
+		const dir = await project("none");
+		const { io, err } = capture(dir);
+		expect(await run(["skills", "add", "spec-review"], io)).toBe(1);
+		expect(err()).toContain("elyvan ai init");
+	});
+
+	it("creates documents from templates", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "elyvan-new-"));
+		const spec = capture(dir);
+		expect(await run(["new", "spec", "Checkout", "flow"], spec.io)).toBe(0);
+		expect(readFileSync(join(dir, "docs/specs/checkout-flow.md"), "utf8")).toContain(
+			"# Spec — Checkout flow",
+		);
+		expect(await run(["new", "adr", "Use queues"], capture(dir).io)).toBe(0);
+		expect(await run(["new", "adr", "Use caches"], capture(dir).io)).toBe(0);
+		expect(existsSync(join(dir, "docs/adr/0002-use-caches.md"))).toBe(true);
+		const pr = capture(dir);
+		expect(await run(["new", "pr", "Add checkout"], pr.io)).toBe(0);
+		expect(pr.out()).toContain("## What changed");
+		const again = capture(dir);
+		expect(await run(["new", "spec", "Checkout flow"], again.io)).toBe(1);
+		expect(again.err()).toContain("already exists");
+		const unknown = capture(dir);
+		expect(await run(["new", "memo", "x"], unknown.io)).toBe(1);
+		expect(unknown.err()).toContain("Types: adr");
+	});
+});
+
+describe("elyvan add", () => {
+	async function project(args: readonly string[]): Promise<string> {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-add-"));
+		expect(
+			await run(["create", "acme", ...args, "--no-git", "--no-install"], capture(cwd).io),
+		).toBe(0);
+		return join(cwd, "acme");
+	}
+
+	it("adds an app to a monorepo and reports files it does not edit", async () => {
+		const dir = await project(["--app", "api:fastify"]);
+		const { io, out } = capture(dir);
+		expect(await run(["add", "app", "web", "--template", "nextjs", "--no-install"], io)).toBe(0);
+		expect(out()).toContain("+ apps/web/package.json");
+		expect(out()).toContain("! AGENTS.md");
+		const workspace = readFileSync(join(dir, "pnpm-workspace.yaml"), "utf8");
+		const entries = workspace.split("catalog:\n")[1]?.trim().split("\n") ?? [];
+		expect(entries).toContain("  next: 16.4.2");
+		expect(
+			[...entries].sort((a, b) =>
+				a.trim().replace(/^"/, "") < b.trim().replace(/^"/, "") ? -1 : 1,
+			),
+		).toEqual(entries);
+		const manifest: { apps: { name: string }[] } = JSON.parse(
+			readFileSync(join(dir, "elyvan.json"), "utf8"),
+		);
+		expect(manifest.apps.map((app) => app.name)).toEqual(["api", "web"]);
+	});
+
+	it("adds a capability to one app and refuses to add it twice", async () => {
+		const dir = await project(["--app", "api:fastify", "--app", "web:nextjs"]);
+		expect(await run(["add", "vitest", "--app", "api", "--no-install"], capture(dir).io)).toBe(0);
+		expect(existsSync(join(dir, "apps/api/src/plugins/health.test.ts"))).toBe(true);
+		expect(existsSync(join(dir, "apps/web/src/app/endpoints.test.ts"))).toBe(false);
+		const again = capture(dir);
+		expect(await run(["add", "vitest", "--app", "api", "--no-install"], again.io)).toBe(1);
+		expect(again.err()).toContain("Nothing to add");
+	});
+
+	it("never overwrites a file and never replaces a script changed by hand", async () => {
+		const dir = await project(["--template", "fastify"]);
+		writeFileSync(join(dir, "src/plugins/health.test.ts"), "mine\n");
+		const conflict = capture(dir);
+		expect(await run(["add", "vitest", "--no-install"], conflict.io)).toBe(1);
+		expect(conflict.err()).toContain("already exists");
+		expect(readFileSync(join(dir, "src/plugins/health.test.ts"), "utf8")).toBe("mine\n");
+
+		const other = await project(["--template", "fastify"]);
+		const pkgFile = join(other, "package.json");
+		const pkg: { scripts: Record<string, string> } = JSON.parse(readFileSync(pkgFile, "utf8"));
+		writeFileSync(pkgFile, JSON.stringify({ ...pkg, scripts: { ...pkg.scripts, test: "jest" } }));
+		const changed = capture(other);
+		expect(await run(["add", "vitest", "--no-install"], changed.io)).toBe(1);
+		expect(changed.err()).toContain('"scripts.test" was changed by hand');
+		expect(existsSync(join(other, "src/plugins/health.test.ts"))).toBe(false);
+	});
+
+	it.each([
+		[["add", "app", "web", "--template", "nextjs"], "exactly one app"],
+		[["add", "nope"], "Unknown capability: nope."],
+		[["add", "package", "vitest"], "Unknown package: vitest."],
+		[["add", "vitest", "--app", "ghost"], "Unknown app: ghost."],
+	])("rejects %j", async (argv, message) => {
+		const dir = await project(["--template", "fastify"]);
+		const { io, err } = capture(dir);
+		expect(await run([...argv, "--no-install"], io)).toBe(1);
+		expect(err()).toContain(message);
+	});
+});
+
+describe("elyvan doctor", () => {
+	it("passes on a fresh project and reports drift without changing anything", async () => {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-doctor-"));
+		const args = [
+			"create",
+			"acme",
+			"--template",
+			"fastify",
+			"--with",
+			"database",
+			"--no-git",
+			"--no-install",
+		];
+		expect(await run(args, capture(cwd).io)).toBe(0);
+		const dir = join(cwd, "acme");
+
+		const clean = capture(dir);
+		expect(await run(["doctor", "--json"], clean.io)).toBe(0);
+		const report: { ok: boolean; checks: { id: string; status: string }[] } = JSON.parse(
+			clean.out(),
+		);
+		expect(report.ok).toBe(true);
+		expect(report.checks.find((entry) => entry.id === "files")?.status).toBe("ok");
+
+		rmSync(join(dir, "src/plugins/database.ts"));
+		writeFileSync(join(dir, "docker-compose.yml"), "services: {}\n");
+		const drift = capture(dir);
+		expect(await run(["doctor"], drift.io)).toBe(1);
+		expect(drift.out()).toContain("src/plugins/database.ts");
+		expect(drift.out()).toContain("docker-compose.yml");
+		expect(drift.out()).toContain("Nothing was changed.");
+		expect(existsSync(join(dir, "src/plugins/database.ts"))).toBe(false);
+	});
+
+	it("needs elyvan.json", async () => {
+		const { io, err } = capture(mkdtempSync(join(tmpdir(), "elyvan-doctor-")));
+		expect(await run(["doctor"], io)).toBe(1);
+		expect(err()).toContain("No elyvan.json");
 	});
 });

@@ -1,0 +1,238 @@
+import { z } from "zod";
+
+// Schemas of every file the engine reads or writes: unit manifests (ADR 0002), the version matrix
+// (ADR 0004) and the project manifest (ADR 0003). All strict: unknown fields are errors.
+
+export const shapes = ["single", "monorepo"] as const;
+export type Shape = (typeof shapes)[number];
+
+export const kebabCase = /^[a-z][a-z0-9-]*$/;
+export const scopePattern = /^@[a-z0-9][a-z0-9-]*$/;
+
+const unitId = z.string().regex(kebabCase, "must be kebab-case");
+const npmName = z
+	.string()
+	.regex(
+		/^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/,
+		"must be an npm package name without a version",
+	);
+const exactVersion = z
+	.string()
+	.regex(/^\d+\.\d+\.\d+$/, "must be an exact stable version (no ranges, tags or pre-releases)");
+const scripts = z.record(z.string().min(1), z.string().min(1));
+
+/** A container service, for `docker-compose.yml` or a CI job; `image` names a `versions/` image. */
+export const serviceSchema = z.strictObject({
+	image: z.string().min(1),
+	environment: z.record(z.string(), z.string()).default({}),
+	ports: z.array(z.string().regex(/^\d+:\d+$/)).default([]),
+	/** Shell command reporting readiness (exit 0). */
+	healthcheck: z.string().min(1).optional(),
+});
+export type Service = z.infer<typeof serviceSchema>;
+
+const ciContribution = z.strictObject({
+	services: z.record(z.string().regex(kebabCase), serviceSchema).default({}),
+	env: z.record(z.string().regex(/^[A-Z][A-Z0-9_]*$/), z.string()).default({}),
+	/** `setup` steps run after `pnpm install`, before the checks; `verify` steps after `build`. */
+	steps: z
+		.array(
+			z.strictObject({
+				name: z.string().min(1),
+				run: z.string().min(1),
+				phase: z.enum(["setup", "verify"]).default("setup"),
+			}),
+		)
+		.default([]),
+});
+export type CiContribution = z.infer<typeof ciContribution>;
+
+export const envVarSchema = z
+	.strictObject({
+		name: z.string().regex(/^[A-Z][A-Z0-9_]*$/, "must be UPPER_SNAKE_CASE"),
+		kind: z.enum(["string", "url", "port", "int", "boolean", "enum"]),
+		values: z.array(z.string().min(1)).min(1).optional(),
+		// Longer descriptions would not fit one line of the generated env file (Biome, width 100).
+		description: z.string().min(1).max(80),
+		default: z.string().optional(),
+		example: z.string().optional(),
+		required: z.boolean().optional(),
+	})
+	.superRefine((envVar, context) => {
+		const issue = (message: string): void => {
+			context.addIssue({ code: "custom", message: `${envVar.name}: ${message}` });
+		};
+		if ((envVar.kind === "enum") !== (envVar.values !== undefined)) {
+			issue('"values" is required for kind "enum" and only allowed there');
+		}
+		if (envVar.default !== undefined && envVar.required !== undefined) {
+			issue('"default" and "required" are mutually exclusive');
+		}
+		const value = envVar.default;
+		if (value === undefined) {
+			return;
+		}
+		const valid = {
+			string: value.length > 0,
+			url: URL.canParse(value),
+			port: /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 65535,
+			int: /^-?\d+$/.test(value),
+			boolean: value === "true" || value === "false",
+			enum: envVar.values?.includes(value) === true,
+		}[envVar.kind];
+		if (!valid) {
+			issue(`default "${value}" is not a valid ${envVar.kind}`);
+		}
+	});
+export type EnvVar = z.infer<typeof envVarSchema>;
+
+const contributions = {
+	requires: z.array(unitId).default([]),
+	dependencies: z.array(npmName).default([]),
+	devDependencies: z.array(npmName).default([]),
+	scripts: scripts.default({}),
+	env: z.array(envVarSchema).default([]),
+	/** Catalogue skills (`ai-kit/skills`) installed wherever the unit is used. */
+	skills: z.array(unitId).default([]),
+	/** pnpm `allowBuilds` decisions for dependencies with install scripts (pnpm fails otherwise). */
+	allowBuilds: z.record(npmName, z.boolean()).default({}),
+};
+
+export const templateManifestSchema = z
+	.strictObject({
+		schemaVersion: z.literal(1),
+		id: unitId,
+		kind: z.enum(["base", "shape", "app"]),
+		title: z.string().min(1),
+		description: z.string().min(1),
+		target: z.enum(["project", "app"]),
+		defaultAppName: unitId.optional(),
+		defaultScripts: scripts.default({}),
+		/** Engine-owned module that imports every block file in `src/instrument/`; preloaded with `node --import`. */
+		instrumentationIndex: z.string().min(1).optional(),
+		...contributions,
+	})
+	.superRefine((manifest, context) => {
+		const app = manifest.kind === "app";
+		if (app !== (manifest.target === "app")) {
+			context.addIssue({ code: "custom", message: 'only app templates use target "app"' });
+		}
+		if (app !== (manifest.defaultAppName !== undefined)) {
+			context.addIssue({
+				code: "custom",
+				message: '"defaultAppName" is required for app templates only',
+			});
+		}
+		if (!app && (manifest.env.length > 0 || Object.keys(manifest.defaultScripts).length > 0)) {
+			context.addIssue({
+				code: "custom",
+				message: '"env" and "defaultScripts" are for app templates',
+			});
+		}
+	});
+export type TemplateManifest = z.infer<typeof templateManifestSchema>;
+
+export const blockManifestSchema = z
+	.strictObject({
+		schemaVersion: z.literal(1),
+		id: unitId,
+		kind: z.enum(["package", "capability", "service", "integration"]),
+		title: z.string().min(1),
+		description: z.string().min(1),
+		target: z.enum(["project", "app", "package"]),
+		supports: z.strictObject({
+			templates: z.array(unitId).min(1),
+			shapes: z.array(z.enum(shapes)).min(1),
+		}),
+		...contributions,
+		/** Development services merged into the generated `docker-compose.yml`. */
+		compose: z.record(z.string().regex(kebabCase), serviceSchema).default({}),
+		/** Services, environment and steps merged into the generated CI workflow. */
+		ci: ciContribution.default({ services: {}, env: {}, steps: [] }),
+		/** Scripts run in each app the block is added to, after installing (e.g. `db:generate`). */
+		afterInstall: z.array(z.string().min(1)).default([]),
+	})
+	.superRefine((manifest, context) => {
+		if (manifest.env.length > 0 && manifest.target !== "app") {
+			context.addIssue({
+				code: "custom",
+				message: '"env" is only allowed on blocks with target "app"',
+			});
+		}
+		if (manifest.target === "package" && manifest.supports.shapes.includes("single")) {
+			context.addIssue({ code: "custom", message: 'blocks with target "package" need a monorepo' });
+		}
+		if (manifest.afterInstall.length > 0 && manifest.target !== "app") {
+			context.addIssue({ code: "custom", message: '"afterInstall" is only allowed on app blocks' });
+		}
+	});
+export type BlockManifest = z.infer<typeof blockManifestSchema>;
+
+export const versionMatrixSchema = z
+	.strictObject({
+		schemaVersion: z.literal(1),
+		runtime: z.strictObject({
+			node: z.string().regex(/^\d+$/, "must be a major version"),
+			pnpm: exactVersion,
+		}),
+		packages: z.record(npmName, exactVersion),
+		families: z.record(z.string(), z.array(npmName).min(2)),
+		/** GitHub Actions used by generated workflows, by major tag (e.g. `v7`). */
+		actions: z
+			.record(z.string(), z.string().regex(/^v\d+$/, "must be a major tag like v7"))
+			.default({}),
+		/** Container images used by generated files, by exact tag. */
+		images: z
+			.record(z.string(), z.string().regex(/^v?\d+(\.\d+)*(-[a-z0-9]+)?$/, "must be an exact tag"))
+			.default({}),
+	})
+	.superRefine((matrix, context) => {
+		for (const [family, members] of Object.entries(matrix.families)) {
+			for (const member of members) {
+				if (!(member in matrix.packages)) {
+					context.addIssue({
+						code: "custom",
+						message: `family "${family}" lists ${member}, which has no version in "packages"`,
+					});
+				}
+			}
+		}
+	});
+export type VersionMatrix = z.infer<typeof versionMatrixSchema>;
+
+export const agents = ["claude-code", "codex", "copilot"] as const;
+export type Agent = (typeof agents)[number];
+export const aiLevels = ["none", "standard", "full"] as const;
+export type AiLevel = (typeof aiLevels)[number];
+
+export const aiSectionSchema = z.strictObject({
+	level: z.enum(aiLevels),
+	agents: z.array(z.enum(agents)),
+	skills: z.array(unitId),
+	prompts: z.array(unitId),
+});
+export type AiSection = z.infer<typeof aiSectionSchema>;
+
+export const kitManifestSchema = z.strictObject({
+	schemaVersion: z.literal(1),
+	skills: z.record(unitId, z.enum(["stack", "process"])),
+});
+
+export const projectManifestSchema = z.strictObject({
+	schemaVersion: z.literal(1),
+	name: unitId,
+	shape: z.enum(shapes),
+	scope: z.string().regex(scopePattern).nullable(),
+	generator: z.strictObject({ cli: z.string().min(1) }),
+	apps: z.array(z.strictObject({ name: unitId, template: unitId, path: z.string().min(1) })),
+	packages: z.array(z.strictObject({ name: unitId, block: unitId, path: z.string().min(1) })),
+	blocks: z.array(
+		z.strictObject({
+			id: unitId,
+			target: z.enum(["project", "app"]),
+			app: unitId.optional(),
+		}),
+	),
+	ai: aiSectionSchema.nullable(),
+});
+export type ProjectManifest = z.infer<typeof projectManifestSchema>;

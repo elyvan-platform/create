@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "ci",
+	"kind": "capability",
+	"title": "CI",
+	"description": "GitHub Actions workflow running install, check, typecheck, test and build on every push.",
+	"target": "project",
+	"supports": {
+		"templates": ["astro", "expo", "fastify", "nextjs"],
+		"shapes": ["single", "monorepo"]
+	}
+}

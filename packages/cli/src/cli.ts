@@ -1,13 +1,27 @@
-import { parseArgs } from "node:util";
+import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import { type Command, writeJson } from "./command.js";
+import { addCommand } from "./commands/add.js";
+import { aiCommand } from "./commands/ai.js";
 import { createCommand } from "./commands/create.js";
+import { doctorCommand } from "./commands/doctor.js";
 import { infoCommand } from "./commands/info.js";
 import { listCommand } from "./commands/list.js";
+import { newCommand } from "./commands/new.js";
+import { skillsCommand } from "./commands/skills.js";
 import { CliError } from "./errors.js";
 import { type Io, processIo } from "./io.js";
 import { cliVersion } from "./version.js";
 
-export const commands: readonly Command[] = [createCommand, infoCommand, listCommand];
+export const commands: readonly Command[] = [
+	createCommand,
+	addCommand,
+	aiCommand,
+	skillsCommand,
+	newCommand,
+	doctorCommand,
+	infoCommand,
+	listCommand,
+];
 
 const globalOptions = {
 	help: { type: "boolean", short: "h" },
@@ -34,15 +48,17 @@ function mainHelp(): string {
 }
 
 function commandHelp(command: Command): string {
-	return `Usage: ${command.usage}\n\n${command.summary}.\n`;
+	const help = command.help === undefined ? "" : `\n${command.help}`;
+	return `Usage: ${command.usage}\n\n${command.summary}.\n${help}`;
 }
 
-function parse(argv: readonly string[]) {
+function parse(argv: readonly string[], commandOptions: ParseArgsOptionsConfig = {}) {
 	try {
 		return parseArgs({
 			args: [...argv],
-			options: globalOptions,
+			options: { ...commandOptions, ...globalOptions },
 			allowPositionals: true,
+			allowNegative: true,
 			strict: true,
 		});
 	} catch (error) {
@@ -51,12 +67,18 @@ function parse(argv: readonly string[]) {
 	}
 }
 
+function firstPositional(argv: readonly string[]): string | undefined {
+	return argv.find((arg) => !arg.startsWith("-"));
+}
+
 /** Runs the CLI and returns the process exit code. Never throws. */
 export async function run(argv: readonly string[], io: Io = processIo()): Promise<number> {
 	const json = argv.includes("--json");
 	const verbose = argv.includes("--verbose");
 	try {
-		const { values, positionals } = parse(argv);
+		// Global options are all boolean, so the first non-option argument is the command.
+		const requested = commands.find((candidate) => candidate.name === firstPositional(argv));
+		const { values, positionals } = parse(argv, requested?.options);
 		const [name, ...args] = positionals;
 		if (values.version === true && name === undefined) {
 			if (json) {
@@ -80,8 +102,16 @@ export async function run(argv: readonly string[], io: Io = processIo()): Promis
 			io.stdout(commandHelp(command));
 			return 0;
 		}
-		await command.run({ io, json: values.json === true, args });
-		return 0;
+		const {
+			help: _help,
+			version: _version,
+			json: _json,
+			verbose: _verbose,
+			...commandValues
+		} = values;
+		return (
+			(await command.run({ io, json: values.json === true, args, values: commandValues })) ?? 0
+		);
 	} catch (error) {
 		return reportError(io, error, { json, verbose });
 	}

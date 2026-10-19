@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "vitest",
+	"kind": "capability",
+	"title": "Vitest",
+	"description": "Unit tests with Vitest, starting with the operational endpoints.",
+	"target": "app",
+	"skills": ["vitest-testing"],
+	"supports": {
+		"templates": ["astro", "fastify", "nextjs"],
+		"shapes": ["single", "monorepo"]
+	},
+	"devDependencies": ["vitest"],
+	"scripts": {
+		"test": "vitest run"
+	}
+}

@@ -17,15 +17,20 @@ description: "Use when updating dependency versions in versions/ — routine bum
 
 - `versions/` is the only place dependency versions are defined (LES-007).
 - Only stable releases. No beta, RC or canary versions in the matrix.
-- Keep coherent families together (e.g. Expo SDK and its `expo-*` packages, React and
-  `react-dom`, Sentry SDKs). Never bump one member of a family alone.
+- Keep coherent families together (`families` in `versions/matrix.json`: React, Astro, Expo SDK).
+  Never bump one member of a family alone.
+- The React family follows the Expo SDK's pinned React version (`bundledNativeModules.json` of the
+  `expo` package), and TypeScript follows the newest major supported by both the Expo SDK and
+  `@astrojs/check` ([ADR 0009](../../../docs/adr/0009-astro-expo-and-version-constraints.md)).
+  Expo packages use the versions the SDK bundles.
 
 ## Steps
 
 1. List available updates and read the changelogs / migration guides of every major or
    framework-level bump.
 2. Update `versions/` only.
-3. Run the **full** E2E matrix (not the PR subset).
+3. Run the **full** E2E matrix (not the PR subset): `pnpm build && pnpm e2e --subset all`
+   (pushes touching `versions/` also run it in CI).
 4. If a bump needs template or block changes beyond the version: stop and flag (see
    `AGENTS.md` §9). Propose the change as separate work with its own validation.
 5. Note notable changes in the Changeset.

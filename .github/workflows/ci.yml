@@ -40,3 +40,22 @@ jobs:
       - name: Changeset status
         if: github.ref != 'refs/heads/main'
         run: pnpm changeset status --since=origin/main
+
+  e2e:
+    name: e2e (PR subset)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      # Generates every PR-subset variant with the built CLI, then install → check → typecheck →
+      # test → build → runtime smoke (tests/e2e/variants.ts).
+      - name: E2E generation
+        run: pnpm e2e --subset pr

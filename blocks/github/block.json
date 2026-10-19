@@ -1,0 +1,47 @@
+{
+	"schemaVersion": 1,
+	"id": "github",
+	"kind": "integration",
+	"title": "GitHub",
+	"description": "GitHub REST API client and a webhook that verifies GitHub's signature.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"dependencies": ["fastify-plugin"],
+	"scripts": {
+		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
+	},
+	"env": [
+		{
+			"name": "GITHUB_TOKEN",
+			"kind": "string",
+			"description": "Fine-grained token (or GitHub App installation token) for the API.",
+			"required": true,
+			"example": "github_pat_replace_me"
+		},
+		{
+			"name": "GITHUB_WEBHOOK_SECRET",
+			"kind": "string",
+			"description": "Secret set on the GitHub webhook; signs every delivery.",
+			"required": true,
+			"example": "replace-with-a-long-random-secret"
+		},
+		{
+			"name": "GITHUB_API_URL",
+			"kind": "url",
+			"description": "GitHub REST API base URL (GitHub Enterprise, or a local fake in tests).",
+			"default": "https://api.github.com"
+		}
+	],
+	"ci": {
+		"steps": [
+			{
+				"name": "Integration tests",
+				"run": "pnpm -r --if-present run test:integration",
+				"phase": "verify"
+			}
+		]
+	}
+}

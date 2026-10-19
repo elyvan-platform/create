@@ -11,8 +11,9 @@
 		"build": "pnpm -r --if-present run build",
 		"check": "biome check .",
 		"check:fix": "biome check --write .",
-		"typecheck": "pnpm -r --if-present run typecheck",
+		"typecheck": "pnpm -r --if-present run typecheck && tsc -p tests/e2e",
 		"test": "pnpm -r --if-present run test",
+		"e2e": "node tests/e2e/run.ts",
 		"changeset": "changeset",
 		"release": "pnpm build && changeset publish"
 	},

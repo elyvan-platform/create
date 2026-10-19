@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "monorepo",
+	"kind": "shape",
+	"title": "Monorepo",
+	"description": "pnpm workspace with Turborepo, catalogs and a shared config package.",
+	"target": "project",
+	"skills": ["monorepo"],
+	"requires": ["config"],
+	"devDependencies": ["turbo"],
+	"scripts": {
+		"dev": "turbo run dev",
+		"build": "turbo run build",
+		"check": "biome check . && turbo run check",
+		"typecheck": "turbo run typecheck",
+		"test": "turbo run test"
+	}
+}

@@ -1,0 +1,644 @@
+import { readFileSync } from "node:fs";
+import { join, posix } from "node:path";
+import { CliError } from "../errors.js";
+import { type AiOptions, planAiKit } from "./ai.js";
+import { type EnvUnit, renderEnvExample, renderEnvIndex, renderEnvUnit } from "./env.js";
+import { EngineError } from "./errors.js";
+import { formatJson } from "./format.js";
+import type { Kit } from "./kit.js";
+import { railwayServicesPath, renderRailwayServices } from "./railway.js";
+import { listFiles, outputPath, type Placeholders, render } from "./render.js";
+import type { CiContribution, ProjectManifest, Service, Shape, VersionMatrix } from "./schema.js";
+import { mergeServices, renderCi, renderCompose } from "./services.js";
+import type { Unit, Units } from "./units.js";
+
+// Turns a project specification into a plan: every file of the new project with its final content.
+// Nothing is written here (ADR 0002: plan, validate as a whole, then apply).
+
+export type AppSpec = {
+	readonly name: string;
+	readonly template: string;
+	/** Blocks applied to this app only (`elyvan add <block> --app <name>`, and `elyvan.json`). */
+	readonly blocks?: readonly string[];
+};
+
+export type ProjectSpec = {
+	readonly name: string;
+	readonly shape: Shape;
+	/** Internal package scope (`@acme`); monorepo only. */
+	readonly scope: string | null;
+	readonly apps: readonly AppSpec[];
+	/** Blocks requested by the user; app blocks apply to every app that supports them. */
+	readonly blocks: readonly string[];
+	/** AI kit to generate; absent leaves `ai: null` in the manifest. */
+	readonly ai?: AiOptions;
+};
+
+/** A file with its content, or a symbolic link to `target` (relative to the link's folder). */
+export type PlannedFile =
+	| { readonly path: string; readonly content: string }
+	| { readonly path: string; readonly target: string };
+
+export type Plan = {
+	readonly files: readonly PlannedFile[];
+	readonly manifest: ProjectManifest;
+};
+
+export type PlanContext = {
+	readonly units: Units;
+	readonly versions: VersionMatrix;
+	readonly cliVersion: string;
+	/** Required when the specification asks for an AI kit. */
+	readonly kit?: Kit;
+};
+
+type Application = {
+	readonly unit: Unit;
+	readonly root: string;
+	readonly app: AppSpec | null;
+	readonly values: Placeholders;
+};
+
+type PackageJson = {
+	readonly fields: Record<string, unknown>;
+	readonly scripts: Map<string, string>;
+	readonly dependencies: Map<string, string>;
+	readonly devDependencies: Map<string, string>;
+};
+
+const reservedPackageJsonFields = ["scripts", "dependencies", "devDependencies"];
+// Leading package.json fields, in this order; other fields follow in the order units added them.
+const leadingPackageJsonFields = [
+	"name",
+	"version",
+	"private",
+	"type",
+	"packageManager",
+	"engines",
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function sameJson(left: unknown, right: unknown): boolean {
+	return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** Deep-merges `source` into `target`; differing values for the same key are a conflict. */
+function mergeJson(
+	target: Record<string, unknown>,
+	source: Record<string, unknown>,
+	where: string,
+): void {
+	for (const [key, value] of Object.entries(source)) {
+		const current = target[key];
+		if (current === undefined) {
+			target[key] = value;
+		} else if (isRecord(current) && isRecord(value)) {
+			mergeJson(current, value, `${where}.${key}`);
+		} else if (!sameJson(current, value)) {
+			throw new EngineError(`Conflicting values for ${where}.${key}.`);
+		}
+	}
+}
+
+function appRoot(spec: ProjectSpec, app: AppSpec): string {
+	return spec.shape === "single" ? "." : `apps/${app.name}`;
+}
+
+function packageName(spec: ProjectSpec, name: string): string {
+	return spec.scope === null ? name : `${spec.scope}/${name}`;
+}
+
+function topologicalOrder(ids: ReadonlySet<string>, units: Units): string[] {
+	const order: string[] = [];
+	const state = new Map<string, "visiting" | "done">();
+	const visit = (id: string, path: readonly string[]): void => {
+		if (state.get(id) === "done") {
+			return;
+		}
+		if (state.get(id) === "visiting") {
+			throw new EngineError(`Block dependency cycle: ${[...path, id].join(" → ")}.`);
+		}
+		state.set(id, "visiting");
+		const requires = [...(units.blocks.get(id)?.requires ?? [])].sort();
+		for (const required of requires) {
+			visit(required, [...path, id]);
+		}
+		state.set(id, "done");
+		order.push(id);
+	};
+	for (const id of [...ids].sort()) {
+		visit(id, []);
+	}
+	return order;
+}
+
+function validateSpec(spec: ProjectSpec, units: Units): void {
+	if (!units.shapes.has(spec.shape)) {
+		throw new CliError(`Unknown shape: ${spec.shape}.`, { hint: "Use single or monorepo." });
+	}
+	if (spec.apps.length === 0) {
+		throw new CliError("A project needs at least one app.");
+	}
+	if (spec.shape === "single" && spec.apps.length !== 1) {
+		throw new CliError("A single-app project has exactly one app.", {
+			hint: "Use --shape monorepo for several apps.",
+		});
+	}
+	if ((spec.shape === "monorepo") !== (spec.scope !== null)) {
+		throw new CliError("A package scope is required for monorepos and only allowed there.");
+	}
+	const names = new Set<string>();
+	for (const app of spec.apps) {
+		if (!units.apps.has(app.template)) {
+			throw new CliError(`Unknown template: ${app.template}.`, {
+				hint: `Available templates: ${[...units.apps.keys()].join(", ")}.`,
+			});
+		}
+		if (names.has(app.name)) {
+			throw new CliError(`Duplicate app name: ${app.name}.`);
+		}
+		names.add(app.name);
+	}
+	for (const id of [...spec.blocks, ...spec.apps.flatMap((app) => app.blocks ?? [])]) {
+		if (!units.blocks.has(id)) {
+			throw new CliError(`Unknown block: ${id}.`, {
+				hint: `Available blocks: ${[...units.blocks.keys()].join(", ")}.`,
+			});
+		}
+	}
+}
+
+type Selection = {
+	readonly order: readonly string[];
+	readonly appBlocks: ReadonlyMap<string, ReadonlySet<string>>;
+	readonly sharedBlocks: ReadonlySet<string>;
+};
+
+/** Resolves requested and required blocks, and which apps each app block applies to. */
+function selectBlocks(spec: ProjectSpec, units: Units): Selection {
+	const appBlocks = new Map(spec.apps.map((app) => [app.name, new Set<string>()]));
+	const sharedBlocks = new Set<string>();
+	const all = new Set<string>();
+
+	const add = (id: string, app: AppSpec | null, origin: string): void => {
+		const block = units.blocks.get(id);
+		if (block === undefined || block.supports === null) {
+			throw new EngineError(`${origin} requires unknown block "${id}".`);
+		}
+		if (!block.supports.shapes.includes(spec.shape)) {
+			throw new CliError(`Block ${id} does not support ${spec.shape} projects.`, {
+				hint: `${id} supports: ${block.supports.shapes.join(", ")}.`,
+			});
+		}
+		let targets: readonly (AppSpec | null)[] = [null];
+		if (block.target === "app") {
+			const candidates = app === null ? spec.apps : [app];
+			const supported = candidates.filter((candidate) =>
+				block.supports?.templates.includes(candidate.template),
+			);
+			if (supported.length === 0) {
+				const templates = [...new Set(candidates.map((candidate) => candidate.template))];
+				throw new CliError(`Block ${id} does not support ${templates.join(", ")}.`, {
+					hint: `${id} supports: ${block.supports.templates.join(", ")}.`,
+				});
+			}
+			targets = supported;
+		}
+		for (const target of targets) {
+			const applied = target === null ? sharedBlocks : appBlocks.get(target.name);
+			if (applied === undefined || applied.has(id)) {
+				continue;
+			}
+			applied.add(id);
+			all.add(id);
+			for (const required of block.requires) {
+				add(required, block.target === "app" ? target : null, id);
+			}
+		}
+	};
+
+	const shape = units.shapes.get(spec.shape);
+	for (const required of shape?.requires ?? []) {
+		add(required, null, spec.shape);
+	}
+	for (const app of spec.apps) {
+		for (const required of units.apps.get(app.template)?.requires ?? []) {
+			add(required, app, app.template);
+		}
+	}
+	for (const app of spec.apps) {
+		for (const id of app.blocks ?? []) {
+			add(id, app, app.name);
+		}
+	}
+	for (const id of spec.blocks) {
+		add(id, null, "--with");
+	}
+	return { order: topologicalOrder(all, units), appBlocks, sharedBlocks };
+}
+
+function applications(
+	spec: ProjectSpec,
+	context: PlanContext,
+	selection: Selection,
+): Application[] {
+	const { units, versions } = context;
+	const common = {
+		name: spec.name,
+		scope: spec.scope ?? "",
+		nodeVersion: versions.runtime.node,
+		pnpmVersion: versions.runtime.pnpm,
+		nodeImage: versions.images.node === undefined ? "" : `node:${versions.images.node}`,
+	};
+	const project = { ...common, packageName: spec.name };
+	const forApp = (app: AppSpec) => ({
+		...common,
+		appName: app.name,
+		packageName: spec.shape === "single" ? spec.name : packageName(spec, app.name),
+		tsconfigBase:
+			spec.shape === "single" ? "./tsconfig.base.json" : `${spec.scope}/config/tsconfig.base.json`,
+		appPath: appRoot(spec, app),
+		// pnpm arguments that restrict install and build to the app and its workspace dependencies.
+		pnpmFilter: spec.shape === "single" ? "" : ` --filter "${packageName(spec, app.name)}..."`,
+	});
+	const shape = units.shapes.get(spec.shape);
+	if (shape === undefined) {
+		throw new EngineError(`Missing shape ${spec.shape}.`);
+	}
+
+	const result: Application[] = [
+		{ unit: units.base, root: ".", app: null, values: project },
+		{ unit: shape, root: ".", app: null, values: project },
+	];
+	for (const app of spec.apps) {
+		const unit = units.apps.get(app.template);
+		if (unit === undefined) {
+			throw new EngineError(`Missing template ${app.template}.`);
+		}
+		result.push({ unit, root: appRoot(spec, app), app, values: forApp(app) });
+	}
+	for (const id of selection.order) {
+		const unit = units.blocks.get(id);
+		if (unit === undefined) {
+			throw new EngineError(`Missing block ${id}.`);
+		}
+		if (unit.target === "app") {
+			for (const app of spec.apps) {
+				if (selection.appBlocks.get(app.name)?.has(id) === true) {
+					result.push({ unit, root: appRoot(spec, app), app, values: forApp(app) });
+				}
+			}
+		} else if (unit.target === "package") {
+			const values = {
+				...common,
+				packageName: packageName(spec, id),
+				tsconfigBase: `${spec.scope}/config/tsconfig.base.json`,
+			};
+			result.push({ unit, root: `packages/${id}`, app: null, values });
+		} else {
+			result.push({ unit, root: ".", app: null, values: project });
+		}
+	}
+	return result;
+}
+
+/** Builds the full plan for a new project. Throws `CliError` for invalid specifications. */
+export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
+	const { units, versions } = context;
+	validateSpec(spec, units);
+	const selection = selectBlocks(spec, units);
+	const packageNames = new Set(spec.apps.map((app) => app.name));
+	for (const id of selection.order) {
+		if (units.blocks.get(id)?.target === "package" && packageNames.has(id)) {
+			throw new CliError(`The app name "${id}" is taken by the ${id} package.`, {
+				hint: "Choose another app name.",
+			});
+		}
+	}
+	const applied = applications(spec, context, selection);
+
+	const files = new Map<string, string>();
+	const packageJsons = new Map<string, PackageJson>();
+	const at = (root: string, path: string): string => posix.normalize(posix.join(root, path));
+	const addFile = (path: string, content: string, owner: string): void => {
+		// Several blocks may ship the same shared file (e.g. a test helper), byte for byte.
+		const existing = files.get(path);
+		if (existing !== undefined && existing !== content) {
+			throw new EngineError(`${owner} writes ${path}, which another unit already writes.`);
+		}
+		files.set(path, content);
+	};
+	const packageJsonAt = (root: string, owner: string): PackageJson => {
+		const manifest = packageJsons.get(at(root, "package.json"));
+		if (manifest === undefined) {
+			throw new EngineError(
+				`${owner} contributes to ${at(root, "package.json")}, which no unit creates.`,
+			);
+		}
+		return manifest;
+	};
+
+	for (const { unit, root, app, values } of applied) {
+		const sources = [join(unit.dir, "files")];
+		if (unit.source === "block" && app !== null) {
+			sources.push(join(unit.dir, "variants", app.template));
+			// `with/<block>/`: files that apply only where that block is applied too.
+			const together = selection.appBlocks.get(app.name);
+			for (const other of unit.with) {
+				if (together?.has(other) === true || selection.sharedBlocks.has(other)) {
+					const dir = join(unit.dir, "with", other);
+					sources.push(join(dir, "files"), join(dir, "variants", app.template));
+				}
+			}
+		}
+		for (const source of sources) {
+			for (const file of listFiles(source)) {
+				const output = outputPath(file);
+				const raw = readFileSync(join(source, file), "utf8");
+				const content = output.template ? render(raw, values, join(source, file)) : raw;
+				const path = at(root, output.path);
+				if (posix.basename(path) === "package.json") {
+					const fields: unknown = JSON.parse(content);
+					if (!isRecord(fields) || reservedPackageJsonFields.some((field) => field in fields)) {
+						throw new EngineError(
+							`${join(source, file)} must be an object without ${reservedPackageJsonFields.join(", ")} (declare them in the manifest).`,
+						);
+					}
+					const existing = packageJsons.get(path);
+					if (existing === undefined) {
+						if (files.has(path)) {
+							throw new EngineError(
+								`${unit.id} writes ${path}, which another unit already writes.`,
+							);
+						}
+						packageJsons.set(path, {
+							fields,
+							scripts: new Map(),
+							dependencies: new Map(),
+							devDependencies: new Map(),
+						});
+					} else {
+						mergeJson(existing.fields, fields, path);
+					}
+				} else if (path.endsWith(".json")) {
+					addFile(path, formatJson(JSON.parse(content)), unit.id);
+				} else {
+					addFile(path, content, unit.id);
+				}
+			}
+		}
+		const manifest = packageJsonAt(root, unit.id);
+		for (const [name, command] of Object.entries(unit.scripts)) {
+			const current = manifest.scripts.get(name);
+			if (current !== undefined && current !== command) {
+				throw new EngineError(
+					`${unit.id} redefines the "${name}" script of ${at(root, "package.json")}.`,
+				);
+			}
+			manifest.scripts.set(name, command);
+		}
+		for (const name of unit.dependencies) {
+			manifest.dependencies.set(name, "catalog:");
+		}
+		for (const name of unit.devDependencies) {
+			manifest.devDependencies.set(name, "catalog:");
+		}
+	}
+
+	// Every package except the config package itself extends the shared tsconfig.
+	for (const id of selection.order) {
+		if (id !== "config" && units.blocks.get(id)?.target === "package") {
+			packageJsonAt(`packages/${id}`, id).devDependencies.set(
+				packageName(spec, "config"),
+				"workspace:*",
+			);
+		}
+	}
+
+	for (const app of spec.apps) {
+		const template = units.apps.get(app.template);
+		const root = appRoot(spec, app);
+		const manifest = packageJsonAt(root, app.template);
+		for (const [name, command] of Object.entries(template?.defaultScripts ?? {})) {
+			if (!manifest.scripts.has(name)) {
+				manifest.scripts.set(name, command);
+			}
+		}
+		if (spec.shape === "monorepo") {
+			manifest.devDependencies.set(packageName(spec, "config"), "workspace:*");
+		}
+
+		if (template?.instrumentationIndex != null) {
+			const index = at(root, template.instrumentationIndex);
+			const folder = `${posix.join(posix.dirname(index), "instrument")}/`;
+			const modules = [...files.keys()]
+				.filter((path) => path.startsWith(folder) && path.endsWith(".ts"))
+				.map((path) => `./${posix.relative(posix.dirname(index), path)}`)
+				.sort();
+			addFile(index, renderInstrumentationIndex(modules), "engine");
+		}
+
+		const envUnits: EnvUnit[] = applied
+			.filter((entry) => entry.app?.name === app.name && entry.unit.env.length > 0)
+			.map((entry) => ({ id: entry.unit.id, vars: entry.unit.env }));
+		if (selection.appBlocks.get(app.name)?.has("env") === true) {
+			for (const unit of envUnits) {
+				addFile(at(root, `src/env/${unit.id}.ts`), renderEnvUnit(unit), "env");
+			}
+			addFile(at(root, "src/env/index.ts"), renderEnvIndex(envUnits), "env");
+			addFile(at(root, ".env.example"), renderEnvExample(envUnits), "env");
+		} else if (envUnits.length > 0) {
+			throw new EngineError(
+				`${app.template} declares environment variables without the env block.`,
+			);
+		}
+	}
+
+	// Development services and CI contributions; `{{name}}` in values is the project name.
+	const named = (values: Readonly<Record<string, string>>): Record<string, string> =>
+		Object.fromEntries(
+			Object.entries(values).map(([key, value]) => [key, value.replaceAll("{{name}}", spec.name)]),
+		);
+	const withName = (services: Readonly<Record<string, Service>>): Record<string, Service> =>
+		Object.fromEntries(
+			Object.entries(services).map(([key, service]) => [
+				key,
+				{ ...service, environment: named(service.environment) },
+			]),
+		);
+	const composeServices = new Map<string, Service>();
+	const ciContributions: CiContribution[] = [];
+	for (const { unit } of applied) {
+		mergeServices(composeServices, withName(unit.compose), unit.id);
+		ciContributions.push({
+			...unit.ci,
+			services: withName(unit.ci.services),
+			env: named(unit.ci.env),
+		});
+	}
+	const compose = renderCompose(composeServices, versions);
+	if (compose !== null) {
+		addFile("docker-compose.yml", compose, "engine");
+	}
+	if (selection.sharedBlocks.has("ci")) {
+		addFile(".github/workflows/ci.yml", renderCi(ciContributions, versions), "engine");
+	}
+
+	let manifest = projectManifest(spec, context, selection, applied);
+	if (selection.sharedBlocks.has("railway")) {
+		const appsWith = (id: string) =>
+			spec.apps
+				.filter((app) => selection.appBlocks.get(app.name)?.has(id) === true)
+				.map((app) => app.name);
+		addFile(
+			railwayServicesPath,
+			renderRailwayServices(manifest, appsWith("docker"), appsWith("database")),
+			"engine",
+		);
+	}
+	const links: PlannedFile[] = [];
+	if (spec.ai !== undefined) {
+		if (context.kit === undefined) {
+			throw new EngineError("An AI kit was requested without the kit catalogue.");
+		}
+		const aiPlan = planAiKit(manifest, { units, versions, kit: context.kit }, spec.ai);
+		for (const file of aiPlan.files) {
+			if ("target" in file) {
+				links.push(file);
+			} else {
+				addFile(file.path, file.content, "ai-kit");
+			}
+		}
+		const root = packageJsonAt(".", "ai-kit");
+		for (const [name, command] of Object.entries(aiPlan.scripts)) {
+			if (root.scripts.has(name)) {
+				throw new EngineError(`The AI kit redefines the "${name}" script.`);
+			}
+			root.scripts.set(name, command);
+		}
+		manifest = { ...manifest, ai: aiPlan.ai };
+	}
+
+	const catalog = new Map<string, string>();
+	for (const [path, packageJson] of packageJsons) {
+		const sorted = (entries: Map<string, string>) =>
+			entries.size === 0
+				? undefined
+				: Object.fromEntries([...entries].sort(([left], [right]) => (left < right ? -1 : 1)));
+		const leading = leadingPackageJsonFields.filter((field) => field in packageJson.fields);
+		const document = {
+			...Object.fromEntries(leading.map((field) => [field, packageJson.fields[field]])),
+			...packageJson.fields,
+			scripts: packageJson.scripts.size === 0 ? undefined : Object.fromEntries(packageJson.scripts),
+			dependencies: sorted(packageJson.dependencies),
+			devDependencies: sorted(packageJson.devDependencies),
+		};
+		addFile(path, formatJson(document), "engine");
+		for (const [name, specifier] of [...packageJson.dependencies, ...packageJson.devDependencies]) {
+			if (specifier !== "catalog:") {
+				continue;
+			}
+			const version = versions.packages[name];
+			if (version === undefined) {
+				throw new EngineError(`${name} (used in ${path}) has no version in versions/matrix.json.`);
+			}
+			catalog.set(name, version);
+		}
+	}
+	const allowBuilds = new Map<string, boolean>();
+	for (const { unit } of applied) {
+		for (const [name, allowed] of Object.entries(unit.allowBuilds)) {
+			if (allowBuilds.has(name) && allowBuilds.get(name) !== allowed) {
+				throw new EngineError(`${unit.id} sets allowBuilds.${name} differently from another unit.`);
+			}
+			allowBuilds.set(name, allowed);
+		}
+	}
+	addFile("pnpm-workspace.yaml", renderWorkspace(spec.shape, catalog, allowBuilds), "engine");
+
+	addFile("elyvan.json", formatJson(manifest), "engine");
+
+	return {
+		files: [...[...files].map(([path, content]) => ({ path, content })), ...links].sort(
+			(left, right) => (left.path < right.path ? -1 : 1),
+		),
+		manifest,
+	};
+}
+
+function renderInstrumentationIndex(modules: readonly string[]): string {
+	return [
+		"// Generated by elyvan: `elyvan add` rewrites this file. Every module in src/instrument/ runs",
+		"// before the app starts (`node --import`), e.g. to set up error tracking.",
+		...(modules.length === 0 ? ["export {};"] : modules.map((path) => `import "${path}";`)),
+		"",
+	].join("\n");
+}
+
+function yamlKey(name: string): string {
+	return /^[a-z0-9][a-z0-9._-]*$/.test(name) ? name : JSON.stringify(name);
+}
+
+function yamlSection(name: string, entries: ReadonlyMap<string, string | boolean>): string[] {
+	if (entries.size === 0) {
+		return [];
+	}
+	const lines = [...entries]
+		.sort(([left], [right]) => (left < right ? -1 : 1))
+		.map(([key, value]) => `  ${yamlKey(key)}: ${String(value)}`);
+	return [`${name}:`, ...lines, ""];
+}
+
+function renderWorkspace(
+	shape: Shape,
+	catalog: ReadonlyMap<string, string>,
+	allowBuilds: ReadonlyMap<string, boolean>,
+): string {
+	const packages = shape === "monorepo" ? ["packages:", "  - apps/*", "  - packages/*", ""] : [];
+	const text = [
+		...packages,
+		...yamlSection("allowBuilds", allowBuilds),
+		...yamlSection("catalog", catalog),
+	];
+	return `${text.join("\n").trimEnd()}\n`;
+}
+
+function projectManifest(
+	spec: ProjectSpec,
+	context: PlanContext,
+	selection: Selection,
+	applied: readonly Application[],
+): ProjectManifest {
+	const blocks: ProjectManifest["blocks"] = [];
+	const packages: ProjectManifest["packages"] = [];
+	for (const { unit, root, app } of applied) {
+		if (unit.source !== "block") {
+			continue;
+		}
+		if (unit.target === "package") {
+			packages.push({ name: unit.id, block: unit.id, path: root });
+		} else if (app !== null) {
+			blocks.push({ id: unit.id, target: "app", app: app.name });
+		} else if (selection.sharedBlocks.has(unit.id)) {
+			blocks.push({ id: unit.id, target: "project" });
+		}
+	}
+	return {
+		schemaVersion: 1,
+		name: spec.name,
+		shape: spec.shape,
+		scope: spec.scope,
+		generator: { cli: context.cliVersion },
+		apps: spec.apps.map((app) => ({
+			name: app.name,
+			template: app.template,
+			path: appRoot(spec, app),
+		})),
+		packages,
+		blocks,
+		ai: null,
+	};
+}

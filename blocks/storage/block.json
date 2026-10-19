@@ -1,0 +1,100 @@
+{
+	"schemaVersion": 1,
+	"id": "storage",
+	"kind": "service",
+	"title": "Storage",
+	"description": "S3-compatible object storage (AWS S3, Cloudflare R2) with signed URLs; RustFS in development.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"dependencies": ["@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner", "fastify-plugin"],
+	"scripts": {
+		"storage:setup": "node --env-file-if-exists=.env scripts/storage-setup.ts",
+		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
+	},
+	"env": [
+		{
+			"name": "S3_ENDPOINT",
+			"kind": "url",
+			"description": "S3 API endpoint (e.g. https://<account>.r2.cloudflarestorage.com).",
+			"required": true,
+			"example": "http://localhost:9000"
+		},
+		{
+			"name": "S3_REGION",
+			"kind": "string",
+			"description": "Region of the bucket; R2 and RustFS accept auto.",
+			"default": "auto"
+		},
+		{
+			"name": "S3_BUCKET",
+			"kind": "string",
+			"description": "Bucket that holds the app's objects.",
+			"required": true,
+			"example": "app-dev"
+		},
+		{
+			"name": "S3_ACCESS_KEY_ID",
+			"kind": "string",
+			"description": "Access key id of a key limited to the bucket.",
+			"required": true,
+			"example": "rustfsadmin"
+		},
+		{
+			"name": "S3_SECRET_ACCESS_KEY",
+			"kind": "string",
+			"description": "Secret of that access key.",
+			"required": true,
+			"example": "rustfsadmin"
+		},
+		{
+			"name": "S3_FORCE_PATH_STYLE",
+			"kind": "boolean",
+			"description": "Address the bucket in the path (RustFS, R2) instead of the host name.",
+			"default": "true"
+		}
+	],
+	"compose": {
+		"rustfs": {
+			"image": "rustfs/rustfs",
+			"environment": {
+				"RUSTFS_ACCESS_KEY": "rustfsadmin",
+				"RUSTFS_SECRET_KEY": "rustfsadmin"
+			},
+			"ports": ["9000:9000"],
+			"healthcheck": "curl -fs http://localhost:9000/health"
+		}
+	},
+	"ci": {
+		"services": {
+			"rustfs": {
+				"image": "rustfs/rustfs",
+				"environment": {
+					"RUSTFS_ACCESS_KEY": "rustfsadmin",
+					"RUSTFS_SECRET_KEY": "rustfsadmin"
+				},
+				"ports": ["9000:9000"],
+				"healthcheck": "curl -fs http://localhost:9000/health"
+			}
+		},
+		"env": {
+			"S3_ENDPOINT": "http://localhost:9000",
+			"S3_BUCKET": "app-ci",
+			"S3_ACCESS_KEY_ID": "rustfsadmin",
+			"S3_SECRET_ACCESS_KEY": "rustfsadmin"
+		},
+		"steps": [
+			{
+				"name": "Create the storage bucket",
+				"run": "pnpm -r --if-present run storage:setup"
+			},
+			{
+				"name": "Integration tests",
+				"run": "pnpm -r --if-present run test:integration",
+				"phase": "verify"
+			}
+		]
+	}
+}

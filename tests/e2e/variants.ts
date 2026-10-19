@@ -1,0 +1,177 @@
+/** One generated project: the `elyvan create` flags after the name, and whether CI runs it on every push. */
+export type Variant = {
+	readonly id: string;
+	readonly args: readonly string[];
+	readonly pr: boolean;
+	/** Extra `pnpm` scripts run after `build`. */
+	readonly scripts?: readonly string[];
+	/** Commands run in the project after `build`, before `scripts`. */
+	readonly commands?: readonly (readonly string[])[];
+	/** `elyvan add` invocations (arguments after `add`) run after `create`, with their own install. */
+	readonly add?: readonly (readonly string[])[];
+};
+
+// The PR subset covers every template and both shapes; the rest runs nightly, on versions/
+// changes and on demand (ADR 0005).
+export const variants: readonly Variant[] = [
+	{ id: "fastify-single", args: ["--template", "fastify", "--with", "vitest"], pr: true },
+	{
+		id: "nextjs-single",
+		args: ["--template", "nextjs", "--with", "vitest", "--with", "playwright"],
+		commands: [["pnpm", "exec", "playwright", "install", "chromium"]],
+		scripts: ["e2e"],
+		pr: true,
+	},
+	{ id: "astro-single", args: ["--template", "astro", "--with", "vitest"], pr: true },
+	{ id: "expo-single", args: ["--template", "expo"], pr: true },
+	{
+		id: "monorepo-all",
+		args: [
+			"--app",
+			"api:fastify",
+			"--app",
+			"web:nextjs",
+			"--app",
+			"site:astro",
+			"--app",
+			"mobile:expo",
+			"--with",
+			"vitest",
+			"--with",
+			"domain",
+			"--with",
+			"api-client",
+			"--with",
+			"ui",
+			"--with",
+			"mobile-ui",
+			"--ai",
+			"full",
+		],
+		pr: true,
+		scripts: ["changes:check"],
+	},
+	{
+		id: "fastify-database",
+		args: [
+			"--template",
+			"fastify",
+			"--with",
+			"vitest",
+			"--with",
+			"database",
+			"--with",
+			"ci",
+			"--with",
+			"docker",
+			"--with",
+			"railway",
+			"--with",
+			"sentry",
+		],
+		pr: true,
+		scripts: ["railway:typecheck"],
+	},
+	{
+		id: "fastify-auth",
+		args: [
+			"--template",
+			"fastify",
+			"--with",
+			"security",
+			"--with",
+			"permissions",
+			"--with",
+			"email",
+			"--with",
+			"ci",
+		],
+		pr: true,
+	},
+	{
+		id: "add-auth-to-monorepo",
+		args: ["--app", "api:fastify", "--app", "web:nextjs", "--with", "docker"],
+		add: [["auth", "--app", "api"], ["tenancy"], ["email"], ["security"], ["permissions"]],
+		pr: false,
+	},
+	{
+		id: "fastify-services",
+		args: [
+			"--template",
+			"fastify",
+			"--with",
+			"email",
+			"--with",
+			"storage",
+			"--with",
+			"ci",
+			"--with",
+			"docker",
+		],
+		pr: true,
+	},
+	{
+		id: "fastify-integrations",
+		args: ["--template", "fastify", "--with", "openrouter", "--with", "telegram"],
+		add: [["github"]],
+		pr: false,
+	},
+	{
+		id: "add-to-single",
+		args: ["--template", "fastify"],
+		add: [["vitest"]],
+		pr: true,
+	},
+	{
+		id: "add-to-monorepo",
+		args: ["--app", "api:fastify"],
+		add: [
+			["app", "web", "--template", "nextjs"],
+			["app", "mobile", "--template", "expo"],
+			["vitest", "--app", "web"],
+			["package", "api-client"],
+			["database", "--app", "api"],
+			["sentry", "--app", "api"],
+			["ci"],
+		],
+		pr: true,
+	},
+	{
+		id: "docker-monorepo",
+		args: [
+			"--app",
+			"api:fastify",
+			"--app",
+			"web:nextjs",
+			"--app",
+			"site:astro",
+			"--with",
+			"database",
+		],
+		add: [["docker"], ["railway"]],
+		pr: false,
+		scripts: ["railway:typecheck"],
+	},
+	{ id: "fastify-single-minimal", args: ["--template", "fastify", "--ai", "none"], pr: false },
+	{ id: "nextjs-single-minimal", args: ["--template", "nextjs", "--ai", "none"], pr: false },
+	{ id: "astro-single-minimal", args: ["--template", "astro", "--ai", "none"], pr: false },
+	{
+		id: "add-playwright-to-astro",
+		args: ["--template", "astro"],
+		add: [["playwright"]],
+		commands: [["pnpm", "exec", "playwright", "install", "chromium"]],
+		scripts: ["e2e"],
+		pr: false,
+	},
+	{
+		id: "monorepo-minimal",
+		args: ["--app", "api:fastify", "--app", "web:nextjs", "--ai", "none"],
+		pr: false,
+	},
+];
+
+/**
+ * App templates that run a server and must answer the operational endpoints. The others (Expo)
+ * are validated by their build (`expo export`); device runtime is not validated.
+ */
+export const serverTemplates: ReadonlySet<string> = new Set(["astro", "fastify", "nextjs"]);
