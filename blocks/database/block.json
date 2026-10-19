@@ -20,6 +20,12 @@
 		"db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.ts",
 		"db:studio": "drizzle-kit studio"
 	},
+	"scriptDescriptions": {
+		"db:generate": "Generate a migration after changing `src/db/schema/`",
+		"db:migrate": "Apply pending migrations to `DATABASE_URL`",
+		"db:studio": "Browse the database with Drizzle Studio"
+	},
+	"setup": ["db:migrate"],
 	"env": [
 		{
 			"name": "DATABASE_URL",
@@ -36,7 +42,8 @@
 				"POSTGRES_PASSWORD": "postgres"
 			},
 			"ports": ["5432:5432"],
-			"healthcheck": "pg_isready -U postgres"
+			"healthcheck": "pg_isready -U postgres",
+			"description": "PostgreSQL for `DATABASE_URL`"
 		}
 	},
 	"ci": {

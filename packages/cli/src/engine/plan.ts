@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { CliError } from "../errors.js";
 import { type AiOptions, planAiKit } from "./ai.js";
+import { type DevelopmentScript, developmentDocPath, renderDevelopment } from "./development.js";
 import { type EnvUnit, renderEnvExample, renderEnvIndex, renderEnvUnit } from "./env.js";
 import { EngineError } from "./errors.js";
 import { formatJson } from "./format.js";
@@ -483,6 +484,40 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	if (compose !== null) {
 		addFile("docker-compose.yml", compose, "engine");
 	}
+
+	// Script descriptions are per name: blocks sharing a script (test:integration) describe it alike.
+	const described = (units: readonly Unit[]): DevelopmentScript[] => {
+		const scripts = new Map<string, string>();
+		for (const unit of units) {
+			for (const [name, description] of Object.entries(unit.scriptDescriptions)) {
+				if (!scripts.has(name)) {
+					scripts.set(name, description);
+				}
+			}
+		}
+		return [...scripts].map(([name, description]) => ({ name, description }));
+	};
+	const appUnits = (app: AppSpec) =>
+		applied.filter((entry) => entry.app?.name === app.name).map((entry) => entry.unit);
+	addFile(
+		developmentDocPath,
+		renderDevelopment({
+			services: composeServices,
+			apps: spec.apps.map((app) => ({
+				name: app.name,
+				path: appRoot(spec, app),
+				env: selection.appBlocks.get(app.name)?.has("env") === true,
+				setup: [...new Set(appUnits(app).flatMap((unit) => unit.setup))],
+				scripts: described(appUnits(app)),
+			})),
+			project: described(
+				applied
+					.filter((entry) => entry.app === null && entry.unit.target === "project")
+					.map((entry) => entry.unit),
+			),
+		}),
+		"engine",
+	);
 	if (selection.sharedBlocks.has("ci")) {
 		addFile(".github/workflows/ci.yml", renderCi(ciContributions, versions), "engine");
 	}

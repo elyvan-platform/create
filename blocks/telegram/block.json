@@ -14,6 +14,10 @@
 		"telegram:webhook": "node --env-file-if-exists=.env scripts/telegram-webhook.ts",
 		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
 	},
+	"scriptDescriptions": {
+		"telegram:webhook": "Point the bot's webhook at this API: `pnpm telegram:webhook <https URL>`",
+		"test:integration": "Run the integration tests against the development services"
+	},
 	"env": [
 		{
 			"name": "TELEGRAM_BOT_TOKEN",

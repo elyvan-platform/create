@@ -13,5 +13,8 @@
 	"devDependencies": ["railway", "typescript"],
 	"scripts": {
 		"railway:typecheck": "tsc -p .railway"
+	},
+	"scriptDescriptions": {
+		"railway:typecheck": "Type-check the Railway service configuration in `.railway/`"
 	}
 }

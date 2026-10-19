@@ -24,6 +24,10 @@ pnpm dev
 
 Each app reads its environment from its own `.env` (copy `apps/<app>/.env.example`).
 
+When an app has development services or one-time setup (a database, storage), follow
+[`docs/development.md`](docs/development.md) instead: it lists the first-run commands, the
+services and the scripts each app's blocks add. `elyvan add` keeps it up to date.
+
 ## Scripts
 
 Root scripts run in every workspace package through Turborepo; use `pnpm --filter <package> <script>`

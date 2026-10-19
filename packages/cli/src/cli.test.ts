@@ -478,6 +478,19 @@ describe("elyvan add", () => {
 		expect(again.err()).toContain("Nothing to add");
 	});
 
+	it("rewrites the development doc and recreates it when missing", async () => {
+		const dir = await project(["--template", "fastify"]);
+		const doc = join(dir, "docs/development.md");
+		expect(readFileSync(doc, "utf8")).not.toContain("db:migrate");
+		rmSync(doc);
+		const { io, out } = capture(dir);
+		expect(await run(["add", "database", "--no-install"], io)).toBe(0);
+		expect(out()).toContain("+ docs/development.md");
+		expect(readFileSync(doc, "utf8")).toContain("docker compose up -d\npnpm db:migrate\npnpm dev");
+		expect(await run(["add", "storage", "--no-install"], capture(dir).io)).toBe(0);
+		expect(readFileSync(doc, "utf8")).toContain("pnpm db:migrate\npnpm storage:setup");
+	});
+
 	it("never overwrites a file and never replaces a script changed by hand", async () => {
 		const dir = await project(["--template", "fastify"]);
 		writeFileSync(join(dir, "src/plugins/health.test.ts"), "mine\n");
