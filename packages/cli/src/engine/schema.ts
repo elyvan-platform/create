@@ -28,6 +28,8 @@ export const serviceSchema = z.strictObject({
 	ports: z.array(z.string().regex(/^\d+:\d+$/)).default([]),
 	/** Shell command reporting readiness (exit 0). */
 	healthcheck: z.string().min(1).optional(),
+	/** What the service is for, for the generated `docs/development.md`. */
+	description: z.string().min(1).max(100).optional(),
 });
 export type Service = z.infer<typeof serviceSchema>;
 
@@ -151,6 +153,10 @@ export const blockManifestSchema = z
 		ci: ciContribution.default({ services: {}, env: {}, steps: [] }),
 		/** Scripts run in each app the block is added to, after installing (e.g. `db:generate`). */
 		afterInstall: z.array(z.string().min(1)).default([]),
+		/** Scripts to run once in each app after the services start, before `pnpm dev` (e.g. `db:migrate`). */
+		setup: z.array(z.string().min(1)).default([]),
+		/** What each of the block's scripts does, for the generated `docs/development.md`. */
+		scriptDescriptions: z.record(z.string().min(1), z.string().min(1).max(100)).default({}),
 	})
 	.superRefine((manifest, context) => {
 		if (manifest.env.length > 0 && manifest.target !== "app") {
@@ -164,6 +170,28 @@ export const blockManifestSchema = z
 		}
 		if (manifest.afterInstall.length > 0 && manifest.target !== "app") {
 			context.addIssue({ code: "custom", message: '"afterInstall" is only allowed on app blocks' });
+		}
+		if (manifest.setup.length > 0 && manifest.target !== "app") {
+			context.addIssue({ code: "custom", message: '"setup" is only allowed on app blocks' });
+		}
+		for (const name of Object.keys(manifest.scriptDescriptions)) {
+			if (!(name in manifest.scripts)) {
+				context.addIssue({
+					code: "custom",
+					message: `scriptDescriptions.${name}: not a script of the block`,
+				});
+			}
+		}
+		// Package scripts (check, typecheck, test) are the workspace's usual ones.
+		if (manifest.target !== "package") {
+			for (const name of Object.keys(manifest.scripts)) {
+				if (manifest.scriptDescriptions[name] === undefined) {
+					context.addIssue({
+						code: "custom",
+						message: `script "${name}" needs a scriptDescriptions entry`,
+					});
+				}
+			}
 		}
 	});
 export type BlockManifest = z.infer<typeof blockManifestSchema>;

@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { CliError } from "../errors.js";
+import { developmentDocPath } from "./development.js";
 import { formatJson } from "./format.js";
 import { type PlanContext, type PlannedFile, type ProjectSpec, planProject } from "./plan.js";
 import type { ProjectManifest } from "./schema.js";
@@ -156,6 +157,7 @@ export function engineOwned(path: string): boolean {
 		path.endsWith("src/env/index.ts") ||
 		path.endsWith("src/instrument.ts") ||
 		path === "docker-compose.yml" ||
+		path === developmentDocPath ||
 		path === ".github/workflows/ci.yml" ||
 		path === ".railway/services.ts"
 	);
@@ -198,7 +200,16 @@ export function planAddition(
 			create.push(file);
 			continue;
 		}
-		if ("target" in file || "target" in previous || previous.content === file.content) {
+		if ("target" in file || "target" in previous) {
+			continue;
+		}
+		// A generated file the project lacks (deleted, or added by a newer elyvan) is recreated,
+		// even when this addition does not change it.
+		if (engineOwned(file.path) && !existsSync(target)) {
+			create.push(file);
+			continue;
+		}
+		if (previous.content === file.content) {
 			continue;
 		}
 		const name = posix.basename(file.path);

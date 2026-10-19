@@ -14,6 +14,11 @@
 		"storage:setup": "node --env-file-if-exists=.env scripts/storage-setup.ts",
 		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
 	},
+	"scriptDescriptions": {
+		"storage:setup": "Create the bucket in `S3_BUCKET` if it does not exist",
+		"test:integration": "Run the integration tests against the development services"
+	},
+	"setup": ["storage:setup"],
 	"env": [
 		{
 			"name": "S3_ENDPOINT",
@@ -64,7 +69,8 @@
 				"RUSTFS_SECRET_KEY": "rustfsadmin"
 			},
 			"ports": ["9000:9000"],
-			"healthcheck": "curl -fs http://localhost:9000/health"
+			"healthcheck": "curl -fs http://localhost:9000/health",
+			"description": "S3-compatible storage for `S3_ENDPOINT`; `pnpm storage:setup` creates the bucket"
 		}
 	},
 	"ci": {
