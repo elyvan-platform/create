@@ -65,6 +65,7 @@ of its templates.
 
 ```bash
 elyvan ai init                         # set up the kit in an existing project
+elyvan ai sync --level full            # change level or agents; add skills new blocks imply
 elyvan skills list                     # catalogue skills, installed and recommended
 elyvan skills add spec-review          # add a process skill
 elyvan new spec "Checkout flow"        # docs/specs/checkout-flow.md from the template

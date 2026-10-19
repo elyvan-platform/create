@@ -16,14 +16,14 @@
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
 | 3 `add` and tooling capabilities | Done | `a4085e5` | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 locally, PR subset + Docker build in CI |
 | 4 Authentication | Done | `e694ce3` | Better Auth (ADR 0014 A); `auth`, `security`, `tenancy`, `permissions` for Fastify (ADR 0015); 40 integration tests; 16/16 locally |
-| 5 Services, integrations and polish | In progress | (see log) | `email`, `storage`, `openrouter`, `telegram`, `github` done; `ai sync` next |
+| 5 Services, integrations and polish | In progress | (see log) | `email`, `storage`, `openrouter`, `telegram`, `github`, `ai sync`; 18/18 locally; CI confirmation pending |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
 - **Phase:** 5 Services, integrations and polish — In progress
-- **Next step:** `elyvan ai sync`, then confirm Phase 5 in CI.
+- **Next step:** confirm Phase 5 in CI.
 - **Known gaps (follow-ups, not blockers):** the auth layers support Fastify only, and web
   (Next.js) and Expo clients are not integrated yet (Expo SDK 58 client unverified); `database`
   and `sentry` support Fastify only (Next.js,
@@ -56,6 +56,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   contributions; images and actions in the matrix; `buildApp({ env })`
 - [ADR 0014](../adr/0014-authentication-better-auth-spike.md) — Better Auth coverage matrix;
   **Accepted: option A** (Better Auth with its standard session model)
+- [ADR 0017](../adr/0017-ai-sync.md) — `elyvan ai sync`: re-level, change agents, add implied
+  skills; never deletes or replaces edited files silently
 - [ADR 0016](../adr/0016-service-blocks-and-combined-files.md) — `email`, `storage` (RustFS
   instead of MinIO), integrations, `with/<block>/` files, identical shared files
 - [ADR 0015](../adr/0015-authentication-layers.md) — the four auth layers: composition through
@@ -216,3 +218,7 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   (REST client, HMAC-verified webhook on the raw body). Fetch-based, no vendor SDKs; tests against
   a local fake server shared byte for byte (the engine now accepts identical files from several
   units). 11 integration tests pass; `fastify-integrations` (create + `add github`) passes E2E.
+- 2026-10-19 — Phase 5 (part 4): `elyvan ai sync` (ADR 0017): plans the kit as recorded and as
+  requested, creates missing files, deletes unwanted files only when unchanged (keeps and lists
+  edited ones), lists differing files and replaces them only with `--overwrite`, keeps
+  `skills add` extras, removes `changes:check` when leaving `full`. 3 CLI tests (103 unit tests).

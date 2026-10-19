@@ -348,6 +348,68 @@ describe("elyvan ai, skills and new", () => {
 		expect(manifest(dir).ai?.skills).not.toContain("spec-review");
 	});
 
+	it("syncs the level and agents, keeping files edited by hand", async () => {
+		const dir = await project("full");
+		const changeReports = join(dir, "scripts/validate-change-reports.ts");
+		writeFileSync(join(dir, "journal.md"), "my notes\n");
+
+		const refused = capture(dir);
+		expect(await run(["ai", "sync", "--level", "standard", "--agent", "codex"], refused.io)).toBe(
+			1,
+		);
+		expect(refused.err()).toContain("--yes");
+		expect(existsSync(changeReports)).toBe(true);
+
+		const sync = capture(dir);
+		expect(
+			await run(
+				["ai", "sync", "--level", "standard", "--agent", "codex", "--yes", "--json"],
+				sync.io,
+			),
+		).toBe(0);
+		const result: { removed: string[]; kept: string[] } = JSON.parse(sync.out());
+		expect(result.kept).toEqual(["journal.md"]);
+		expect(result.removed).toContain("CLAUDE.md");
+		expect(existsSync(join(dir, "journal.md"))).toBe(true);
+		expect(existsSync(changeReports)).toBe(false);
+		expect(existsSync(join(dir, "CLAUDE.md"))).toBe(false);
+		expect(existsSync(join(dir, ".agents/skills/spec-review"))).toBe(false);
+		expect(existsSync(join(dir, ".agents/skills/fastify-api/SKILL.md"))).toBe(true);
+		const pkg: { scripts: Record<string, string> } = JSON.parse(
+			readFileSync(join(dir, "package.json"), "utf8"),
+		);
+		expect(pkg.scripts["changes:check"]).toBeUndefined();
+		expect(manifest(dir).ai).toMatchObject({ level: "standard" });
+	});
+
+	it("adds stack skills the project lacks, and keeps extra skills", async () => {
+		const dir = await project("standard");
+		expect(await run(["skills", "add", "spec-review"], capture(dir).io)).toBe(0);
+		expect(await run(["add", "database", "--no-install"], capture(dir).io)).toBe(0);
+		// As in a project created before the database block had a skill.
+		rmSync(join(dir, ".agents/skills/database"), { recursive: true });
+		const recorded = JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"));
+		recorded.ai.skills = recorded.ai.skills.filter((name: string) => name !== "database");
+		writeFileSync(join(dir, "elyvan.json"), JSON.stringify(recorded));
+		const sync = capture(dir);
+		expect(await run(["ai", "sync", "--json"], sync.io)).toBe(0);
+		const result: { created: string[]; removed: string[] } = JSON.parse(sync.out());
+		expect(result.created).toContain(".agents/skills/database/SKILL.md");
+		expect(result.removed).toEqual([]);
+		expect(manifest(dir).ai?.skills).toEqual(expect.arrayContaining(["database", "spec-review"]));
+	});
+
+	it("reports kit files that differ and replaces them only with --overwrite", async () => {
+		const dir = await project("standard");
+		writeFileSync(join(dir, "AGENTS.md"), "mine\n");
+		const report = capture(dir);
+		expect(await run(["ai", "sync", "--json"], report.io)).toBe(0);
+		expect(JSON.parse(report.out()).differ).toEqual(["AGENTS.md"]);
+		expect(readFileSync(join(dir, "AGENTS.md"), "utf8")).toBe("mine\n");
+		expect(await run(["ai", "sync", "--overwrite", "--yes"], capture(dir).io)).toBe(0);
+		expect(readFileSync(join(dir, "AGENTS.md"), "utf8")).not.toBe("mine\n");
+	});
+
 	it("needs the kit before adding skills", async () => {
 		const dir = await project("none");
 		const { io, err } = capture(dir);

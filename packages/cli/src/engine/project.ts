@@ -83,6 +83,21 @@ export function withScripts(dir: string, scripts: Readonly<Record<string, string
 	return formatJson({ ...manifest, scripts: { ...current, ...scripts } });
 }
 
+/** `package.json` text without the named scripts. */
+export function withoutScripts(text: string, names: readonly string[]): string {
+	if (names.length === 0) {
+		return text;
+	}
+	const manifest: unknown = JSON.parse(text);
+	if (!isRecord(manifest) || !isRecord(manifest.scripts)) {
+		return text;
+	}
+	const scripts = Object.fromEntries(
+		Object.entries(manifest.scripts).filter(([name]) => !names.includes(name)),
+	);
+	return formatJson({ ...manifest, scripts });
+}
+
 /** A script to run in one app once dependencies are installed. */
 export type AfterInstallStep = {
 	readonly app: string;

@@ -40,3 +40,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0014](0014-authentication-better-auth-spike.md) | Authentication: Better Auth spike and coverage matrix | Accepted (option A) |
 | [0015](0015-authentication-layers.md) | Authentication layers on Better Auth | Proposed |
 | [0016](0016-service-blocks-and-combined-files.md) | Service blocks and files for combined blocks | Proposed |
+| [0017](0017-ai-sync.md) | `elyvan ai sync` | Proposed |
