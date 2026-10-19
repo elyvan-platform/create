@@ -151,7 +151,7 @@ function editWorkspace(before: string, after: string, disk: string): string {
 }
 
 /** Files the engine generates in full and may rewrite (ADR 0002, rule 3). */
-function engineOwned(path: string): boolean {
+export function engineOwned(path: string): boolean {
 	return (
 		path.endsWith("src/env/index.ts") ||
 		path.endsWith("src/instrument.ts") ||

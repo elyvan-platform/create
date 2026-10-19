@@ -14,19 +14,21 @@
 | 1a Engine, Fastify, Next.js, monorepo | Done | `bf9fa6c` | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally and in CI |
 | 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
-| 3 `add` and tooling capabilities | In progress | — | 3a, 3b, 3c (all six capabilities) done; 3d `doctor` pending |
-| 4 Authentication | Pending | — | 4.1 spike outcome needs human decision |
+| 3 `add` and tooling capabilities | Done | (see log) | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 variants locally |
+| 4 Authentication | Next | — | 4.1 spike outcome needs human decision |
 | 5 Services, integrations and polish | Pending | — | |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 3 `add` and tooling capabilities — **In progress** (3a, 3b done)
-- **Next step:** 3d `elyvan doctor` (report drift between `elyvan.json` and the tree; never repair
-  silently), then close Phase 3. Phase 3 scope: `elyvan add app | package` (`config`, `domain`, `api-client`, `ui`,
-  `mobile-ui`), capabilities `database`, `docker`, `railway`, `ci`, `sentry`, `playwright`, and
-  `elyvan doctor`; each capability validated through `create` and `add` (incl. `docker build`).
+- **Phase:** 3 `add` and tooling capabilities — **Done** (CI to confirm on the pushed commit)
+- **Next step:** Phase 4.1 — Better Auth spike → ADR with the coverage matrix against the current
+  `product-factory` model; the adopt/extract outcome is reserved for a human (AGENTS.md §12).
+- **Known gaps (follow-ups, not blockers):** `database` and `sentry` support Fastify only (Next.js,
+  Astro and Expo need template extension points); Next.js Docker images are large (~770 MB;
+  `output: "standalone"`); generated CI and Railway configurations are type/syntax-checked but not
+  executed against GitHub/Railway.
 - **Follow-up for a human:** this repository's own `CLAUDE.md` links to `AGENTS.md` but does not
   import it (`@AGENTS.md`); Claude Code reads `AGENTS.md` only when no `CLAUDE.md` exists.
 
@@ -157,3 +159,7 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   `process.env`, checked in its source). CI steps gained `phase` (`setup` / `verify`). E2E: 2
   Chromium tests pass on the create (Next.js) and add (Astro) paths. CI green on `9331f3a` (run
   39179307866), which built a Docker image in CI. Local full matrix with `CI=true` 14/14.
+- 2026-10-19 — Phase 3d: `elyvan doctor` (manifest, Node/pnpm versions, missing files and
+  `package.json` entries, drifted engine-owned files; never repairs; exits 1 on problems). The
+  harness runs it on every variant. 87 unit tests; local full matrix with `CI=true` 14/14 with
+  `doctor` clean on every create and add path. Phase 3 done.

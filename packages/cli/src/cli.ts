@@ -3,6 +3,7 @@ import { type Command, writeJson } from "./command.js";
 import { addCommand } from "./commands/add.js";
 import { aiCommand } from "./commands/ai.js";
 import { createCommand } from "./commands/create.js";
+import { doctorCommand } from "./commands/doctor.js";
 import { infoCommand } from "./commands/info.js";
 import { listCommand } from "./commands/list.js";
 import { newCommand } from "./commands/new.js";
@@ -17,6 +18,7 @@ export const commands: readonly Command[] = [
 	aiCommand,
 	skillsCommand,
 	newCommand,
+	doctorCommand,
 	infoCommand,
 	listCommand,
 ];
@@ -107,8 +109,9 @@ export async function run(argv: readonly string[], io: Io = processIo()): Promis
 			verbose: _verbose,
 			...commandValues
 		} = values;
-		await command.run({ io, json: values.json === true, args, values: commandValues });
-		return 0;
+		return (
+			(await command.run({ io, json: values.json === true, args, values: commandValues })) ?? 0
+		);
 	} catch (error) {
 		return reportError(io, error, { json, verbose });
 	}

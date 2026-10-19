@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -444,5 +444,46 @@ describe("elyvan add", () => {
 		const { io, err } = capture(dir);
 		expect(await run([...argv, "--no-install"], io)).toBe(1);
 		expect(err()).toContain(message);
+	});
+});
+
+describe("elyvan doctor", () => {
+	it("passes on a fresh project and reports drift without changing anything", async () => {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-doctor-"));
+		const args = [
+			"create",
+			"acme",
+			"--template",
+			"fastify",
+			"--with",
+			"database",
+			"--no-git",
+			"--no-install",
+		];
+		expect(await run(args, capture(cwd).io)).toBe(0);
+		const dir = join(cwd, "acme");
+
+		const clean = capture(dir);
+		expect(await run(["doctor", "--json"], clean.io)).toBe(0);
+		const report: { ok: boolean; checks: { id: string; status: string }[] } = JSON.parse(
+			clean.out(),
+		);
+		expect(report.ok).toBe(true);
+		expect(report.checks.find((entry) => entry.id === "files")?.status).toBe("ok");
+
+		rmSync(join(dir, "src/plugins/database.ts"));
+		writeFileSync(join(dir, "docker-compose.yml"), "services: {}\n");
+		const drift = capture(dir);
+		expect(await run(["doctor"], drift.io)).toBe(1);
+		expect(drift.out()).toContain("src/plugins/database.ts");
+		expect(drift.out()).toContain("docker-compose.yml");
+		expect(drift.out()).toContain("Nothing was changed.");
+		expect(existsSync(join(dir, "src/plugins/database.ts"))).toBe(false);
+	});
+
+	it("needs elyvan.json", async () => {
+		const { io, err } = capture(mkdtempSync(join(tmpdir(), "elyvan-doctor-")));
+		expect(await run(["doctor"], io)).toBe(1);
+		expect(err()).toContain("No elyvan.json");
 	});
 });

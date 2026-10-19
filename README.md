@@ -73,9 +73,19 @@ elyvan new spec "Checkout flow"        # docs/specs/checkout-flow.md from the te
 The skills catalogue (`ai-kit/skills`) also installs with `npx skills add`, for example
 `npx skills add https://github.com/elyvan-platform/create/tree/main/ai-kit`.
 
-Current status: Fastify, Next.js, Astro and Expo templates, single app and monorepo shapes, the
-`vitest` block and the AI kit (Phases 1a, 1b and 2 of the
-[implementation plan](docs/plan/implementation-plan.md)). `elyvan add` comes in Phase 3.
+Evolve a project later, and check it:
+
+```bash
+elyvan add app web --template nextjs   # monorepos
+elyvan add package api-client          # domain, api-client, ui, mobile-ui
+elyvan add database --app api          # vitest, database, docker, railway, ci, sentry, playwright
+elyvan doctor                          # drift between elyvan.json, files and toolchain
+```
+
+Current status: Phases 1–3 of the [implementation plan](docs/plan/implementation-plan.md) —
+Fastify, Next.js, Astro and Expo templates in single-app and monorepo shapes, the AI kit, the
+workspace packages and the capabilities above (`database` and `sentry` support Fastify for now;
+`playwright` supports Next.js and Astro). Authentication comes in Phase 4.
 
 ## Development
 

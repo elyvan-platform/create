@@ -336,6 +336,7 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 				};
 			},
 		);
+		await run("doctor", "node", [cli, "doctor"]);
 		const manifest: Manifest | null = existsSync(join(dir, "elyvan.json"))
 			? JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"))
 			: null;

@@ -21,7 +21,8 @@ export type Command = {
 	readonly options?: ParseArgsOptionsConfig;
 	/** Extra help text printed after the usage line and summary. */
 	readonly help?: string;
-	readonly run: (context: CommandContext) => Promise<void>;
+	/** Resolves to the exit code when it is not 0 without being an error (e.g. a failed check). */
+	readonly run: (context: CommandContext) => Promise<number | undefined>;
 };
 
 export function writeJson(io: Io, value: unknown): void {
