@@ -15,16 +15,17 @@
 | 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
 | 3 `add` and tooling capabilities | Done | `a4085e5` | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 locally, PR subset + Docker build in CI |
-| 4 Authentication | Next | — | 4.1 spike outcome needs human decision |
+| 4 Authentication | Blocked | (see log) | 4.1 spike done (ADR 0014); adopt/extract decision reserved for a human — see `BLOCKED.md` |
 | 5 Services, integrations and polish | Pending | — | |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 4 Authentication — **Next** (4.1 spike)
-- **Next step:** Phase 4.1 — Better Auth spike → ADR with the coverage matrix against the current
-  `product-factory` model; the adopt/extract outcome is reserved for a human (AGENTS.md §12).
+- **Phase:** 4 Authentication — **Blocked** (see [`BLOCKED.md`](../../BLOCKED.md))
+- **Next step:** a human chooses option A, B or C in ADR 0014 (and whether losing refresh-token
+  rotation is acceptable), deletes `BLOCKED.md`; then Phase 4.2 (L1 `auth` → L2 `security` → L3
+  `tenancy` → L4 `permissions`) with mandatory integration and authorization tests.
 - **Known gaps (follow-ups, not blockers):** `database` and `sentry` support Fastify only (Next.js,
   Astro and Expo need template extension points); Next.js Docker images are large (~770 MB;
   `output: "standalone"`); generated CI and Railway configurations are type/syntax-checked but not
@@ -53,6 +54,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   Modules instead of Tailwind
 - [ADR 0013](../adr/0013-service-and-ci-contributions.md) — `compose`, `ci` and `allowBuilds`
   contributions; images and actions in the matrix; `buildApp({ env })`
+- [ADR 0014](../adr/0014-authentication-better-auth-spike.md) — Better Auth coverage matrix;
+  **decision reserved for a human** (blocking Phase 4.2)
 
 ## Log
 
@@ -165,3 +168,10 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   `doctor` clean on every create and add path. Phase 3 done.
 - 2026-10-19 — Phase 3 confirmed in CI on `a4085e5`: `quality` and `e2e (PR subset)` green (run
   39180657339).
+- 2026-10-19 — Phase 4.1: Better Auth spike. Current model read from `product-factory`; Better
+  Auth 1.7.11 checked in its official docs and in an executable spike (bearer sessions, TOTP
+  enrolment, 2FA gate holds — the bearer token sent on a gated sign-in does not resolve to a
+  session —, second factor via the `two_factor` cookie, immediate revocation, 900 s EdDSA JWT +
+  JWKS; `/refresh-token` is for OAuth-provider tokens). Coverage matrix and options A/B/C in ADR
+  0014: one structural loss (refresh rotation/replay detection), two buildable gaps (role-mandated
+  MFA, step-up), Expo SDK 58 unverified. Blocked on the human decision (`BLOCKED.md`).
