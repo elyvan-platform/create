@@ -350,6 +350,8 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 			},
 		);
 		await run("doctor", "node", [cli, "doctor"]);
+		// Without a terminal, sync fails rather than rewrite anything: this asserts nothing differs.
+		await run("sync", "node", [cli, "sync"]);
 		const manifest: Manifest | null = existsSync(join(dir, "elyvan.json"))
 			? JSON.parse(readFileSync(join(dir, "elyvan.json"), "utf8"))
 			: null;
