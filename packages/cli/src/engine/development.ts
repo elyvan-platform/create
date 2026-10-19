@@ -45,7 +45,7 @@ export function renderDevelopment(development: Development): string {
 			.map((app) =>
 				app.path === "." ? "cp .env.example .env" : `cp ${app.path}/.env.example ${app.path}/.env`,
 			),
-		...(services.size === 0 ? [] : ["docker compose up -d"]),
+		...(services.size === 0 ? [] : ["docker compose up -d --wait"]),
 		...apps.flatMap((app) => app.setup.map((script) => run(app.path, script))),
 		"pnpm dev",
 	];
@@ -72,8 +72,9 @@ export function renderDevelopment(development: Development): string {
 			"",
 			"## Development services",
 			"",
-			"`docker compose up -d` starts them; `docker compose down` stops them (add `-v` to delete",
-			"their data). The values in `.env.example` point at them.",
+			"`docker compose up -d --wait` starts them and waits until they are healthy; `docker compose",
+			"down` stops them (add `-v` to delete their data). The values in `.env.example` point at",
+			"them.",
 			"",
 			"| Service | Address | What it is |",
 			"|---|---|---|",

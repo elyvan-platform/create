@@ -207,7 +207,7 @@ describe("development doc", () => {
 			blocks: ["database", "storage"],
 		});
 		expect(content && "content" in content ? content.content : "").toContain(
-			"docker compose up -d\npnpm db:migrate\npnpm storage:setup\npnpm dev",
+			"docker compose up -d --wait\npnpm db:migrate\npnpm storage:setup\npnpm dev",
 		);
 	});
 
