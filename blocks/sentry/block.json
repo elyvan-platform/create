@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "sentry",
+	"kind": "capability",
+	"title": "Sentry",
+	"description": "Error tracking with Sentry, active only when SENTRY_DSN is set.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"dependencies": ["@sentry/node"],
+	"env": [
+		{
+			"name": "SENTRY_DSN",
+			"kind": "url",
+			"description": "Sentry DSN; leave unset to disable error tracking.",
+			"example": "https://public-key@o0.ingest.sentry.io/0"
+		},
+		{
+			"name": "SENTRY_ENVIRONMENT",
+			"kind": "string",
+			"description": "Environment name reported to Sentry (e.g. production)."
+		}
+	]
+}

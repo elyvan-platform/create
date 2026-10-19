@@ -99,6 +99,8 @@ export const templateManifestSchema = z
 		target: z.enum(["project", "app"]),
 		defaultAppName: unitId.optional(),
 		defaultScripts: scripts.default({}),
+		/** Engine-owned module that imports every block file in `src/instrument/`; preloaded with `node --import`. */
+		instrumentationIndex: z.string().min(1).optional(),
 		...contributions,
 	})
 	.superRefine((manifest, context) => {

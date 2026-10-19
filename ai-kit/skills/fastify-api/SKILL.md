@@ -15,6 +15,9 @@ Execution guide for the Fastify app. `AGENTS.md` keeps precedence.
   validated environment) and registers **every module in
   `src/plugins/`** that exports `plugin`, in file name order. Tests build the app the same way.
 - `src/plugins/health.ts` — `/health`, `/ready`, `/version`.
+- `src/instrument.ts` — generated; imports every module in `src/instrument/`, which `dev` and
+  `start` preload with `node --import` (e.g. Sentry, which must load before Fastify). Add a module
+  there instead of editing the index.
 
 ## Adding a feature
 
