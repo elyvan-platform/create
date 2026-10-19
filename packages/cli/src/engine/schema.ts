@@ -52,7 +52,8 @@ export const envVarSchema = z
 		name: z.string().regex(/^[A-Z][A-Z0-9_]*$/, "must be UPPER_SNAKE_CASE"),
 		kind: z.enum(["string", "url", "port", "int", "boolean", "enum"]),
 		values: z.array(z.string().min(1)).min(1).optional(),
-		description: z.string().min(1),
+		// Longer descriptions would not fit one line of the generated env file (Biome, width 100).
+		description: z.string().min(1).max(80),
 		default: z.string().optional(),
 		example: z.string().optional(),
 		required: z.boolean().optional(),
@@ -148,6 +149,8 @@ export const blockManifestSchema = z
 		compose: z.record(z.string().regex(kebabCase), serviceSchema).default({}),
 		/** Services, environment and steps merged into the generated CI workflow. */
 		ci: ciContribution.default({ services: {}, env: {}, steps: [] }),
+		/** Scripts run in each app the block is added to, after installing (e.g. `db:generate`). */
+		afterInstall: z.array(z.string().min(1)).default([]),
 	})
 	.superRefine((manifest, context) => {
 		if (manifest.env.length > 0 && manifest.target !== "app") {
@@ -158,6 +161,9 @@ export const blockManifestSchema = z
 		}
 		if (manifest.target === "package" && manifest.supports.shapes.includes("single")) {
 			context.addIssue({ code: "custom", message: 'blocks with target "package" need a monorepo' });
+		}
+		if (manifest.afterInstall.length > 0 && manifest.target !== "app") {
+			context.addIssue({ code: "custom", message: '"afterInstall" is only allowed on app blocks' });
 		}
 	});
 export type BlockManifest = z.infer<typeof blockManifestSchema>;

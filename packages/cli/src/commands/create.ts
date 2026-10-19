@@ -1,8 +1,9 @@
-import { relative, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { z } from "zod";
 import { type Command, type CommandValues, writeJson } from "../command.js";
 import { ensureEmptyDirectory, writeFiles } from "../engine/apply.js";
 import { type AppSpec, type Plan, type ProjectSpec, planProject } from "../engine/plan.js";
+import { afterInstallSteps, describeStep } from "../engine/project.js";
 import {
 	type AiLevel,
 	agents,
@@ -259,9 +260,16 @@ function describe(plan: Plan): string {
 function report(
 	io: Io,
 	json: boolean,
-	result: { plan: Plan; dir: string; dryRun: boolean; git: boolean; installed: boolean },
+	result: {
+		plan: Plan;
+		dir: string;
+		dryRun: boolean;
+		git: boolean;
+		installed: boolean;
+		pending: readonly string[];
+	},
 ): void {
-	const { plan, dir, dryRun, git, installed } = result;
+	const { plan, dir, dryRun, git, installed, pending } = result;
 	if (json) {
 		writeJson(io, {
 			name: plan.manifest.name,
@@ -271,6 +279,7 @@ function report(
 			files: plan.files.map((file) => file.path),
 			git,
 			installed,
+			pending,
 		});
 		return;
 	}
@@ -285,7 +294,7 @@ function report(
 	const path = relative(io.cwd, dir) || ".";
 	const steps = [
 		...(path === "." ? [] : [`cd ${path}`]),
-		...(installed ? [] : ["pnpm install"]),
+		...(installed ? [] : ["pnpm install", ...pending]),
 		"pnpm dev",
 	];
 	io.stdout(
@@ -334,8 +343,9 @@ export const createCommand: Command = {
 		const plan = planProject(answers.spec, { ...catalogue, cliVersion: cliVersion() });
 		const dir = resolve(io.cwd, flags.dir ?? answers.spec.name);
 		const dryRun = flags["dry-run"] === true;
+		const steps = afterInstallSteps(plan.manifest, units);
 		if (dryRun) {
-			report(io, json, { plan, dir, dryRun, git: false, installed: false });
+			report(io, json, { plan, dir, dryRun, git: false, installed: false, pending: [] });
 			return;
 		}
 
@@ -355,7 +365,22 @@ export const createCommand: Command = {
 				dir,
 				`${written} Fix the problem above and run \`pnpm install\` there.`,
 			);
+			for (const step of steps) {
+				runProcess(
+					"pnpm",
+					[step.script],
+					join(dir, step.path),
+					`${written} Run \`${describeStep(step)}\` there.`,
+				);
+			}
 		}
-		report(io, json, { plan, dir, dryRun, git: answers.git, installed: answers.install });
+		report(io, json, {
+			plan,
+			dir,
+			dryRun,
+			git: answers.git,
+			installed: answers.install,
+			pending: answers.install ? [] : steps.map(describeStep),
+		});
 	},
 };

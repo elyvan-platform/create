@@ -1,0 +1,68 @@
+---
+name: auth
+description: "Use when protecting routes or changing authentication, sessions, MFA and step-up, tenants or tenant permissions in the Fastify API (Better Auth)."
+---
+
+# Authentication and authorization
+
+Execution guide for the auth layers (Better Auth). `AGENTS.md` keeps precedence. The layers present
+are listed in `elyvan.json`: `auth`, then optionally `security`, `tenancy` and `permissions`.
+
+## Invariants
+
+- The API decides. Clients never decide roles, MFA, tenants or permissions; they follow responses.
+- Two independent authorities: the platform role (`superuser` or `user`) and tenant membership
+  with roles. Neither implies the other: a superuser is not a member of any tenant by default.
+- MFA and step-up prove identity; they never replace authorization.
+- Never trust a `userId`, `tenantId`, role or permission sent by the client when the session or
+  the route determines it.
+
+## Layout
+
+- `src/auth/auth.ts` — Better Auth configuration; routes under `/api/auth/*`. Sessions live in the
+  database and are checked on every request, so revocation is immediate (no cookie cache).
+- `src/auth/features/` — what the other layers add to the configuration (plugins, tables).
+- `src/db/schema/auth.ts` and siblings — Better Auth's tables; change them only together with the
+  configuration, then `pnpm db:generate` (see the `database` skill).
+- `src/plugins/auth.ts` (and `security.ts`, `tenancy.ts`, `permissions.ts`) — the guards.
+- `pnpm auth:promote <email>` makes the first superuser.
+
+## Protecting a route
+
+Guards run in this order, in `preHandler`:
+
+```ts
+app.post("/:tenant/projects", {
+  preHandler: [
+    app.authenticate,                               // 401 without a valid session
+    app.requireTenant,                              // 404 unless the caller is a member
+    app.requirePermission({ project: ["write"] }),  // 403 unless a tenant role allows it
+    app.requireStepUp(300),                         // 403 step_up_required (sensitive actions only)
+  ],
+}, handler);
+```
+
+- Platform-only routes use `app.requireSuperuser` instead of the tenant guards.
+- Read the caller with `identityOf(request)` and the tenant with `tenantOf(request)`; filter every
+  tenant query by `tenantOf(request).id`.
+- Authorization comes before step-up, so a caller who is not allowed never sees `step_up_required`.
+- Errors are `{ "error": "<code>" }`: `unauthorized`, `forbidden`, `tenant_not_found`,
+  `mfa_enrollment_required`, `step_up_required`.
+
+## Layers
+
+- **security** — TOTP and backup codes (`/api/auth/two-factor/*`). Superusers must enrol: until
+  then their session reaches only the enrolment routes. Trusted devices are off. `POST /step-up`
+  with `{ code }` or `{ backupCode }` records a step-up for the session (15 minutes at most); five
+  wrong codes revoke the session.
+- **tenancy** — tenants are Better Auth organizations (`/api/auth/organization/*`); routes name the
+  tenant by slug in a `:tenant` parameter.
+- **permissions** — `src/auth/permissions.ts` declares resources, actions and roles; the
+  organization API and `app.requirePermission` both use it. Add the app's resources there.
+
+## Testing
+
+Integration tests (`src/**/*.integration.ts`, `pnpm test:integration`) run against the database
+from `DATABASE_URL` after `pnpm db:migrate`. Use the helpers in `src/testing/` (`testApp`,
+`signUp`, `promote`, `enrol`, `createTenant`, `join`) and cover the refusals: no session, wrong
+tenant, missing permission, missing step-up. Cross-tenant access must always be tested.

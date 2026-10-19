@@ -79,13 +79,16 @@ Evolve a project later, and check it:
 elyvan add app web --template nextjs   # monorepos
 elyvan add package api-client          # domain, api-client, ui, mobile-ui
 elyvan add database --app api          # vitest, database, docker, railway, ci, sentry, playwright
+elyvan add permissions --app api       # auth, security, tenancy, permissions (Better Auth)
 elyvan doctor                          # drift between elyvan.json, files and toolchain
 ```
 
-Current status: Phases 1–3 of the [implementation plan](docs/plan/implementation-plan.md) —
+Current status: Phases 1–4 of the [implementation plan](docs/plan/implementation-plan.md) —
 Fastify, Next.js, Astro and Expo templates in single-app and monorepo shapes, the AI kit, the
-workspace packages and the capabilities above (`database` and `sentry` support Fastify for now;
-`playwright` supports Next.js and Astro). Authentication comes in Phase 4.
+workspace packages, the capabilities above (`database` and `sentry` support Fastify for now;
+`playwright` supports Next.js and Astro) and the authentication layers for Fastify: sessions and
+platform roles (`auth`), TOTP with step-up (`security`), tenants (`tenancy`) and tenant
+permissions (`permissions`), each with integration tests (`pnpm test:integration`).
 
 ## Development
 

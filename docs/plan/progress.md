@@ -15,18 +15,19 @@
 | 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
 | 3 `add` and tooling capabilities | Done | `a4085e5` | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 locally, PR subset + Docker build in CI |
-| 4 Authentication | In progress | (see log) | 4.1 done: Better Auth adopted (ADR 0014, option A); 4.2 next |
+| 4 Authentication | Done | (see log) | Better Auth (ADR 0014 A); `auth`, `security`, `tenancy`, `permissions` for Fastify (ADR 0015); 40 integration tests; 16/16 locally |
 | 5 Services, integrations and polish | Pending | — | |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 4 Authentication — In progress
-- **Next step:** Phase 4.2 on Better Auth (ADR 0014, option A, standard session model): L1 `auth` →
-  L2 `security` (role-mandated MFA, step-up) → L3 `tenancy` → L4 `permissions`, with mandatory
-  integration and authorization tests.
-- **Known gaps (follow-ups, not blockers):** `database` and `sentry` support Fastify only (Next.js,
+- **Phase:** 5 Services, integrations and polish — Next
+- **Next step:** confirm Phase 4 in CI, then Phase 5: `email` (Resend + Mailpit), `storage`
+  (S3 / R2 + MinIO), integrations (`openrouter`, `telegram`, `github`), `elyvan ai sync`.
+- **Known gaps (follow-ups, not blockers):** the auth layers support Fastify only, and web
+  (Next.js) and Expo clients are not integrated yet (Expo SDK 58 client unverified); `database`
+  and `sentry` support Fastify only (Next.js,
   Astro and Expo need template extension points); Next.js Docker images are large (~770 MB;
   `output: "standalone"`); generated CI and Railway configurations are type/syntax-checked but not
   executed against GitHub/Railway.
@@ -56,6 +57,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   contributions; images and actions in the matrix; `buildApp({ env })`
 - [ADR 0014](../adr/0014-authentication-better-auth-spike.md) — Better Auth coverage matrix;
   **Accepted: option A** (Better Auth with its standard session model)
+- [ADR 0015](../adr/0015-authentication-layers.md) — the four auth layers: composition through
+  `src/auth/features/`, guards, step-up, tenant resolution, `afterInstall`, integration tests
 
 ## Log
 
@@ -178,3 +181,18 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 - 2026-10-19 — Phase 4.1 decided by a human: option A (adopt Better Auth), following its standard
   session model; losing refresh-token rotation/replay detection is accepted. ADR 0014 Accepted,
   `BLOCKED.md` removed. Phase 4.2 unblocked.
+- 2026-10-19 — Phase 4.2: four Fastify blocks on Better Auth 1.7.11 (ADR 0015). `auth`: sessions
+  by cookie or bearer token read from the database on every request (immediate revocation),
+  `superuser`/`user` through the admin plugin (impersonation disabled), `authenticate`,
+  `requireSuperuser`, `/me`, `auth:promote`. `security`: TOTP + backup codes, mandatory for
+  superusers (enrolment-only session until enrolled, admin API closed), no trusted devices,
+  `POST /step-up` bound to the session with per-route maximum age and revocation after five wrong
+  codes. `tenancy`: organizations resolved by slug with membership (404 for non-members, client
+  tenant ids ignored, no superuser bypass). `permissions`: `src/auth/permissions.ts` shared by the
+  organization API and `requirePermission`. Engine: `afterInstall` (create/add run `db:generate`),
+  `database` schema moved to `src/db/schema/`, `drizzle/` ignored by Biome, Fastify plugins
+  ordered by `fastify-plugin` dependencies, env descriptions ≤ 80 characters. Better Auth `before`
+  hooks do not see bearer sessions, so the policies are Fastify guards. 40 integration tests pass
+  against PostgreSQL 18.6 in a CLI-generated project; 97 unit tests. E2E: `fastify-auth` (PR
+  subset) and `add-auth-to-monorepo` (four `add` steps, Docker images); the harness runs the
+  steps `create` reports as pending and `test:integration`.

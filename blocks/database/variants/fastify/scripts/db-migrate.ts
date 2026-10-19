@@ -18,5 +18,7 @@ if (existsSync(new URL("meta/_journal.json", folder))) {
 		await pool.end();
 	}
 } else {
-	console.log("No migrations yet: define tables in src/db/schema.ts, then run `pnpm db:generate`.");
+	console.log(
+		"No migrations yet: define tables in src/db/schema/index.ts, then run `pnpm db:generate`.",
+	);
 }

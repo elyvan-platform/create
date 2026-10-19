@@ -4,6 +4,7 @@ import { CliError } from "../errors.js";
 import { formatJson } from "./format.js";
 import type { PlannedFile } from "./plan.js";
 import { type ProjectManifest, projectManifestSchema } from "./schema.js";
+import type { Units } from "./units.js";
 
 // Reading and changing an existing generated project (ADR 0010, decision 7): new files are created
 // exclusively, `package.json` only gains scripts, and `elyvan.json` is rewritten.
@@ -80,4 +81,44 @@ export function withScripts(dir: string, scripts: Readonly<Record<string, string
 		}
 	}
 	return formatJson({ ...manifest, scripts: { ...current, ...scripts } });
+}
+
+/** A script to run in one app once dependencies are installed. */
+export type AfterInstallStep = {
+	readonly app: string;
+	readonly path: string;
+	readonly script: string;
+};
+
+/**
+ * The `afterInstall` scripts of the app blocks in `manifest` that `previous` did not have, per
+ * app and in block order, without repeats (e.g. `db:generate` once per app).
+ */
+export function afterInstallSteps(
+	manifest: ProjectManifest,
+	units: Units,
+	previous: ProjectManifest | null = null,
+): AfterInstallStep[] {
+	const had = new Set((previous?.blocks ?? []).map((block) => `${block.app ?? ""}:${block.id}`));
+	const steps: AfterInstallStep[] = [];
+	for (const block of manifest.blocks) {
+		if (block.target !== "app" || block.app === undefined || had.has(`${block.app}:${block.id}`)) {
+			continue;
+		}
+		const app = manifest.apps.find((entry) => entry.name === block.app);
+		for (const script of units.blocks.get(block.id)?.afterInstall ?? []) {
+			if (
+				app !== undefined &&
+				!steps.some((step) => step.app === app.name && step.script === script)
+			) {
+				steps.push({ app: app.name, path: app.path, script });
+			}
+		}
+	}
+	return steps;
+}
+
+/** How to run a step by hand from the project root. */
+export function describeStep(step: AfterInstallStep): string {
+	return step.path === "." ? `pnpm ${step.script}` : `pnpm -C ${step.path} ${step.script}`;
 }

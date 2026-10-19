@@ -9,6 +9,7 @@
 		"expo-app": "stack",
 		"vitest-testing": "stack",
 		"database": "stack",
+		"auth": "stack",
 		"framing-review": "process",
 		"spec-review": "process",
 		"plan-review": "process",

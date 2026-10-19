@@ -40,6 +40,8 @@ export type Unit = {
 	readonly allowBuilds: Readonly<Record<string, boolean>>;
 	readonly compose: Readonly<Record<string, Service>>;
 	readonly ci: CiContribution;
+	/** Scripts run in each app the unit is added to, after installing. */
+	readonly afterInstall: readonly string[];
 	readonly dir: string;
 };
 
@@ -103,6 +105,7 @@ function fromTemplate(dir: string): Unit {
 		allowBuilds: manifest.allowBuilds,
 		compose: {},
 		ci: { services: {}, env: {}, steps: [] },
+		afterInstall: [],
 		dir,
 	};
 }
@@ -129,6 +132,7 @@ function fromBlock(dir: string): Unit {
 		allowBuilds: manifest.allowBuilds,
 		compose: manifest.compose,
 		ci: manifest.ci,
+		afterInstall: manifest.afterInstall,
 		dir,
 	};
 }
@@ -150,6 +154,21 @@ function byId(
 		units.set(unit.id, unit);
 	}
 	return units;
+}
+
+/** Script names of a block and of every block it requires, directly or not. */
+function requiredScripts(block: Unit, units: Units, seen = new Set<string>()): string[] {
+	if (seen.has(block.id)) {
+		return [];
+	}
+	seen.add(block.id);
+	return [
+		...Object.keys(block.scripts),
+		...block.requires.flatMap((id) => {
+			const required = units.blocks.get(id);
+			return required === undefined ? [] : requiredScripts(required, units, seen);
+		}),
+	];
 }
 
 /** Loads and cross-checks every template and block under `root`. */
@@ -178,6 +197,16 @@ export function loadUnits(root: string): Units {
 		for (const template of unit.supports?.templates ?? []) {
 			if (!units.apps.has(template)) {
 				throw new EngineError(`${unit.id} supports "${template}", which is not an app template.`);
+			}
+		}
+	}
+	for (const block of units.blocks.values()) {
+		const scripts = new Set(requiredScripts(block, units));
+		for (const script of block.afterInstall) {
+			if (!scripts.has(script)) {
+				throw new EngineError(
+					`${block.id}: afterInstall "${script}" is not a script of the block or of a block it requires.`,
+				);
 			}
 		}
 	}

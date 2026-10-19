@@ -201,9 +201,11 @@ PostgreSQL in E2E.
 
 **Rule.** Before running E2E generation locally, check `pnpm --version` outside any project. If it
 is not the version in `versions/matrix.json` (`runtime.pnpm`), put a directly installed copy of that
-version first on `PATH` (e.g. `npm install --prefix <scratch> pnpm@<version>`) instead of relying on
-an older global pnpm switching to it through `packageManager`. Never record which pnpm "ships" with
-a Node version without checking it.
+version first on `PATH` (e.g. `npm install --prefix <scratch> pnpm@<version>`, whose binary is in
+`<scratch>/node_modules/.bin`) instead of relying on an older global pnpm switching to it through
+`packageManager`, and confirm with `pnpm --version` in the same shell — a `PATH` entry naming a
+missing folder fails silently (2026-10-19). Never record which pnpm "ships" with a Node version
+without checking it.
 
 **Why.** On 2026-10-18 the local global pnpm was 10.20.0 (the Phase 0.2 log had assumed Node 24
 ships pnpm 12). It switched to a managed 12.14.0 copy installed with lifecycle scripts blocked,

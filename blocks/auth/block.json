@@ -1,0 +1,53 @@
+{
+	"schemaVersion": 1,
+	"id": "auth",
+	"kind": "capability",
+	"title": "Authentication",
+	"description": "Better Auth sessions (cookie or bearer) with email and password, platform roles, immediate revocation and the authenticate guards.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"requires": ["database"],
+	"skills": ["auth"],
+	"dependencies": ["better-auth"],
+	"scripts": {
+		"auth:promote": "node --env-file-if-exists=.env scripts/auth-promote.ts",
+		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
+	},
+	"afterInstall": ["db:generate"],
+	"env": [
+		{
+			"name": "AUTH_SECRET",
+			"kind": "string",
+			"description": "Signs sessions and encrypts MFA secrets; at least 32 random characters.",
+			"required": true,
+			"example": "replace-with-at-least-32-random-characters"
+		},
+		{
+			"name": "AUTH_BASE_URL",
+			"kind": "url",
+			"description": "Public URL of this API; auth routes are served under /api/auth.",
+			"default": "http://localhost:3000"
+		},
+		{
+			"name": "AUTH_TRUSTED_ORIGINS",
+			"kind": "string",
+			"description": "Comma-separated origins of the web apps allowed to call the auth routes.",
+			"example": "http://localhost:3001"
+		}
+	],
+	"ci": {
+		"env": {
+			"AUTH_SECRET": "ci-only-secret-for-integration-tests-0000"
+		},
+		"steps": [
+			{
+				"name": "Integration tests",
+				"run": "pnpm -r --if-present run test:integration",
+				"phase": "verify"
+			}
+		]
+	}
+}

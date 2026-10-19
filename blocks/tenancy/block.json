@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "tenancy",
+	"kind": "capability",
+	"title": "Tenancy",
+	"description": "Tenants as Better Auth organizations, with memberships, invitations and a guard that resolves the tenant of a route.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"requires": ["auth"],
+	"afterInstall": ["db:generate"]
+}

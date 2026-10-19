@@ -16,7 +16,7 @@ applyTo: "blocks/**"
 | Tooling capabilities | `vitest`, `playwright`, `database`, `docker`, `railway`, `ci`, `sentry` |
 | Service capabilities | `email`, `storage` |
 | Integrations | `openrouter`, `telegram`, `github` |
-| Auth (after the Phase 4 spike) | `auth`, `security`, `tenancy`, `permissions` |
+| Auth (Better Auth, ADR 0015) | `auth`, `security`, `tenancy`, `permissions` |
 
 ## `block.json`
 
@@ -32,7 +32,8 @@ skills. The schema is defined by ADR; changing it requires a new ADR.
 - Code is copied into the project; generated projects never depend on this repository.
 - Declare `supports` explicitly; never assume a block works on a template it was not tested on.
 - Do not port Elyvan product domains, licensing, entitlements or impersonation.
-- `database`: migrations exist only through the drizzle-kit flow (see LES-008).
+- `database`: migrations exist only through the drizzle-kit flow (see LES-008). Blocks with tables
+  add a file to `src/db/schema/` and declare `"afterInstall": ["db:generate"]`.
 - Dev services (PostgreSQL, Mailpit, MinIO) are declared as compose contributions, not
   hand-written per project.
 

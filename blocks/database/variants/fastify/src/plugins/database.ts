@@ -3,7 +3,7 @@ import { createDatabase, type Database } from "../db/client.ts";
 
 declare module "fastify" {
 	interface FastifyInstance {
-		/** Drizzle client; see src/db/schema.ts. */
+		/** Drizzle client; see src/db/schema/. */
 		readonly db: Database;
 	}
 }

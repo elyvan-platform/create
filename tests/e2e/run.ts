@@ -90,8 +90,9 @@ function tail(output: string, lines = 40): string {
 }
 
 function exec(command: string, args: readonly string[], cwd: string, env: NodeJS.ProcessEnv = {}) {
-	return new Promise<{ code: number | null; output: string }>((resolve) => {
+	return new Promise<{ code: number | null; output: string; stdout: string }>((resolve) => {
 		let output = "";
+		let stdout = "";
 		const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, shell: false });
 		const timer = setTimeout(() => {
 			output += `\n[harness] timed out after ${stepTimeoutMs / 1000}s\n`;
@@ -99,6 +100,7 @@ function exec(command: string, args: readonly string[], cwd: string, env: NodeJS
 		}, stepTimeoutMs);
 		child.stdout.on("data", (chunk: Buffer) => {
 			output += chunk.toString();
+			stdout += chunk.toString();
 		});
 		child.stderr.on("data", (chunk: Buffer) => {
 			output += chunk.toString();
@@ -108,7 +110,7 @@ function exec(command: string, args: readonly string[], cwd: string, env: NodeJS
 		});
 		child.on("close", (code) => {
 			clearTimeout(timer);
-			resolve({ code, output });
+			resolve({ code, output, stdout });
 		});
 	});
 }
@@ -288,18 +290,26 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 		});
 
 	console.error(`\n▶ ${variant.id} → ${dir}`);
-	await run(
-		"generate",
-		"node",
-		[cli, "create", variant.id, ...variant.args, "--no-install"],
-		parent,
-	);
+	// Steps `create` leaves to after the install (e.g. `pnpm db:generate`), as it reports them.
+	let pending: string[] = [];
+	const generate = [cli, "create", variant.id, ...variant.args, "--no-install", "--json"];
+	await step("generate", ["node", ...generate].join(" "), async () => {
+		const { code, output, stdout } = await exec("node", generate, parent);
+		if (code === 0) {
+			pending = (JSON.parse(stdout) as { pending: string[] }).pending;
+		}
+		return { ok: code === 0, output };
+	});
 	for (const args of variant.add ?? []) {
 		// The default path: `add` installs and regenerates stale `.env.example` files itself.
 		await run(`add ${args.join(" ")}`, "node", [cli, "add", ...args]);
 	}
 	// Baseline after install: the pipeline must not change any tracked or unignored file.
 	await run("install", "pnpm", ["install"]);
+	for (const command of pending) {
+		const [name = "", ...args] = command.split(" ");
+		await run(command, name, args);
+	}
 	await run("stage", "git", ["add", "--all"]);
 	const services = await startServices(variant.id, dir, parent, step);
 	try {
@@ -309,6 +319,8 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 		for (const script of ["check", "typecheck", "test", "build"]) {
 			await run(script, "pnpm", [script]);
 		}
+		// As the generated CI runs them: against the services, after the build.
+		await run("test:integration", "pnpm", ["-r", "--if-present", "run", "test:integration"]);
 		for (const [command, ...args] of variant.commands ?? []) {
 			if (command !== undefined) {
 				await run([command, ...args].join(" "), command, args);

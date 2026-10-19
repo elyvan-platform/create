@@ -4,7 +4,12 @@ import { type Command, writeJson } from "../command.js";
 import { planAddition } from "../engine/add.js";
 import { writeFiles } from "../engine/apply.js";
 import type { ProjectSpec } from "../engine/plan.js";
-import { readProjectManifest, writeProjectManifest } from "../engine/project.js";
+import {
+	afterInstallSteps,
+	describeStep,
+	readProjectManifest,
+	writeProjectManifest,
+} from "../engine/project.js";
 import { kebabCase } from "../engine/schema.js";
 import { CliError } from "../errors.js";
 import { runProcess } from "../run-process.js";
@@ -110,6 +115,7 @@ elyvan.json is updated. Other existing files are never edited; they are listed f
 		});
 		const dryRun = values["dry-run"] === true;
 		const install = values.install !== false;
+		const steps = afterInstallSteps(addition.manifest, catalogue.units, manifest);
 		if (!dryRun) {
 			writeFiles(dir, addition.create);
 			for (const file of addition.update) {
@@ -135,6 +141,14 @@ elyvan.json is updated. Other existing files are never edited; they are listed f
 						`${written} Run \`pnpm env:example\` in ${app}.`,
 					);
 				}
+				for (const step of steps) {
+					runProcess(
+						"pnpm",
+						[step.script],
+						join(dir, step.path),
+						`${written} Run \`${describeStep(step)}\`.`,
+					);
+				}
 			}
 		}
 
@@ -142,7 +156,10 @@ elyvan.json is updated. Other existing files are never edited; they are listed f
 		const updated = [...addition.update.map((file) => file.path), "elyvan.json"];
 		const pending = install
 			? []
-			: addition.envExample.map((app) => `run \`pnpm env:example\` in ${app}`);
+			: [
+					...addition.envExample.map((app) => `run \`pnpm env:example\` in ${app}`),
+					...steps.map((step) => `run \`${describeStep(step)}\``),
+				];
 		if (json) {
 			writeJson(io, {
 				added: description,
@@ -169,7 +186,7 @@ elyvan.json is updated. Other existing files are never edited; they are listed f
 						]),
 				...(pending.length === 0
 					? []
-					: ["", "Next:", ...pending.map((step) => `  ${step}`), "  pnpm install"]),
+					: ["", "Next:", "  pnpm install", ...pending.map((step) => `  ${step}`)]),
 				"",
 			].join("\n"),
 		);

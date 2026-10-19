@@ -73,6 +73,17 @@ export const variants: readonly Variant[] = [
 		scripts: ["railway:typecheck"],
 	},
 	{
+		id: "fastify-auth",
+		args: ["--template", "fastify", "--with", "security", "--with", "permissions", "--with", "ci"],
+		pr: true,
+	},
+	{
+		id: "add-auth-to-monorepo",
+		args: ["--app", "api:fastify", "--app", "web:nextjs", "--with", "docker"],
+		add: [["auth", "--app", "api"], ["tenancy"], ["security"], ["permissions"]],
+		pr: false,
+	},
+	{
 		id: "add-to-single",
 		args: ["--template", "fastify"],
 		add: [["vitest"]],

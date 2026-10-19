@@ -9,6 +9,7 @@ import { writeFiles } from "./apply.js";
 import { EngineError } from "./errors.js";
 import { loadKit } from "./kit.js";
 import { type PlanContext, type ProjectSpec, planProject } from "./plan.js";
+import { afterInstallSteps } from "./project.js";
 import { agents } from "./schema.js";
 import { loadUnits, loadVersionMatrix } from "./units.js";
 
@@ -33,6 +34,13 @@ const variants: Record<string, ProjectSpec> = {
 		apps: [{ name: "acme", template: "fastify" }],
 		blocks: ["vitest", "database", "ci", "sentry"],
 		ai: { level: "standard", agents: [...agents], extraSkills: [] },
+	},
+	"fastify-auth": {
+		name: "acme",
+		shape: "single",
+		scope: null,
+		apps: [{ name: "acme", template: "fastify" }],
+		blocks: ["security", "permissions", "ci"],
 	},
 	"nextjs-single-minimal": {
 		name: "acme",
@@ -120,7 +128,18 @@ describe("block selection", () => {
 		]);
 	});
 
+	it("adds the blocks an auth layer requires", () => {
+		const plan = planProject(variants["fastify-auth"] as ProjectSpec, context);
+		expect(plan.manifest.blocks.map((block) => block.id)).toEqual(
+			expect.arrayContaining(["database", "auth", "security", "tenancy", "permissions"]),
+		);
+	});
+
 	it.each([
+		[
+			{ apps: [{ name: "acme", template: "nextjs" }], blocks: ["security"] },
+			"Block security does not support nextjs.",
+		],
 		[{ apps: [{ name: "acme", template: "expo" }] }, "Block vitest does not support expo."],
 		[{ blocks: ["nope"] }, "Unknown block: nope."],
 		[{ blocks: ["config"] }, "does not support single projects"],
@@ -130,6 +149,41 @@ describe("block selection", () => {
 		const spec = { ...(variants["fastify-single"] as ProjectSpec), ...change };
 		expect(() => planProject(spec, context)).toThrow(CliError);
 		expect(() => planProject(spec, context)).toThrow(message);
+	});
+});
+
+describe("after-install steps", () => {
+	const spec = variants["fastify-auth"] as ProjectSpec;
+	const planWith = (blocks: readonly string[]) =>
+		planProject({ ...spec, blocks }, context).manifest;
+
+	it("runs each script once per app", () => {
+		expect(afterInstallSteps(planWith(spec.blocks), context.units)).toEqual([
+			{ app: "acme", path: ".", script: "db:generate" },
+		]);
+	});
+
+	it("runs only the scripts of the blocks an addition brings", () => {
+		const before = planWith(["auth"]);
+		expect(afterInstallSteps(planWith(["auth", "security"]), context.units, before)).toEqual([
+			{ app: "acme", path: ".", script: "db:generate" },
+		]);
+		const tenancy = planWith(["tenancy"]);
+		expect(afterInstallSteps(planWith(["permissions"]), context.units, tenancy)).toEqual([]);
+	});
+
+	it("names the app folder in a monorepo", () => {
+		const manifest = planProject(
+			{
+				...(variants.monorepo as ProjectSpec),
+				apps: [{ name: "api", template: "fastify", blocks: ["auth"] }],
+				blocks: [],
+			},
+			context,
+		).manifest;
+		expect(afterInstallSteps(manifest, context.units)).toEqual([
+			{ app: "api", path: "apps/api", script: "db:generate" },
+		]);
 	});
 });
 
@@ -185,6 +239,16 @@ describe("engine guards", () => {
 		expect(() => planProject(spec, guarded)).toThrow(
 			"left-pad (used in package.json) has no version",
 		);
+	});
+
+	it("rejects an after-install script no required block defines", () => {
+		expect(() =>
+			fixture((root) => {
+				editJson(join(root, "blocks/vitest/block.json"), (block) => {
+					block.afterInstall = ["db:generate"];
+				});
+			}),
+		).toThrow('vitest: afterInstall "db:generate" is not a script');
 	});
 
 	it("rejects unknown manifest fields", () => {

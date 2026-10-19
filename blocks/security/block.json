@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "security",
+	"kind": "capability",
+	"title": "Security",
+	"description": "TOTP two-factor authentication with backup codes, mandatory for superusers, and step-up for sensitive actions.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"requires": ["auth"],
+	"afterInstall": ["db:generate"]
+}
