@@ -46,13 +46,25 @@ reported as "review by hand".
    it instead of reporting it. This is the case for a project made by an older CLI, which lacks
    `docs/development.md`.
 
+5. **`elyvan sync [--yes] [--dry-run]`.** The command regenerates the engine-owned files from
+   `elyvan.json` with the running CLI, after an upgrade of elyvan or a mistaken edit:
+   - It creates the missing ones.
+   - It rewrites the ones that differ, after confirmation, because edits by hand are lost.
+     Without a terminal, it needs `--yes`.
+   - It touches nothing else, and lists the apps where `pnpm env:example` must run.
+   - `elyvan doctor` reports missing or differing engine-owned files under "generated" and points
+     to `sync`.
+
+   AI kit files stay with `elyvan ai sync`. New dependencies or catalog versions from a newer
+   elyvan are not applied: that is a project upgrade workflow, which remains open.
+
 ## Consequences
 
 - **Validation.** Unit tests cover:
   - the first-run order in both shapes;
   - `pnpm -C` commands in a monorepo;
   - the guards for `setup` and for missing descriptions;
-  - `add` rewriting the file and recreating it when it is missing.
-- **Projects from 0.2.0.** They lack the file, so `elyvan doctor` reports it as missing until the
-  next `elyvan add`. Doctor already reports any engine-owned file a newer CLI renders differently.
-  A command that regenerates engine-owned files without adding a block remains a follow-up.
+  - `add` rewriting the file and recreating it when it is missing;
+  - `sync` creating, confirming, rewriting and leaving other files alone.
+- **Projects from 0.2.0.** They lack the file, and `elyvan doctor` reports it until
+  `elyvan sync` or the next `elyvan add`.
