@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../app.ts";
 import { user } from "../db/schema/auth.ts";
+import type { Env } from "../env/index.ts";
 import { loadEnv } from "../env/load.ts";
 
 // Helpers for the integration tests (`pnpm test:integration`); they need the database from
@@ -19,13 +20,13 @@ export type TestUser = {
 /**
  * The app with extra routes registered by `routes` (e.g. guarded routes under test). With
  * `policies: false` the policies other layers add (e.g. mandatory MFA) are removed, to test one
- * layer on its own.
+ * layer on its own. `env` overrides variables of the environment.
  */
 export async function testApp(
 	routes: (app: FastifyInstance) => void = () => {},
-	{ policies = true }: { readonly policies?: boolean } = {},
+	{ policies = true, env = {} }: { readonly policies?: boolean; readonly env?: Partial<Env> } = {},
 ): Promise<FastifyInstance> {
-	const app = await buildApp({ env: loadEnv() });
+	const app = await buildApp({ env: { ...loadEnv(), ...env } });
 	routes(app);
 	await app.ready();
 	if (!policies) {
@@ -57,18 +58,28 @@ export async function authCall(
 	});
 }
 
-/** Signs up a new user with a unique email and returns their session. */
+/**
+ * Signs up a new user with a unique email and returns their session. When sign-in needs a
+ * verified address (the `email` block), the address is marked verified first.
+ */
 export async function signUp(app: FastifyInstance): Promise<TestUser> {
 	const email = `user-${randomUUID()}@example.com`;
 	const password = `password-${randomUUID()}`;
 	const response = await authCall(app, "/sign-up/email", {
 		body: { email, password, name: "Test User" },
 	});
-	const token = response.headers["set-auth-token"];
-	if (response.statusCode !== 200 || typeof token !== "string") {
+	if (response.statusCode !== 200) {
 		throw new Error(`Sign-up failed (${response.statusCode}): ${response.body}`);
 	}
 	const { user: created } = response.json<{ user: { id: string } }>();
+	let token = response.headers["set-auth-token"];
+	if (typeof token !== "string") {
+		await app.db.update(user).set({ emailVerified: true }).where(eq(user.id, created.id));
+		token = (await signIn(app, { id: created.id, email, password, token: "" })) ?? undefined;
+	}
+	if (typeof token !== "string") {
+		throw new Error("Sign-up returned no session.");
+	}
 	return { id: created.id, email, password, token };
 }
 
