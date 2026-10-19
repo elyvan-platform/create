@@ -96,7 +96,18 @@ export const variants: readonly Variant[] = [
 	},
 	{
 		id: "fastify-services",
-		args: ["--template", "fastify", "--with", "email", "--with", "ci", "--with", "docker"],
+		args: [
+			"--template",
+			"fastify",
+			"--with",
+			"email",
+			"--with",
+			"storage",
+			"--with",
+			"ci",
+			"--with",
+			"docker",
+		],
 		pr: true,
 	},
 	{

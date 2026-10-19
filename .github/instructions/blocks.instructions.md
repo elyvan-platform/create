@@ -34,7 +34,7 @@ skills. The schema is defined by ADR; changing it requires a new ADR.
 - Do not port Elyvan product domains, licensing, entitlements or impersonation.
 - `database`: migrations exist only through the drizzle-kit flow (see LES-008). Blocks with tables
   add a file to `src/db/schema/` and declare `"afterInstall": ["db:generate"]`.
-- Dev services (PostgreSQL, Mailpit, MinIO) are declared as compose contributions, not
+- Dev services (PostgreSQL, Mailpit, RustFS) are declared as compose contributions, not
   hand-written per project.
 - Wiring between two blocks goes in `with/<other-block>/` (files applied only when both are
   present, ADR 0016), never in conditional code.

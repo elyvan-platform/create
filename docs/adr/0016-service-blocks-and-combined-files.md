@@ -6,7 +6,7 @@
 ## Context
 
 Phase 5 adds service capabilities (`email`, `storage`) and integrations. A service has a production
-provider and a local development stand-in (discovery §2.6: Mailpit, MinIO in compose). Services
+provider and a local development stand-in in compose (discovery §2.6 named Mailpit and MinIO). Services
 also make other blocks better: with `email`, the auth layers can send password resets,
 verification links and tenant invitations. Blocks are additive and never edit existing files, so
 that wiring cannot be written by either block alone.
@@ -36,9 +36,23 @@ that wiring cannot be written by either block alone.
    - **Tests of the wiring.** `with/auth` and `with/tenancy` ship integration tests: reset through
      the emailed link, refusal of an untrusted `redirectTo`, verification, and an invitation
      accepted only by its invitee.
-3. **Versions.** Image tags may start with `v` (`axllent/mailpit: v1.31.6`). nodemailer 10 ships
+3. **`storage` block** (Fastify, service).
+   - **Client.** `src/storage/storage.ts` `createStorage(env)` (AWS SDK v3) returns `put`, `get`
+     (`null` for a missing key), `delete`, `signedUploadUrl`, `signedDownloadUrl`, `check` and
+     `ensureBucket`, and `app.storage` exposes it. `/ready` waits for the bucket.
+   - **Providers.** It works with any S3-compatible service: `S3_ENDPOINT`, `S3_REGION` (default
+     `auto`), `S3_BUCKET`, the key pair, and `S3_FORCE_PATH_STYLE` (default `true`).
+   - **Bucket setup.** `pnpm storage:setup` creates the bucket in development and CI (a CI
+     `setup` step, and a harness step after the services start).
+   - **Development service: RustFS instead of MinIO.** The discovery named MinIO, but
+     `minio/minio` no longer has tags on Docker Hub (checked 2026-10-19). RustFS 1.0.3 is
+     S3-compatible, Apache-2.0 licensed, has a `/health` endpoint and takes its root credentials
+     from the environment, so it replaces MinIO.
+   - **Integration tests.** Round trip, missing key, signed upload and download, a tampered
+     signature refused, and readiness.
+4. **Versions.** Image tags may start with `v` (`axllent/mailpit: v1.31.6`). nodemailer 10 ships
    its own types, so `@types/nodemailer` is not used.
-4. **E2E harness.** The compose override now writes one `ports: !override` per service, so
+5. **E2E harness.** The compose override now writes one `ports: !override` per service, so
    services with several ports (Mailpit: SMTP and UI) get free host ports.
 
 ## Consequences

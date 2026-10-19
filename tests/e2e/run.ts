@@ -315,6 +315,7 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 	try {
 		if (existsSync(join(dir, "docker-compose.yml"))) {
 			await run("db:migrate", "pnpm", ["-r", "--if-present", "run", "db:migrate"]);
+			await run("storage:setup", "pnpm", ["-r", "--if-present", "run", "storage:setup"]);
 		}
 		for (const script of ["check", "typecheck", "test", "build"]) {
 			await run(script, "pnpm", [script]);
