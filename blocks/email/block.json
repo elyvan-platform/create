@@ -13,6 +13,9 @@
 	"scripts": {
 		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
 	},
+	"scriptDescriptions": {
+		"test:integration": "Run the integration tests against the development services"
+	},
 	"env": [
 		{
 			"name": "EMAIL_FROM",
@@ -51,7 +54,8 @@
 		"mailpit": {
 			"image": "axllent/mailpit",
 			"ports": ["1025:1025", "8025:8025"],
-			"healthcheck": "/mailpit readyz"
+			"healthcheck": "/mailpit readyz",
+			"description": "Catches every email sent (SMTP on 1025); read them at http://localhost:8025"
 		}
 	},
 	"ci": {

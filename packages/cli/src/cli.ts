@@ -8,6 +8,7 @@ import { infoCommand } from "./commands/info.js";
 import { listCommand } from "./commands/list.js";
 import { newCommand } from "./commands/new.js";
 import { skillsCommand } from "./commands/skills.js";
+import { syncCommand } from "./commands/sync.js";
 import { CliError } from "./errors.js";
 import { type Io, processIo } from "./io.js";
 import { cliVersion } from "./version.js";
@@ -15,6 +16,7 @@ import { cliVersion } from "./version.js";
 export const commands: readonly Command[] = [
 	createCommand,
 	addCommand,
+	syncCommand,
 	aiCommand,
 	skillsCommand,
 	newCommand,

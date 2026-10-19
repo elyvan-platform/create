@@ -35,7 +35,10 @@ skills. The schema is defined by ADR; changing it requires a new ADR.
 - `database`: migrations exist only through the drizzle-kit flow (see LES-008). Blocks with tables
   add a file to `src/db/schema/` and declare `"afterInstall": ["db:generate"]`.
 - Dev services (PostgreSQL, Mailpit, RustFS) are declared as compose contributions, not
-  hand-written per project.
+  hand-written per project. Give each one a `description`.
+- Describe every script in `scriptDescriptions`. List one-time steps a developer runs before the
+  first `pnpm dev` (migrate, create a bucket) in `setup`. They end up in the generated
+  `docs/development.md` (ADR 0018).
 - Wiring between two blocks goes in `with/<other-block>/` (files applied only when both are
   present, ADR 0016), never in conditional code.
 

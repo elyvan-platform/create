@@ -197,6 +197,33 @@ describe("after-install steps", () => {
 	});
 });
 
+describe("development doc", () => {
+	const doc = (spec: ProjectSpec) =>
+		planProject(spec, context).files.find((file) => file.path === "docs/development.md");
+
+	it("lists the services, the first run and the block scripts", () => {
+		const content = doc({
+			...(variants["fastify-single"] as ProjectSpec),
+			blocks: ["database", "storage"],
+		});
+		expect(content && "content" in content ? content.content : "").toContain(
+			"docker compose up -d --wait\npnpm db:migrate\npnpm storage:setup\npnpm dev",
+		);
+	});
+
+	it("runs the setup of each app from the root in a monorepo", () => {
+		const content = doc({
+			...(variants.monorepo as ProjectSpec),
+			apps: [{ name: "api", template: "fastify", blocks: ["database"] }],
+			blocks: [],
+		});
+		const text = content && "content" in content ? content.content : "";
+		expect(text).toContain("cp apps/api/.env.example apps/api/.env");
+		expect(text).toContain("pnpm -C apps/api db:migrate");
+		expect(text).toContain("### api (`apps/api`)");
+	});
+});
+
 describe("engine guards", () => {
 	function fixture(edit: (root: string) => void): PlanContext {
 		const root = mkdtempSync(join(tmpdir(), "elyvan-assets-"));
@@ -226,6 +253,7 @@ describe("engine guards", () => {
 		const guarded = fixture((root) => {
 			editJson(join(root, "blocks/vitest/block.json"), (block) => {
 				block.scripts = { build: "vitest build" };
+				block.scriptDescriptions = { build: "Build with Vitest" };
 			});
 		});
 		expect(() => planProject(spec, guarded)).toThrow('redefines the "build" script');
@@ -265,6 +293,26 @@ describe("engine guards", () => {
 				});
 			}),
 		).toThrow('vitest: afterInstall "db:generate" is not a script');
+	});
+
+	it("rejects a setup script no required block defines", () => {
+		expect(() =>
+			fixture((root) => {
+				editJson(join(root, "blocks/vitest/block.json"), (block) => {
+					block.setup = ["db:migrate"];
+				});
+			}),
+		).toThrow('vitest: setup "db:migrate" is not a script');
+	});
+
+	it("rejects a block script without a description", () => {
+		expect(() =>
+			fixture((root) => {
+				editJson(join(root, "blocks/vitest/block.json"), (block) => {
+					block.scriptDescriptions = {};
+				});
+			}),
+		).toThrow('script "test" needs a scriptDescriptions entry');
 	});
 
 	it("rejects a with/ folder that names no block", () => {

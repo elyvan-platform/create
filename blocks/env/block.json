@@ -12,5 +12,8 @@
 	"dependencies": ["zod"],
 	"scripts": {
 		"env:example": "node scripts/env-example.ts"
+	},
+	"scriptDescriptions": {
+		"env:example": "Regenerate `.env.example` from the environment schema"
 	}
 }

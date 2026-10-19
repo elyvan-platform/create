@@ -116,7 +116,7 @@ export const doctorCommand: Command = {
 				continue;
 			}
 			if (!existsSync(path)) {
-				missing.push(file.path);
+				(engineOwned(file.path) ? stale : missing).push(file.path);
 				continue;
 			}
 			const actual = readFileSync(path, "utf8");
@@ -149,7 +149,7 @@ export const doctorCommand: Command = {
 			stale.length === 0 ? "ok" : "error",
 			stale.length === 0
 				? "Generated files match elyvan.json."
-				: "Generated files differ from what elyvan.json produces (edited by hand or out of date).",
+				: "Generated files are missing or differ from what elyvan.json produces (run `elyvan sync`).",
 			stale,
 		);
 		check(
@@ -171,7 +171,7 @@ export const doctorCommand: Command = {
 			]);
 			const hint =
 				errors > 0
-					? " Restore the listed files or entries; `elyvan add` regenerates generated files."
+					? " Run `elyvan sync` to regenerate generated files; restore the other listed files or entries."
 					: "";
 			io.stdout(
 				`${lines.join("\n")}\n\n${errors} error(s), ${warnings} warning(s). Nothing was changed.${hint}\n`,

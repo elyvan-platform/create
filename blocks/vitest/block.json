@@ -13,5 +13,8 @@
 	"devDependencies": ["vitest"],
 	"scripts": {
 		"test": "vitest run"
+	},
+	"scriptDescriptions": {
+		"test": "Run the unit tests (Vitest)"
 	}
 }

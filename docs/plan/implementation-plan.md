@@ -95,6 +95,11 @@ Each `block.json` declares: supported templates, required blocks, files, npm dep
 - Integrations: `openrouter`, `telegram`, `github`.
 - `elyvan ai sync`.
 
+### Phase 6 — Findings from using the published CLI
+
+- A generated `docs/development.md` (first run, services, scripts), kept up to date by `add`.
+- `elyvan sync`: regenerate the engine-owned files after an upgrade of elyvan (ADR 0018).
+
 ## 4. Cross-cutting
 
 - **Version matrix:** a script detects new stable versions and opens a bump PR, merged only when E2E passes.

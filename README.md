@@ -85,6 +85,7 @@ elyvan add email --app api             # Resend in production, Mailpit in develo
 elyvan add storage --app api           # S3 / R2 with signed URLs, RustFS in development
 elyvan add github --app api            # also openrouter, telegram (clients and webhooks)
 elyvan doctor                          # drift between elyvan.json, files and toolchain
+elyvan sync                            # regenerate elyvan's own files after upgrading elyvan
 ```
 
 Current status: Phases 1–4 of the [implementation plan](docs/plan/implementation-plan.md) —

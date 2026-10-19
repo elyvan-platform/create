@@ -42,6 +42,10 @@ export type Unit = {
 	readonly ci: CiContribution;
 	/** Scripts run in each app the unit is added to, after installing. */
 	readonly afterInstall: readonly string[];
+	/** Scripts run once in each app after the services start, before `pnpm dev`. */
+	readonly setup: readonly string[];
+	/** What each script does, for `docs/development.md`. */
+	readonly scriptDescriptions: Readonly<Record<string, string>>;
 	/** Blocks with a `with/<block>/` folder: files applied only together with that block. */
 	readonly with: readonly string[];
 	readonly dir: string;
@@ -108,6 +112,8 @@ function fromTemplate(dir: string): Unit {
 		compose: {},
 		ci: { services: {}, env: {}, steps: [] },
 		afterInstall: [],
+		setup: [],
+		scriptDescriptions: {},
 		with: [],
 		dir,
 	};
@@ -136,6 +142,8 @@ function fromBlock(dir: string): Unit {
 		compose: manifest.compose,
 		ci: manifest.ci,
 		afterInstall: manifest.afterInstall,
+		setup: manifest.setup,
+		scriptDescriptions: manifest.scriptDescriptions,
 		with: subdirectories(join(dir, "with")),
 		dir,
 	};
@@ -211,11 +219,16 @@ export function loadUnits(root: string): Units {
 			}
 		}
 		const scripts = new Set(requiredScripts(block, units));
-		for (const script of block.afterInstall) {
-			if (!scripts.has(script)) {
-				throw new EngineError(
-					`${block.id}: afterInstall "${script}" is not a script of the block or of a block it requires.`,
-				);
+		for (const [field, names] of [
+			["afterInstall", block.afterInstall],
+			["setup", block.setup],
+		] as const) {
+			for (const script of names) {
+				if (!scripts.has(script)) {
+					throw new EngineError(
+						`${block.id}: ${field} "${script}" is not a script of the block or of a block it requires.`,
+					);
+				}
 			}
 		}
 	}

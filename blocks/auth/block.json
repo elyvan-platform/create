@@ -16,6 +16,10 @@
 		"auth:promote": "node --env-file-if-exists=.env scripts/auth-promote.ts",
 		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
 	},
+	"scriptDescriptions": {
+		"auth:promote": "Make a signed-up user a superuser: `pnpm auth:promote <email>`",
+		"test:integration": "Run the integration tests against the development services"
+	},
 	"afterInstall": ["db:generate"],
 	"env": [
 		{

@@ -478,6 +478,26 @@ describe("elyvan add", () => {
 		expect(again.err()).toContain("Nothing to add");
 	});
 
+	it("rewrites the development doc and recreates it when missing", async () => {
+		const dir = await project(["--template", "fastify"]);
+		const doc = join(dir, "docs/development.md");
+		expect(readFileSync(doc, "utf8")).not.toContain("db:migrate");
+		rmSync(doc);
+		// sentry does not change the doc: the missing file is recreated all the same.
+		const unrelated = capture(dir);
+		expect(await run(["add", "sentry", "--no-install"], unrelated.io)).toBe(0);
+		expect(unrelated.out()).toContain("+ docs/development.md");
+		rmSync(doc);
+		const { io, out } = capture(dir);
+		expect(await run(["add", "database", "--no-install"], io)).toBe(0);
+		expect(out()).toContain("+ docs/development.md");
+		expect(readFileSync(doc, "utf8")).toContain(
+			"docker compose up -d --wait\npnpm db:migrate\npnpm dev",
+		);
+		expect(await run(["add", "storage", "--no-install"], capture(dir).io)).toBe(0);
+		expect(readFileSync(doc, "utf8")).toContain("pnpm db:migrate\npnpm storage:setup");
+	});
+
 	it("never overwrites a file and never replaces a script changed by hand", async () => {
 		const dir = await project(["--template", "fastify"]);
 		writeFileSync(join(dir, "src/plugins/health.test.ts"), "mine\n");
@@ -510,6 +530,45 @@ describe("elyvan add", () => {
 });
 
 describe("elyvan doctor", () => {
+	it("syncs generated files: creates missing ones and rewrites others after confirmation", async () => {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-sync-"));
+		const args = ["create", "acme", "--with", "database", "--no-git", "--no-install"];
+		expect(await run(args, capture(cwd).io)).toBe(0);
+		const dir = join(cwd, "acme");
+		const upToDate = capture(dir);
+		expect(await run(["sync"], upToDate.io)).toBe(0);
+		expect(upToDate.out()).toContain("Generated files are up to date");
+
+		const compose = readFileSync(join(dir, "docker-compose.yml"), "utf8");
+		rmSync(join(dir, "docs/development.md"));
+		writeFileSync(join(dir, "docker-compose.yml"), "services: {}\n");
+		writeFileSync(join(dir, "src/plugins/health.ts"), "mine\n");
+		const asked = capture(dir);
+		expect(await run(["sync"], asked.io)).toBe(1);
+		expect(asked.err()).toContain("Pass --yes to confirm.");
+		expect(existsSync(join(dir, "docs/development.md"))).toBe(false);
+
+		const dry = capture(dir);
+		expect(await run(["sync", "--dry-run", "--json"], dry.io)).toBe(0);
+		expect(JSON.parse(dry.out())).toMatchObject({
+			created: ["docs/development.md"],
+			rewritten: ["docker-compose.yml"],
+		});
+
+		const manifestFile = join(dir, "elyvan.json");
+		const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
+		writeFileSync(manifestFile, JSON.stringify({ ...manifest, generator: { cli: "0.0.1" } }));
+		const synced = capture(dir);
+		expect(await run(["sync", "--yes"], synced.io)).toBe(0);
+		expect(synced.out()).toContain("~ elyvan.json (generator version)");
+		expect(JSON.parse(readFileSync(manifestFile, "utf8")).generator.cli).toBe(cliVersion());
+		expect(synced.out()).toContain("+ docs/development.md");
+		expect(synced.out()).toContain("~ docker-compose.yml");
+		expect(readFileSync(join(dir, "docker-compose.yml"), "utf8")).toBe(compose);
+		expect(readFileSync(join(dir, "src/plugins/health.ts"), "utf8")).toBe("mine\n");
+		expect(await run(["doctor"], capture(dir).io)).toBe(0);
+	});
+
 	it("passes on a fresh project and reports drift without changing anything", async () => {
 		const cwd = mkdtempSync(join(tmpdir(), "elyvan-doctor-"));
 		const args = [
