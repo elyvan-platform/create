@@ -555,8 +555,13 @@ describe("elyvan doctor", () => {
 			rewritten: ["docker-compose.yml"],
 		});
 
+		const manifestFile = join(dir, "elyvan.json");
+		const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
+		writeFileSync(manifestFile, JSON.stringify({ ...manifest, generator: { cli: "0.0.1" } }));
 		const synced = capture(dir);
 		expect(await run(["sync", "--yes"], synced.io)).toBe(0);
+		expect(synced.out()).toContain("~ elyvan.json (generator version)");
+		expect(JSON.parse(readFileSync(manifestFile, "utf8")).generator.cli).toBe(cliVersion());
 		expect(synced.out()).toContain("+ docs/development.md");
 		expect(synced.out()).toContain("~ docker-compose.yml");
 		expect(readFileSync(join(dir, "docker-compose.yml"), "utf8")).toBe(compose);

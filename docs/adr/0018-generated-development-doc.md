@@ -52,6 +52,8 @@ reported as "review by hand".
    - It creates the missing ones.
    - It rewrites the ones that differ, after confirmation, because edits by hand are lost.
      Without a terminal, it needs `--yes`.
+   - When files change, it records the running CLI's version in `elyvan.json` and reports that
+     write.
    - It touches nothing else, and lists the apps where `pnpm env:example` must run.
    - `elyvan doctor` reports missing or differing engine-owned files under "generated" and points
      to `sync`.

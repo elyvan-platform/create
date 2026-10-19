@@ -21,8 +21,8 @@ export const syncCommand: Command = {
 
 Only engine-owned files are touched: docker-compose.yml, the CI workflow, docs/development.md,
 src/env/index.ts, src/instrument.ts and .railway/services.ts. Missing ones are created; ones that
-differ (an older elyvan, or edits by hand) are rewritten after confirmation. Use the AI kit's
-\`elyvan ai sync\` for kit files.
+differ (an older elyvan, or edits by hand) are rewritten after confirmation. When files change,
+elyvan.json records this elyvan's version. Use the AI kit's \`elyvan ai sync\` for kit files.
 `,
 	options: {
 		dir: { type: "string" },
@@ -41,6 +41,8 @@ differ (an older elyvan, or edits by hand) are rewritten after confirmation. Use
 		});
 		const dryRun = values["dry-run"] === true;
 		const changed = plan.create.length > 0 || plan.rewrite.length > 0;
+		// elyvan.json records the CLI that last generated the files.
+		const manifestUpdate = changed && manifest.generator.cli !== cliVersion();
 		if (!dryRun && changed) {
 			if (plan.rewrite.length > 0) {
 				await confirmChange(
@@ -53,15 +55,18 @@ differ (an older elyvan, or edits by hand) are rewritten after confirmation. Use
 			for (const file of plan.rewrite) {
 				writeFileSync(join(dir, file.path), file.content);
 			}
-			writeProjectManifest(dir, { ...manifest, generator: { cli: cliVersion() } });
+			if (manifestUpdate) {
+				writeProjectManifest(dir, { ...manifest, generator: { cli: cliVersion() } });
+			}
 		}
 		const created = plan.create.map((file) => file.path);
 		const rewritten = plan.rewrite.map((file) => file.path);
+		const updated = manifestUpdate ? ["elyvan.json"] : [];
 		const pending = plan.envExample.map((app) =>
 			app === "." ? "run `pnpm env:example`" : `run \`pnpm env:example\` in ${app}`,
 		);
 		if (json) {
-			writeJson(io, { directory: dir, dryRun, created, rewritten, pending });
+			writeJson(io, { directory: dir, dryRun, created, rewritten, updated, pending });
 			return;
 		}
 		io.stdout(
@@ -71,6 +76,7 @@ differ (an older elyvan, or edits by hand) are rewritten after confirmation. Use
 					: `Generated files are up to date in ${dir}.`,
 				...created.map((path) => `  + ${path}`),
 				...rewritten.map((path) => `  ~ ${path}`),
+				...updated.map((path) => `  ~ ${path} (generator version)`),
 				...(pending.length === 0 ? [] : ["", "Next:", ...pending.map((step) => `  ${step}`)]),
 				"",
 			].join("\n"),
