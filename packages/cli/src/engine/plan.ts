@@ -324,7 +324,9 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	const packageJsons = new Map<string, PackageJson>();
 	const at = (root: string, path: string): string => posix.normalize(posix.join(root, path));
 	const addFile = (path: string, content: string, owner: string): void => {
-		if (files.has(path)) {
+		// Several blocks may ship the same shared file (e.g. a test helper), byte for byte.
+		const existing = files.get(path);
+		if (existing !== undefined && existing !== content) {
 			throw new EngineError(`${owner} writes ${path}, which another unit already writes.`);
 		}
 		files.set(path, content);

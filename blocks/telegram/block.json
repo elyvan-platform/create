@@ -1,0 +1,48 @@
+{
+	"schemaVersion": 1,
+	"id": "telegram",
+	"kind": "integration",
+	"title": "Telegram",
+	"description": "Telegram bot: send messages and receive updates through a secret-checked webhook.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"dependencies": ["fastify-plugin", "zod"],
+	"scripts": {
+		"telegram:webhook": "node --env-file-if-exists=.env scripts/telegram-webhook.ts",
+		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
+	},
+	"env": [
+		{
+			"name": "TELEGRAM_BOT_TOKEN",
+			"kind": "string",
+			"description": "Bot token from @BotFather.",
+			"required": true,
+			"example": "123456:replace-me"
+		},
+		{
+			"name": "TELEGRAM_WEBHOOK_SECRET",
+			"kind": "string",
+			"description": "Secret Telegram sends with every update (1-256 of A-Z a-z 0-9 _ -).",
+			"required": true,
+			"example": "replace-with-a-long-random-secret"
+		},
+		{
+			"name": "TELEGRAM_API_URL",
+			"kind": "url",
+			"description": "Telegram Bot API base URL (tests point it at a local fake).",
+			"default": "https://api.telegram.org"
+		}
+	],
+	"ci": {
+		"steps": [
+			{
+				"name": "Integration tests",
+				"run": "pnpm -r --if-present run test:integration",
+				"phase": "verify"
+			}
+		]
+	}
+}

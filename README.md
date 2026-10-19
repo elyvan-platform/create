@@ -82,6 +82,7 @@ elyvan add database --app api          # vitest, database, docker, railway, ci, 
 elyvan add permissions --app api       # auth, security, tenancy, permissions (Better Auth)
 elyvan add email --app api             # Resend in production, Mailpit in development
 elyvan add storage --app api           # S3 / R2 with signed URLs, RustFS in development
+elyvan add github --app api            # also openrouter, telegram (clients and webhooks)
 elyvan doctor                          # drift between elyvan.json, files and toolchain
 ```
 

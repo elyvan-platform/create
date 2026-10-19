@@ -111,6 +111,12 @@ export const variants: readonly Variant[] = [
 		pr: true,
 	},
 	{
+		id: "fastify-integrations",
+		args: ["--template", "fastify", "--with", "openrouter", "--with", "telegram"],
+		add: [["github"]],
+		pr: false,
+	},
+	{
 		id: "add-to-single",
 		args: ["--template", "fastify"],
 		add: [["vitest"]],

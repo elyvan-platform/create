@@ -231,6 +231,12 @@ describe("engine guards", () => {
 		expect(() => planProject(spec, guarded)).toThrow('redefines the "build" script');
 	});
 
+	it("lets several blocks ship the same file when it is identical", () => {
+		const plan = planProject({ ...spec, blocks: ["openrouter", "telegram", "github"] }, context);
+		const helpers = plan.files.filter((file) => file.path === "src/testing/fake-server.ts");
+		expect(helpers).toHaveLength(1);
+	});
+
 	it("rejects two units writing the same file", () => {
 		const guarded = fixture((root) => {
 			mkdirSync(join(root, "blocks/vitest/files"));

@@ -50,9 +50,28 @@ that wiring cannot be written by either block alone.
      from the environment, so it replaces MinIO.
    - **Integration tests.** Round trip, missing key, signed upload and download, a tampered
      signature refused, and readiness.
-4. **Versions.** Image tags may start with `v` (`axllent/mailpit: v1.31.6`). nodemailer 10 ships
+4. **Integrations** (Fastify, kind `integration`): `openrouter`, `telegram`, `github`.
+   - **Clients.** Each is a typed client on `fetch`, with no vendor SDK and a timeout on every
+     call. It is decorated on `app` and throws its own error class with the HTTP status. Base URLs
+     come from the environment (`*_API_URL`).
+   - **OpenRouter.** `chat` and `chatJson(messages, zodSchema)`; the model is chosen on the
+     server, never by the client.
+   - **Inbound webhooks.** They fail closed:
+     - **Telegram** checks `TELEGRAM_WEBHOOK_SECRET` from the `x-telegram-bot-api-secret-token`
+       header in constant time. `pnpm telegram:webhook <url>` registers the webhook.
+     - **GitHub** checks `x-hub-signature-256`, the HMAC of the raw body, in constant time. An
+       encapsulated raw-body parser keeps the other routes on the JSON parser.
+   - **Webhook handlers.** Handlers subscribe with `onUpdate` (Telegram) or `onEvent(name)`
+     (GitHub). Verified deliveries are acknowledged even when a handler fails; the failure is
+     logged, so the provider does not retry forever.
+   - **Tests.** Integration tests run against a local fake HTTP server, `src/testing/fake-server.ts`,
+     so no key or network is needed. The three blocks ship that file byte for byte, and the engine
+     now accepts identical files from several units; different content is still an error.
+   - **Not carried over.** The `product-factory` integrations' product logic (AI Factory flows,
+     research conversations, model governance and credits).
+5. **Versions.** Image tags may start with `v` (`axllent/mailpit: v1.31.6`). nodemailer 10 ships
    its own types, so `@types/nodemailer` is not used.
-5. **E2E harness.** The compose override now writes one `ports: !override` per service, so
+6. **E2E harness.** The compose override now writes one `ports: !override` per service, so
    services with several ports (Mailpit: SMTP and UI) get free host ports.
 
 ## Consequences
