@@ -200,7 +200,16 @@ export function planAddition(
 			create.push(file);
 			continue;
 		}
-		if ("target" in file || "target" in previous || previous.content === file.content) {
+		if ("target" in file || "target" in previous) {
+			continue;
+		}
+		// A generated file the project lacks (deleted, or added by a newer elyvan) is recreated,
+		// even when this addition does not change it.
+		if (engineOwned(file.path) && !existsSync(target)) {
+			create.push(file);
+			continue;
+		}
+		if (previous.content === file.content) {
 			continue;
 		}
 		const name = posix.basename(file.path);
@@ -208,12 +217,7 @@ export function planAddition(
 			continue;
 		}
 		if (!existsSync(target)) {
-			// A generated file the project lacks (deleted, or added by a newer elyvan) is recreated.
-			if (engineOwned(file.path)) {
-				create.push(file);
-			} else {
-				skipped.push(file.path);
-			}
+			skipped.push(file.path);
 		} else if (name === "package.json") {
 			update.push({
 				path: file.path,

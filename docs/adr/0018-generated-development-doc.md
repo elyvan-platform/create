@@ -22,7 +22,8 @@ reported as "review by hand".
    - **First run:** the commands in order:
      - `pnpm install`;
      - copying each app's `.env.example`;
-     - `docker compose up -d` when there are development services;
+     - `docker compose up -d --wait` when there are development services, so that the setup scripts
+       start once the services are healthy;
      - each app's `setup` scripts;
      - `pnpm dev`.
    - **Development services:** each service's local address and what it is for.

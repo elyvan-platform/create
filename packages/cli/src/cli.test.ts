@@ -483,10 +483,17 @@ describe("elyvan add", () => {
 		const doc = join(dir, "docs/development.md");
 		expect(readFileSync(doc, "utf8")).not.toContain("db:migrate");
 		rmSync(doc);
+		// sentry does not change the doc: the missing file is recreated all the same.
+		const unrelated = capture(dir);
+		expect(await run(["add", "sentry", "--no-install"], unrelated.io)).toBe(0);
+		expect(unrelated.out()).toContain("+ docs/development.md");
+		rmSync(doc);
 		const { io, out } = capture(dir);
 		expect(await run(["add", "database", "--no-install"], io)).toBe(0);
 		expect(out()).toContain("+ docs/development.md");
-		expect(readFileSync(doc, "utf8")).toContain("docker compose up -d\npnpm db:migrate\npnpm dev");
+		expect(readFileSync(doc, "utf8")).toContain(
+			"docker compose up -d --wait\npnpm db:migrate\npnpm dev",
+		);
 		expect(await run(["add", "storage", "--no-install"], capture(dir).io)).toBe(0);
 		expect(readFileSync(doc, "utf8")).toContain("pnpm db:migrate\npnpm storage:setup");
 	});
