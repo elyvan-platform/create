@@ -34,8 +34,16 @@ export type Service = z.infer<typeof serviceSchema>;
 const ciContribution = z.strictObject({
 	services: z.record(z.string().regex(kebabCase), serviceSchema).default({}),
 	env: z.record(z.string().regex(/^[A-Z][A-Z0-9_]*$/), z.string()).default({}),
-	/** Run after `pnpm install`, before the checks. */
-	steps: z.array(z.strictObject({ name: z.string().min(1), run: z.string().min(1) })).default([]),
+	/** `setup` steps run after `pnpm install`, before the checks; `verify` steps after `build`. */
+	steps: z
+		.array(
+			z.strictObject({
+				name: z.string().min(1),
+				run: z.string().min(1),
+				phase: z.enum(["setup", "verify"]).default("setup"),
+			}),
+		)
+		.default([]),
 });
 export type CiContribution = z.infer<typeof ciContribution>;
 

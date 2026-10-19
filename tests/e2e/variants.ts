@@ -5,6 +5,8 @@ export type Variant = {
 	readonly pr: boolean;
 	/** Extra `pnpm` scripts run after `build`. */
 	readonly scripts?: readonly string[];
+	/** Commands run in the project after `build`, before `scripts`. */
+	readonly commands?: readonly (readonly string[])[];
 	/** `elyvan add` invocations (arguments after `add`) run after `create`, with their own install. */
 	readonly add?: readonly (readonly string[])[];
 };
@@ -13,7 +15,13 @@ export type Variant = {
 // changes and on demand (ADR 0005).
 export const variants: readonly Variant[] = [
 	{ id: "fastify-single", args: ["--template", "fastify", "--with", "vitest"], pr: true },
-	{ id: "nextjs-single", args: ["--template", "nextjs", "--with", "vitest"], pr: true },
+	{
+		id: "nextjs-single",
+		args: ["--template", "nextjs", "--with", "vitest", "--with", "playwright"],
+		commands: [["pnpm", "exec", "playwright", "install", "chromium"]],
+		scripts: ["e2e"],
+		pr: true,
+	},
 	{ id: "astro-single", args: ["--template", "astro", "--with", "vitest"], pr: true },
 	{ id: "expo-single", args: ["--template", "expo"], pr: true },
 	{
@@ -103,6 +111,14 @@ export const variants: readonly Variant[] = [
 	{ id: "fastify-single-minimal", args: ["--template", "fastify", "--ai", "none"], pr: false },
 	{ id: "nextjs-single-minimal", args: ["--template", "nextjs", "--ai", "none"], pr: false },
 	{ id: "astro-single-minimal", args: ["--template", "astro", "--ai", "none"], pr: false },
+	{
+		id: "add-playwright-to-astro",
+		args: ["--template", "astro"],
+		add: [["playwright"]],
+		commands: [["pnpm", "exec", "playwright", "install", "chromium"]],
+		scripts: ["e2e"],
+		pr: false,
+	},
 	{
 		id: "monorepo-minimal",
 		args: ["--app", "api:fastify", "--app", "web:nextjs", "--ai", "none"],

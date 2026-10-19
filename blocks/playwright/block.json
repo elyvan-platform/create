@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "playwright",
+	"kind": "capability",
+	"title": "Playwright",
+	"description": "Browser end-to-end tests with Playwright against the production build.",
+	"target": "app",
+	"supports": {
+		"templates": ["astro", "nextjs"],
+		"shapes": ["single", "monorepo"]
+	},
+	"devDependencies": ["@playwright/test"],
+	"scripts": {
+		"e2e": "playwright test",
+		"e2e:install": "playwright install --with-deps chromium"
+	},
+	"ci": {
+		"steps": [
+			{
+				"name": "Install Playwright browsers",
+				"run": "pnpm -r --if-present run e2e:install"
+			},
+			{
+				"name": "End-to-end tests",
+				"run": "pnpm -r --if-present run e2e",
+				"phase": "verify"
+			}
+		]
+	}
+}

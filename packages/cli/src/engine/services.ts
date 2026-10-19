@@ -106,7 +106,7 @@ export function renderCi(
 ): string {
 	const services = new Map<string, Service>();
 	const env = new Map<string, string>();
-	const steps: { name: string; run: string }[] = [];
+	const steps: CiContribution["steps"][number][] = [];
 	for (const contribution of contributions) {
 		mergeServices(services, contribution.services, "CI");
 		for (const [key, value] of Object.entries(contribution.env)) {
@@ -168,11 +168,12 @@ export function renderCi(
 		"          node-version-file: .nvmrc",
 		"          cache: pnpm",
 		...run("Install dependencies", "pnpm install --frozen-lockfile"),
-		...steps.flatMap((step) => run(step.name, step.run)),
+		...steps.filter((step) => step.phase === "setup").flatMap((step) => run(step.name, step.run)),
 		...run("Check", "pnpm check"),
 		...run("Typecheck", "pnpm typecheck"),
 		...run("Test", "pnpm test"),
 		...run("Build", "pnpm build"),
+		...steps.filter((step) => step.phase === "verify").flatMap((step) => run(step.name, step.run)),
 	);
 	return `${lines.join("\n")}\n`;
 }

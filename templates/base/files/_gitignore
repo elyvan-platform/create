@@ -11,6 +11,8 @@ next-env.d.ts
 *.tsbuildinfo
 .turbo
 coverage
+test-results
+playwright-report
 
 # Environment (keep .env.example)
 .env

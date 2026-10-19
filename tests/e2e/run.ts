@@ -306,7 +306,15 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 		if (existsSync(join(dir, "docker-compose.yml"))) {
 			await run("db:migrate", "pnpm", ["-r", "--if-present", "run", "db:migrate"]);
 		}
-		for (const script of ["check", "typecheck", "test", "build", ...(variant.scripts ?? [])]) {
+		for (const script of ["check", "typecheck", "test", "build"]) {
+			await run(script, "pnpm", [script]);
+		}
+		for (const [command, ...args] of variant.commands ?? []) {
+			if (command !== undefined) {
+				await run([command, ...args].join(" "), command, args);
+			}
+		}
+		for (const script of variant.scripts ?? []) {
 			await run(script, "pnpm", [script]);
 		}
 		await afterBuild();
