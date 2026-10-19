@@ -15,7 +15,7 @@
 | 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
 | 3 `add` and tooling capabilities | Done | `a4085e5` | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 locally, PR subset + Docker build in CI |
-| 4 Authentication | Done | (see log) | Better Auth (ADR 0014 A); `auth`, `security`, `tenancy`, `permissions` for Fastify (ADR 0015); 40 integration tests; 16/16 locally |
+| 4 Authentication | Done | `e694ce3` | Better Auth (ADR 0014 A); `auth`, `security`, `tenancy`, `permissions` for Fastify (ADR 0015); 40 integration tests; 16/16 locally |
 | 5 Services, integrations and polish | Pending | — | |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
@@ -23,7 +23,7 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 ## Current
 
 - **Phase:** 5 Services, integrations and polish — Next
-- **Next step:** confirm Phase 4 in CI, then Phase 5: `email` (Resend + Mailpit), `storage`
+- **Next step:** Phase 5: `email` (Resend + Mailpit), `storage`
   (S3 / R2 + MinIO), integrations (`openrouter`, `telegram`, `github`), `elyvan ai sync`.
 - **Known gaps (follow-ups, not blockers):** the auth layers support Fastify only, and web
   (Next.js) and Expo clients are not integrated yet (Expo SDK 58 client unverified); `database`
@@ -196,3 +196,6 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   against PostgreSQL 18.6 in a CLI-generated project; 97 unit tests. E2E: `fastify-auth` (PR
   subset) and `add-auth-to-monorepo` (four `add` steps, Docker images); the harness runs the
   steps `create` reports as pending and `test:integration`.
+- 2026-10-19 — Phase 4 confirmed in CI on `e694ce3`: `quality` and `e2e (PR subset)` green (run
+  39236738756, includes `fastify-auth` with integration tests against the CI PostgreSQL service)
+  and `e2e (full matrix)` green (run 39236738541, 16 variants). Phase 4 done.
