@@ -1,5 +1,96 @@
 # @elyvan-platform/create
 
+## 0.2.0
+
+### Minor Changes
+
+- 08df619: Adds `elyvan add`: `add app <name> --template <id>` (monorepos), `add package <id>` and
+  `add <capability> [--app <name>]` on an existing project. New files are created, `package.json`
+  and the pnpm catalog get the entries they need and `elyvan.json` is updated; other existing files
+  are never edited and are listed for review.
+- 5133183: Adds the AI development kit. `elyvan create` now sets it up by default (`--ai none|standard|full`):
+  `AGENTS.md` with adapters for Claude Code (`CLAUDE.md`, `.claude/skills`, `.claude/commands`),
+  Codex and GitHub Copilot (`.github/copilot-instructions.md`, `.github/prompts`), per-area
+  instructions, `lessons.md` and the stack skills of the project's templates; `full` adds process
+  skills, a journal, change reports with `pnpm changes:check`, product approval and readiness gates.
+  New commands: `elyvan ai init`, `elyvan skills list|add|update|remove` and
+  `elyvan new <spec|plan|framing|adr|pr|readiness> <title>`. The skills catalogue is also installable
+  with `npx skills add`.
+- 5910405: Adds `elyvan ai sync`: changes the AI kit's level or agents and adds the skills the project's apps
+  and blocks now imply. Files edited by hand are never deleted or replaced without asking
+  (`--overwrite` replaces files that differ from the catalogue).
+- 284be7b: Adds the Astro (server-rendered on Node, with `/health`, `/ready` and `/version`) and Expo (Expo
+  Router, iOS and Android) templates, in single apps and monorepos. Generated projects now use
+  TypeScript 6.0.3 and React 19.3.0, the versions Expo SDK 58 and `astro check` support.
+- e694ce3: Adds the authentication layers for Fastify apps, on Better Auth: `auth` (email and password
+  sessions by cookie or bearer token, platform roles, immediate revocation, `pnpm auth:promote`),
+  `security` (TOTP with backup codes, mandatory for superusers, and step-up for sensitive actions),
+  `tenancy` (tenants as organizations, resolved per route) and `permissions` (tenant roles and
+  permission codes). Each layer ships integration tests (`pnpm test:integration`). `create` and
+  `add` now generate the database migration after installing, and the `database` block keeps its
+  tables in `src/db/schema/`.
+- f6938f4: Adds the `ci` capability (a generated GitHub Actions workflow) and the `database` capability for
+  Fastify (PostgreSQL with Drizzle, drizzle-kit migrations, a readiness check, a `docker-compose.yml`
+  service and a CI service). Fastify's `buildApp()` now takes `{ env, server }` and exposes the
+  validated environment as `app.env`.
+- 6b76e35: `elyvan create` (and `pnpm create @elyvan-platform`) now generates projects: Fastify and Next.js
+  apps, as a single app or in a pnpm + Turborepo monorepo with catalogs and a shared config package.
+  Every app gets a Zod-validated environment with a generated `.env.example`, `/health`, `/ready` and
+  `/version`, and uniform `dev`, `build`, `check`, `typecheck` and `test` scripts; `--with vitest`
+  adds unit tests. Interactive by default, fully scriptable with flags, `--yes`, `--dry-run` and
+  `--json`. `elyvan list` now shows the bundled templates and blocks.
+- 004d3db: Adds the `docker` capability: a multi-stage Dockerfile for Fastify, Next.js and Astro apps, built
+  from the project root (monorepo builds install only the app and its workspace dependencies), and a
+  root `.dockerignore`. Also fixes `elyvan create` and `elyvan add` failing to install in CI
+  environments, where pnpm freezes the lockfile by default.
+- a4085e5: Adds `elyvan doctor`: checks `elyvan.json`, the Node.js and pnpm versions, missing files and
+  `package.json` entries, and generated files that drifted, without changing anything (`--json` for
+  CI; exits 1 when it finds problems).
+- c883092: Adds the `email` block for Fastify apps: `app.email.send()` through Resend in production and SMTP
+  to a local Mailpit inbox in development, with integration tests. With the auth layers it also
+  sends password reset, email verification and tenant invitation emails.
+- d6f53b5: Adds the `openrouter`, `telegram` and `github` integrations for Fastify apps: typed clients
+  without vendor SDKs, a secret-checked Telegram webhook and a signature-verified GitHub webhook,
+  with integration tests against local fakes.
+- ff90ac0: Adds the `playwright` capability for Next.js and Astro apps: browser end-to-end tests against the
+  production build (`pnpm e2e`, `pnpm e2e:install`), wired into the generated CI workflow after the
+  build.
+- 9331f3a: Adds the `railway` capability: Railway infrastructure as code with the official TypeScript SDK,
+  one service per app built from its Dockerfile with a `/ready` healthcheck, and a PostgreSQL
+  resource wired to apps that use the `database` capability. `pnpm railway:typecheck` validates the
+  configuration.
+- 1bcb5f5: Adds the `sentry` capability for Fastify apps: Sentry is preloaded before the app starts (so it can
+  instrument Fastify) and stays inactive until `SENTRY_DSN` is set. Fastify apps gain a generated
+  `src/instrument.ts`, preloaded by `dev` and `start`, that imports every module in
+  `src/instrument/`.
+- 1bbf45c: Adds the `storage` block for Fastify apps: `app.storage` on any S3-compatible service (AWS S3,
+  Cloudflare R2) with signed upload and download URLs and a readiness check, RustFS in development,
+  `pnpm storage:setup` to create the bucket, and integration tests.
+- 765b22d: Adds the monorepo packages `domain` (shared types and Zod schemas), `api-client` (typed HTTP
+  client with explicit errors and tests), `ui` (React components with CSS Modules and Radix) and
+  `mobile-ui` (React Native components), through `create --with <package>` or
+  `elyvan add package <package>`. Packages are consumed as TypeScript source by every app type.
+
+### Patch Changes
+
+- Updated dependencies [08df619]
+- Updated dependencies [5133183]
+- Updated dependencies [5910405]
+- Updated dependencies [284be7b]
+- Updated dependencies [e694ce3]
+- Updated dependencies [f6938f4]
+- Updated dependencies [6b76e35]
+- Updated dependencies [004d3db]
+- Updated dependencies [a4085e5]
+- Updated dependencies [c883092]
+- Updated dependencies [d6f53b5]
+- Updated dependencies [ff90ac0]
+- Updated dependencies [9331f3a]
+- Updated dependencies [1bcb5f5]
+- Updated dependencies [1bbf45c]
+- Updated dependencies [765b22d]
+  - @elyvan-platform/cli@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
