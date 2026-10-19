@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "docker",
+	"kind": "capability",
+	"title": "Docker",
+	"description": "Multi-stage Dockerfile per server app, built from the project root.",
+	"target": "app",
+	"supports": {
+		"templates": ["astro", "fastify", "nextjs"],
+		"shapes": ["single", "monorepo"]
+	},
+	"requires": ["docker-context"]
+}

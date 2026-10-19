@@ -350,7 +350,8 @@ export const createCommand: Command = {
 			io.stderr("Installing dependencies with pnpm…\n");
 			runProcess(
 				"pnpm",
-				["install"],
+				// No lockfile yet; with CI=true pnpm would otherwise require a frozen one.
+				["install", "--no-frozen-lockfile"],
 				dir,
 				`${written} Fix the problem above and run \`pnpm install\` there.`,
 			);

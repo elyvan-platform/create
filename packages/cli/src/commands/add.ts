@@ -122,7 +122,8 @@ elyvan.json is updated. Other existing files are never edited; they are listed f
 				io.stderr("Installing dependencies with pnpm…\n");
 				runProcess(
 					"pnpm",
-					["install"],
+					// The manifests changed on purpose; with CI=true pnpm would freeze the lockfile.
+					["install", "--no-frozen-lockfile"],
 					dir,
 					`${written} Fix the problem above and run \`pnpm install\`.`,
 				);

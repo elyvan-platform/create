@@ -250,6 +250,7 @@ function applications(
 		scope: spec.scope ?? "",
 		nodeVersion: versions.runtime.node,
 		pnpmVersion: versions.runtime.pnpm,
+		nodeImage: versions.images.node === undefined ? "" : `node:${versions.images.node}`,
 	};
 	const project = { ...common, packageName: spec.name };
 	const forApp = (app: AppSpec) => ({
@@ -258,6 +259,9 @@ function applications(
 		packageName: spec.shape === "single" ? spec.name : packageName(spec, app.name),
 		tsconfigBase:
 			spec.shape === "single" ? "./tsconfig.base.json" : `${spec.scope}/config/tsconfig.base.json`,
+		appPath: appRoot(spec, app),
+		// pnpm arguments that restrict install and build to the app and its workspace dependencies.
+		pnpmFilter: spec.shape === "single" ? "" : ` --filter "${packageName(spec, app.name)}..."`,
 	});
 	const shape = units.shapes.get(spec.shape);
 	if (shape === undefined) {

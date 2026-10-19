@@ -705,6 +705,7 @@ exports[`plan monorepo > matches the file list snapshot 1`] = `
   ".claude/commands/readiness.md",
   ".claude/commands/spec.md",
   ".claude/skills",
+  ".dockerignore",
   ".editorconfig",
   ".github/copilot-instructions.md",
   ".github/instructions/app-api.instructions.md",
@@ -726,6 +727,7 @@ exports[`plan monorepo > matches the file list snapshot 1`] = `
   "CLAUDE.md",
   "README.md",
   "apps/api/.env.example",
+  "apps/api/Dockerfile",
   "apps/api/package.json",
   "apps/api/scripts/env-example.ts",
   "apps/api/src/app.ts",
@@ -752,6 +754,7 @@ exports[`plan monorepo > matches the file list snapshot 1`] = `
   "apps/mobile/src/env/public.ts",
   "apps/mobile/tsconfig.json",
   "apps/site/.env.example",
+  "apps/site/Dockerfile",
   "apps/site/astro.config.ts",
   "apps/site/package.json",
   "apps/site/scripts/env-example.ts",
@@ -766,6 +769,7 @@ exports[`plan monorepo > matches the file list snapshot 1`] = `
   "apps/site/src/pages/version.ts",
   "apps/site/tsconfig.json",
   "apps/web/.env.example",
+  "apps/web/Dockerfile",
   "apps/web/next.config.ts",
   "apps/web/package.json",
   "apps/web/scripts/env-example.ts",
@@ -1017,6 +1021,32 @@ HOST=0.0.0.0
 # Minimum level of the logs the server writes.
 LOG_LEVEL=info
 ",
+  "apps/api/Dockerfile": "# syntax=docker/dockerfile:1
+# Build from the project root: docker build -f apps/api/Dockerfile -t api .
+
+FROM node:24.16.0-alpine AS base
+RUN npm install --global pnpm@12.14.0
+WORKDIR /repo
+
+FROM base AS build
+ENV CI=true
+COPY . .
+RUN pnpm install --frozen-lockfile --filter "@acme/api..."
+RUN pnpm --filter "@acme/api..." run build
+RUN pnpm install --frozen-lockfile --prod --filter "@acme/api..."
+
+FROM base AS runtime
+ENV NODE_ENV=production \\
+	NEXT_TELEMETRY_DISABLED=1 \\
+	HOST=0.0.0.0 \\
+	HOSTNAME=0.0.0.0 \\
+	PORT=3000
+COPY --from=build --chown=node:node /repo /repo
+WORKDIR /repo/apps/api
+USER node
+EXPOSE 3000
+CMD ["pnpm", "start"]
+",
   "apps/api/package.json": "{
 	"name": "@acme/api",
 	"version": "0.0.0",
@@ -1146,6 +1176,32 @@ export type Env = z.infer<typeof envSchema>;
 ",
   "apps/site/.env.example": "# Generated from the environment schema in src/env. Run \`pnpm env:example\` after changing it.
 ",
+  "apps/site/Dockerfile": "# syntax=docker/dockerfile:1
+# Build from the project root: docker build -f apps/site/Dockerfile -t site .
+
+FROM node:24.16.0-alpine AS base
+RUN npm install --global pnpm@12.14.0
+WORKDIR /repo
+
+FROM base AS build
+ENV CI=true
+COPY . .
+RUN pnpm install --frozen-lockfile --filter "@acme/site..."
+RUN pnpm --filter "@acme/site..." run build
+RUN pnpm install --frozen-lockfile --prod --filter "@acme/site..."
+
+FROM base AS runtime
+ENV NODE_ENV=production \\
+	NEXT_TELEMETRY_DISABLED=1 \\
+	HOST=0.0.0.0 \\
+	HOSTNAME=0.0.0.0 \\
+	PORT=3000
+COPY --from=build --chown=node:node /repo /repo
+WORKDIR /repo/apps/site
+USER node
+EXPOSE 3000
+CMD ["pnpm", "start"]
+",
   "apps/site/package.json": "{
 	"name": "@acme/site",
 	"version": "0.0.0",
@@ -1193,6 +1249,32 @@ export type Env = z.infer<typeof envSchema>;
 }
 ",
   "apps/web/.env.example": "# Generated from the environment schema in src/env. Run \`pnpm env:example\` after changing it.
+",
+  "apps/web/Dockerfile": "# syntax=docker/dockerfile:1
+# Build from the project root: docker build -f apps/web/Dockerfile -t web .
+
+FROM node:24.16.0-alpine AS base
+RUN npm install --global pnpm@12.14.0
+WORKDIR /repo
+
+FROM base AS build
+ENV CI=true
+COPY . .
+RUN pnpm install --frozen-lockfile --filter "@acme/web..."
+RUN pnpm --filter "@acme/web..." run build
+RUN pnpm install --frozen-lockfile --prod --filter "@acme/web..."
+
+FROM base AS runtime
+ENV NODE_ENV=production \\
+	NEXT_TELEMETRY_DISABLED=1 \\
+	HOST=0.0.0.0 \\
+	HOSTNAME=0.0.0.0 \\
+	PORT=3000
+COPY --from=build --chown=node:node /repo /repo
+WORKDIR /repo/apps/web
+USER node
+EXPOSE 3000
+CMD ["pnpm", "start"]
 ",
   "apps/web/package.json": "{
 	"name": "@acme/web",
@@ -1335,6 +1417,25 @@ export type Env = z.infer<typeof envSchema>;
 		}
 	],
 	"blocks": [
+		{
+			"id": "docker-context",
+			"target": "project"
+		},
+		{
+			"id": "docker",
+			"target": "app",
+			"app": "api"
+		},
+		{
+			"id": "docker",
+			"target": "app",
+			"app": "web"
+		},
+		{
+			"id": "docker",
+			"target": "app",
+			"app": "site"
+		},
 		{
 			"id": "env",
 			"target": "app",

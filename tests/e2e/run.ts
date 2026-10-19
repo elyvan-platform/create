@@ -166,11 +166,42 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Starts the app's production build and checks /health, /ready and /version. */
-async function smoke(appDir: string): Promise<{ ok: boolean; output: string }> {
+type Start = (port: number) => { readonly command: string; readonly args: readonly string[] };
+
+/** `pnpm start` in the app directory. */
+const pnpmStart: Start = () => ({ command: "pnpm", args: ["start"] });
+
+/** The app's image, on the host network, with its `.env`. */
+function dockerStart(image: string, appDir: string): Start {
+	return (port) => ({
+		command: "docker",
+		args: [
+			"run",
+			"--rm",
+			"--network",
+			"host",
+			"--env-file",
+			join(appDir, ".env"),
+			"-e",
+			`PORT=${port}`,
+			"-e",
+			"HOST=127.0.0.1",
+			"-e",
+			"HOSTNAME=127.0.0.1",
+			image,
+		],
+	});
+}
+
+async function smoke(
+	appDir: string,
+	start: Start = pnpmStart,
+): Promise<{ ok: boolean; output: string }> {
 	const port = await freePort();
 	const base = `http://127.0.0.1:${port}`;
 	let output = "";
-	const child = spawn("pnpm", ["start"], {
+	const { command, args } = start(port);
+	const child = spawn(command, args, {
 		cwd: appDir,
 		env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", HOSTNAME: "127.0.0.1" },
 		detached: true,
@@ -309,6 +340,25 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 				await step(`smoke ${app.name}`, "pnpm start + GET /health /ready /version", () =>
 					smoke(join(dir, app.path)),
 				);
+				if (existsSync(join(dir, app.path, "Dockerfile"))) {
+					const image = `elyvan-e2e-${variant.id}-${app.name}`;
+					const dockerfile = join(app.path, "Dockerfile");
+					await run(`docker build ${app.name}`, "docker", [
+						"build",
+						"-q",
+						"-f",
+						dockerfile,
+						"-t",
+						image,
+						".",
+					]);
+					await step(
+						`container ${app.name}`,
+						`docker run ${image} + GET /health /ready /version`,
+						() => smoke(join(dir, app.path), dockerStart(image, join(dir, app.path))),
+					);
+					await exec("docker", ["image", "rm", "-f", image], dir);
+				}
 			} else if (results.some((result) => result.name === "build" && result.status === "passed")) {
 				console.error(
 					`  - ${app.name} (${app.template}): exported by build; device runtime not validated`,

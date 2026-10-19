@@ -65,13 +65,13 @@ const variants: Record<string, ProjectSpec> = {
 			{ name: "site", template: "astro" },
 			{ name: "mobile", template: "expo" },
 		],
-		blocks: ["vitest", "domain", "api-client", "ui", "mobile-ui"],
+		blocks: ["vitest", "domain", "api-client", "ui", "mobile-ui", "docker"],
 		ai: { level: "full", agents: [...agents], extraSkills: [] },
 	},
 };
 
 const keyFiles =
-	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose\.yml|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify)\.ts$/;
+	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose\.yml|Dockerfile|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify)\.ts$/;
 
 describe.each(Object.entries(variants))("plan %s", (_id, spec) => {
 	const plan = planProject(spec, context);
