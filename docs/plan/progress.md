@@ -14,7 +14,7 @@
 | 1a Engine, Fastify, Next.js, monorepo | Done | `bf9fa6c` | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally and in CI |
 | 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
-| 3 `add` and tooling capabilities | Done | (see log) | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 variants locally |
+| 3 `add` and tooling capabilities | Done | `a4085e5` | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 locally, PR subset + Docker build in CI |
 | 4 Authentication | Next | — | 4.1 spike outcome needs human decision |
 | 5 Services, integrations and polish | Pending | — | |
 
@@ -22,7 +22,7 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 3 `add` and tooling capabilities — **Done** (CI to confirm on the pushed commit)
+- **Phase:** 4 Authentication — **Next** (4.1 spike)
 - **Next step:** Phase 4.1 — Better Auth spike → ADR with the coverage matrix against the current
   `product-factory` model; the adopt/extract outcome is reserved for a human (AGENTS.md §12).
 - **Known gaps (follow-ups, not blockers):** `database` and `sentry` support Fastify only (Next.js,
@@ -163,3 +163,5 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   `package.json` entries, drifted engine-owned files; never repairs; exits 1 on problems). The
   harness runs it on every variant. 87 unit tests; local full matrix with `CI=true` 14/14 with
   `doctor` clean on every create and add path. Phase 3 done.
+- 2026-10-19 — Phase 3 confirmed in CI on `a4085e5`: `quality` and `e2e (PR subset)` green (run
+  39180657339).
