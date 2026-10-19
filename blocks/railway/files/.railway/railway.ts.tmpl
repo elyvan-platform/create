@@ -1,0 +1,11 @@
+import { defineRailway, github, project } from "railway/iac";
+import { resources } from "./services.ts";
+
+// The GitHub repository Railway deploys from (owner/name). Replace it before the first plan.
+const repository = "OWNER/{{name}}";
+
+export default defineRailway(() =>
+	project("{{name}}", {
+		resources: resources(github(repository)),
+	}),
+);

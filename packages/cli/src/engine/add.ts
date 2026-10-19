@@ -155,7 +155,8 @@ function engineOwned(path: string): boolean {
 	return (
 		path.endsWith("src/env/index.ts") ||
 		path === "docker-compose.yml" ||
-		path === ".github/workflows/ci.yml"
+		path === ".github/workflows/ci.yml" ||
+		path === ".railway/services.ts"
 	);
 }
 

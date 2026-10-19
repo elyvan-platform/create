@@ -6,6 +6,7 @@ import { type EnvUnit, renderEnvExample, renderEnvIndex, renderEnvUnit } from ".
 import { EngineError } from "./errors.js";
 import { formatJson } from "./format.js";
 import type { Kit } from "./kit.js";
+import { railwayServicesPath, renderRailwayServices } from "./railway.js";
 import { listFiles, outputPath, type Placeholders, render } from "./render.js";
 import type { CiContribution, ProjectManifest, Service, Shape, VersionMatrix } from "./schema.js";
 import { mergeServices, renderCi, renderCompose } from "./services.js";
@@ -467,6 +468,17 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	}
 
 	let manifest = projectManifest(spec, context, selection, applied);
+	if (selection.sharedBlocks.has("railway")) {
+		const appsWith = (id: string) =>
+			spec.apps
+				.filter((app) => selection.appBlocks.get(app.name)?.has(id) === true)
+				.map((app) => app.name);
+		addFile(
+			railwayServicesPath,
+			renderRailwayServices(manifest, appsWith("docker"), appsWith("database")),
+			"engine",
+		);
+	}
 	const links: PlannedFile[] = [];
 	if (spec.ai !== undefined) {
 		if (context.kit === undefined) {

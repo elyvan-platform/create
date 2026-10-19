@@ -14,7 +14,7 @@
 | 1a Engine, Fastify, Next.js, monorepo | Done | `bf9fa6c` | Engine, base layer, Fastify + Next.js, both shapes, wizard, `vitest`, E2E harness; 6/6 variants V4 locally and in CI |
 | 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
-| 3 `add` and tooling capabilities | In progress | — | 3a, 3b, 3c `ci` + `database` + `docker` done; `railway`, `sentry`, `playwright`, 3d `doctor` pending |
+| 3 `add` and tooling capabilities | In progress | — | 3a, 3b, 3c `ci` + `database` + `docker` + `railway` done; `sentry`, `playwright`, 3d `doctor` pending |
 | 4 Authentication | Pending | — | 4.1 spike outcome needs human decision |
 | 5 Services, integrations and polish | Pending | — | |
 
@@ -23,7 +23,7 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 ## Current
 
 - **Phase:** 3 `add` and tooling capabilities — **In progress** (3a, 3b done)
-- **Next step:** 3c `railway`, `sentry`, `playwright`, then 3d `doctor`. Phase 3 scope: `elyvan add app | package` (`config`, `domain`, `api-client`, `ui`,
+- **Next step:** 3c `sentry`, `playwright`, then 3d `doctor`. Phase 3 scope: `elyvan add app | package` (`config`, `domain`, `api-client`, `ui`,
   `mobile-ui`), capabilities `database`, `docker`, `railway`, `ci`, `sentry`, `playwright`, and
   `elyvan doctor`; each capability validated through `create` and `add` (incl. `docker build`).
 - **Follow-up for a human:** this repository's own `CLAUDE.md` links to `AGENTS.md` but does not
@@ -136,3 +136,9 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   second `elyvan add` could not install; `create` and `add` now pass `--no-frozen-lockfile`.
   Local full matrix with `CI=true`: 13/13 (4 images built and smoke-tested, Fastify containers
   reach PostgreSQL). Follow-up: Next.js images are ~770 MB; `output: "standalone"` would shrink them.
+- 2026-10-19 — Phase 3c (part 3): `railway` with Railway's TypeScript SDK (`railway/iac`,
+  experimental API; fields read from the SDK 3.16.0 types): user-owned `.railway/railway.ts`
+  (project, repository) and engine-owned `.railway/services.ts` (one Dockerfile service per app,
+  `/ready` healthcheck, PostgreSQL with a typed `DATABASE_URL` reference for database apps).
+  `pnpm railway:typecheck` passes on the create and add paths. `railway config plan/apply` not
+  executed (needs a Railway account and project).

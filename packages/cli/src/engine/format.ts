@@ -11,6 +11,11 @@ type Style = {
 	readonly trailingComma: boolean;
 };
 
+/** A TypeScript expression printed as is by `formatTsValue` (e.g. `db.env.DATABASE_URL`). */
+export class TsExpression {
+	constructor(readonly code: string) {}
+}
+
 const jsonStyle: Style = { key: (key) => JSON.stringify(key), trailingComma: false };
 
 const tsStyle: Style = {
@@ -19,10 +24,18 @@ const tsStyle: Style = {
 };
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		!Array.isArray(value) &&
+		!(value instanceof TsExpression)
+	);
 }
 
 function primitive(value: unknown): string {
+	if (value instanceof TsExpression) {
+		return value.code;
+	}
 	if (value === null || ["string", "number", "boolean"].includes(typeof value)) {
 		return JSON.stringify(value);
 	}
