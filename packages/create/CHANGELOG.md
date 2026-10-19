@@ -1,5 +1,25 @@
 # @elyvan-platform/create
 
+## 0.4.0
+
+### Minor Changes
+
+- cccfa1b: With the `auth` and `email` blocks, the verification email is now sent at sign-up, and an
+  unverified address cannot sign in. Set `AUTH_REQUIRE_EMAIL_VERIFICATION=false` to allow it.
+- 8ba2a12: Adds `elyvan sync`, which regenerates the files elyvan owns, such as `docker-compose.yml`, the CI
+  workflow and `docs/development.md`, after you upgrade elyvan:
+  - missing files are created;
+  - files that differ are rewritten after confirmation (`--yes` skips it);
+  - nothing else is touched.
+  
+  `elyvan doctor` now points to it.
+
+### Patch Changes
+
+- Updated dependencies [cccfa1b]
+- Updated dependencies [8ba2a12]
+  - @elyvan-platform/cli@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
