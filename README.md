@@ -80,6 +80,7 @@ elyvan add app web --template nextjs   # monorepos
 elyvan add package api-client          # domain, api-client, ui, mobile-ui
 elyvan add database --app api          # vitest, database, docker, railway, ci, sentry, playwright
 elyvan add permissions --app api       # auth, security, tenancy, permissions (Better Auth)
+elyvan add email --app api             # Resend in production, Mailpit in development
 elyvan doctor                          # drift between elyvan.json, files and toolchain
 ```
 

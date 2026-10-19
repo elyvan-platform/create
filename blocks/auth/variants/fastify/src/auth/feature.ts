@@ -12,13 +12,22 @@ export type AuthFeature = {
 		readonly ac: AccessControl;
 		readonly roles: Readonly<Record<string, Role>>;
 	};
+	/** Delivers auth emails (`email` block); without it, the flows that need email are off. */
+	readonly emailSender?: (env: Env) => SendEmail;
 	/** Better Auth plugins; `context` holds what every feature contributed. */
 	readonly plugins?: (context: FeatureContext) => readonly BetterAuthPlugin[];
 };
 
+export type SendEmail = (message: {
+	readonly to: string;
+	readonly subject: string;
+	readonly text: string;
+}) => Promise<unknown>;
+
 export type FeatureContext = {
 	readonly env: Env;
 	readonly accessControl: AuthFeature["accessControl"];
+	readonly sendEmail: SendEmail | undefined;
 };
 
 type FeatureModule = { readonly feature: AuthFeature };

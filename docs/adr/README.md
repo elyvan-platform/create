@@ -39,3 +39,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0013](0013-service-and-ci-contributions.md) | Service, CI and build-script contributions | Proposed |
 | [0014](0014-authentication-better-auth-spike.md) | Authentication: Better Auth spike and coverage matrix | Accepted (option A) |
 | [0015](0015-authentication-layers.md) | Authentication layers on Better Auth | Proposed |
+| [0016](0016-service-blocks-and-combined-files.md) | Service blocks and files for combined blocks | Proposed |

@@ -42,6 +42,8 @@ export type Unit = {
 	readonly ci: CiContribution;
 	/** Scripts run in each app the unit is added to, after installing. */
 	readonly afterInstall: readonly string[];
+	/** Blocks with a `with/<block>/` folder: files applied only together with that block. */
+	readonly with: readonly string[];
 	readonly dir: string;
 };
 
@@ -106,6 +108,7 @@ function fromTemplate(dir: string): Unit {
 		compose: {},
 		ci: { services: {}, env: {}, steps: [] },
 		afterInstall: [],
+		with: [],
 		dir,
 	};
 }
@@ -133,6 +136,7 @@ function fromBlock(dir: string): Unit {
 		compose: manifest.compose,
 		ci: manifest.ci,
 		afterInstall: manifest.afterInstall,
+		with: subdirectories(join(dir, "with")),
 		dir,
 	};
 }
@@ -201,6 +205,11 @@ export function loadUnits(root: string): Units {
 		}
 	}
 	for (const block of units.blocks.values()) {
+		for (const other of block.with) {
+			if (!units.blocks.has(other) || other === block.id) {
+				throw new EngineError(`${block.id}: with/${other} does not name another block.`);
+			}
+		}
 		const scripts = new Set(requiredScripts(block, units));
 		for (const script of block.afterInstall) {
 			if (!scripts.has(script)) {

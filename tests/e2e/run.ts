@@ -412,7 +412,8 @@ async function startServices(
 ): Promise<{ stop: () => Promise<void> }> {
 	const compose = join(dir, "docker-compose.yml");
 	const remap = new Map<string, string>();
-	const override: string[] = ["services:"];
+	// Host ports of every service, moved to free ones (one `ports: !override` per service).
+	const ports = new Map<string, string[]>();
 	if (existsSync(compose)) {
 		let service = "";
 		for (const line of readFileSync(compose, "utf8").split("\n")) {
@@ -424,10 +425,18 @@ async function startServices(
 			if (port?.[1] !== undefined && port[2] !== undefined) {
 				const host = String(await freePort());
 				remap.set(port[1], host);
-				override.push(`  ${service}:`, "    ports: !override", `      - "${host}:${port[2]}"`);
+				ports.set(service, [...(ports.get(service) ?? []), `      - "${host}:${port[2]}"`]);
 			}
 		}
 	}
+	const override = [
+		"services:",
+		...[...ports].flatMap(([service, lines]) => [
+			`  ${service}:`,
+			"    ports: !override",
+			...lines,
+		]),
+	];
 	const apps = [dir, join(dir, "apps")].flatMap((root) =>
 		root === dir
 			? [dir]

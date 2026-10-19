@@ -183,7 +183,7 @@ export const versionMatrixSchema = z
 			.default({}),
 		/** Container images used by generated files, by exact tag. */
 		images: z
-			.record(z.string(), z.string().regex(/^\d+(\.\d+)*(-[a-z0-9]+)?$/, "must be an exact tag"))
+			.record(z.string(), z.string().regex(/^v?\d+(\.\d+)*(-[a-z0-9]+)?$/, "must be an exact tag"))
 			.default({}),
 	})
 	.superRefine((matrix, context) => {

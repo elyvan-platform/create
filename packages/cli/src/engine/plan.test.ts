@@ -135,6 +135,16 @@ describe("block selection", () => {
 		);
 	});
 
+	it("adds a block's with/<block> files only together with that block", () => {
+		const spec = variants["fastify-auth"] as ProjectSpec;
+		const paths = (blocks: readonly string[]) =>
+			planProject({ ...spec, blocks }, context).files.map((file) => file.path);
+		expect(paths(["email"])).not.toContain("src/auth/features/email.ts");
+		expect(paths(["email", "auth"])).toContain("src/auth/features/email.ts");
+		expect(paths(["email", "auth"])).not.toContain("src/auth/invitation-email.integration.ts");
+		expect(paths(["email", "tenancy"])).toContain("src/auth/invitation-email.integration.ts");
+	});
+
 	it.each([
 		[
 			{ apps: [{ name: "acme", template: "nextjs" }], blocks: ["security"] },
@@ -249,6 +259,14 @@ describe("engine guards", () => {
 				});
 			}),
 		).toThrow('vitest: afterInstall "db:generate" is not a script');
+	});
+
+	it("rejects a with/ folder that names no block", () => {
+		expect(() =>
+			fixture((root) => {
+				mkdirSync(join(root, "blocks/vitest/with/nope"), { recursive: true });
+			}),
+		).toThrow("vitest: with/nope does not name another block");
 	});
 
 	it("rejects unknown manifest fields", () => {

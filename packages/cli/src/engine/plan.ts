@@ -343,6 +343,14 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 		const sources = [join(unit.dir, "files")];
 		if (unit.source === "block" && app !== null) {
 			sources.push(join(unit.dir, "variants", app.template));
+			// `with/<block>/`: files that apply only where that block is applied too.
+			const together = selection.appBlocks.get(app.name);
+			for (const other of unit.with) {
+				if (together?.has(other) === true || selection.sharedBlocks.has(other)) {
+					const dir = join(unit.dir, "with", other);
+					sources.push(join(dir, "files"), join(dir, "variants", app.template));
+				}
+			}
 		}
 		for (const source of sources) {
 			for (const file of listFiles(source)) {

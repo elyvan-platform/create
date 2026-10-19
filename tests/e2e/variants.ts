@@ -74,14 +74,30 @@ export const variants: readonly Variant[] = [
 	},
 	{
 		id: "fastify-auth",
-		args: ["--template", "fastify", "--with", "security", "--with", "permissions", "--with", "ci"],
+		args: [
+			"--template",
+			"fastify",
+			"--with",
+			"security",
+			"--with",
+			"permissions",
+			"--with",
+			"email",
+			"--with",
+			"ci",
+		],
 		pr: true,
 	},
 	{
 		id: "add-auth-to-monorepo",
 		args: ["--app", "api:fastify", "--app", "web:nextjs", "--with", "docker"],
-		add: [["auth", "--app", "api"], ["tenancy"], ["security"], ["permissions"]],
+		add: [["auth", "--app", "api"], ["tenancy"], ["email"], ["security"], ["permissions"]],
 		pr: false,
+	},
+	{
+		id: "fastify-services",
+		args: ["--template", "fastify", "--with", "email", "--with", "ci", "--with", "docker"],
+		pr: true,
 	},
 	{
 		id: "add-to-single",

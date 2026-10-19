@@ -36,6 +36,8 @@ skills. The schema is defined by ADR; changing it requires a new ADR.
   add a file to `src/db/schema/` and declare `"afterInstall": ["db:generate"]`.
 - Dev services (PostgreSQL, Mailpit, MinIO) are declared as compose contributions, not
   hand-written per project.
+- Wiring between two blocks goes in `with/<other-block>/` (files applied only when both are
+  present, ADR 0016), never in conditional code.
 
 ## Definition of done
 

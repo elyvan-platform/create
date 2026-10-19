@@ -16,15 +16,15 @@
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
 | 3 `add` and tooling capabilities | Done | `a4085e5` | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 locally, PR subset + Docker build in CI |
 | 4 Authentication | Done | `e694ce3` | Better Auth (ADR 0014 A); `auth`, `security`, `tenancy`, `permissions` for Fastify (ADR 0015); 40 integration tests; 16/16 locally |
-| 5 Services, integrations and polish | Pending | — | |
+| 5 Services, integrations and polish | In progress | (see log) | `email` done; `storage`, integrations, `ai sync` next |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 5 Services, integrations and polish — Next
-- **Next step:** Phase 5: `email` (Resend + Mailpit), `storage`
-  (S3 / R2 + MinIO), integrations (`openrouter`, `telegram`, `github`), `elyvan ai sync`.
+- **Phase:** 5 Services, integrations and polish — In progress
+- **Next step:** `storage` (S3 / R2 + MinIO), then integrations (`openrouter`, `telegram`,
+  `github`) and `elyvan ai sync`.
 - **Known gaps (follow-ups, not blockers):** the auth layers support Fastify only, and web
   (Next.js) and Expo clients are not integrated yet (Expo SDK 58 client unverified); `database`
   and `sentry` support Fastify only (Next.js,
@@ -57,6 +57,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   contributions; images and actions in the matrix; `buildApp({ env })`
 - [ADR 0014](../adr/0014-authentication-better-auth-spike.md) — Better Auth coverage matrix;
   **Accepted: option A** (Better Auth with its standard session model)
+- [ADR 0016](../adr/0016-service-blocks-and-combined-files.md) — `email`, `with/<block>/` files
+  for combined blocks
 - [ADR 0015](../adr/0015-authentication-layers.md) — the four auth layers: composition through
   `src/auth/features/`, guards, step-up, tenant resolution, `afterInstall`, integration tests
 
@@ -199,3 +201,10 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 - 2026-10-19 — Phase 4 confirmed in CI on `e694ce3`: `quality` and `e2e (PR subset)` green (run
   39236738756, includes `fastify-auth` with integration tests against the CI PostgreSQL service)
   and `e2e (full matrix)` green (run 39236738541, 16 variants). Phase 4 done.
+- 2026-10-19 — Phase 5 (part 1): `email` for Fastify (ADR 0016): Resend in production, SMTP to
+  Mailpit (v1.31.6, compose and CI service) in development and tests. New engine feature:
+  `with/<block>/` files applied only when both blocks are present; `email` uses it to give the auth
+  layers password reset, email verification and invitation emails (`AuthFeature.emailSender`).
+  Image tags may start with `v`. Harness: one port override per compose service. E2E:
+  `fastify-services` (PR subset), and `email` added to `fastify-auth` and `add-auth-to-monorepo`;
+  47 integration tests pass in the auth + email combination; 99 unit tests.
