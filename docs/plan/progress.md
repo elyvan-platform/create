@@ -15,17 +15,17 @@
 | 1b Astro and Expo | Done | `0af11e0` | Astro (Node SSR) + Expo (platform-neutral); TS 6.0.3 / React 19.3.0; 9/9 variants pass locally and in CI |
 | 2 AI kit | Done | `f9ee9d6` | `ai init`, `skills`, `new`, `create --ai`; 13 skills, 6 prompts; 9/9 variants locally, PR subset in CI |
 | 3 `add` and tooling capabilities | Done | `a4085e5` | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 locally, PR subset + Docker build in CI |
-| 4 Authentication | Blocked | (see log) | 4.1 spike done (ADR 0014); adopt/extract decision reserved for a human — see `BLOCKED.md` |
+| 4 Authentication | In progress | (see log) | 4.1 done: Better Auth adopted (ADR 0014, option A); 4.2 next |
 | 5 Services, integrations and polish | Pending | — | |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
 ## Current
 
-- **Phase:** 4 Authentication — **Blocked** (see [`BLOCKED.md`](../../BLOCKED.md))
-- **Next step:** a human chooses option A, B or C in ADR 0014 (and whether losing refresh-token
-  rotation is acceptable), deletes `BLOCKED.md`; then Phase 4.2 (L1 `auth` → L2 `security` → L3
-  `tenancy` → L4 `permissions`) with mandatory integration and authorization tests.
+- **Phase:** 4 Authentication — In progress
+- **Next step:** Phase 4.2 on Better Auth (ADR 0014, option A, standard session model): L1 `auth` →
+  L2 `security` (role-mandated MFA, step-up) → L3 `tenancy` → L4 `permissions`, with mandatory
+  integration and authorization tests.
 - **Known gaps (follow-ups, not blockers):** `database` and `sentry` support Fastify only (Next.js,
   Astro and Expo need template extension points); Next.js Docker images are large (~770 MB;
   `output: "standalone"`); generated CI and Railway configurations are type/syntax-checked but not
@@ -55,7 +55,7 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 - [ADR 0013](../adr/0013-service-and-ci-contributions.md) — `compose`, `ci` and `allowBuilds`
   contributions; images and actions in the matrix; `buildApp({ env })`
 - [ADR 0014](../adr/0014-authentication-better-auth-spike.md) — Better Auth coverage matrix;
-  **decision reserved for a human** (blocking Phase 4.2)
+  **Accepted: option A** (Better Auth with its standard session model)
 
 ## Log
 
@@ -175,3 +175,6 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   JWKS; `/refresh-token` is for OAuth-provider tokens). Coverage matrix and options A/B/C in ADR
   0014: one structural loss (refresh rotation/replay detection), two buildable gaps (role-mandated
   MFA, step-up), Expo SDK 58 unverified. Blocked on the human decision (`BLOCKED.md`).
+- 2026-10-19 — Phase 4.1 decided by a human: option A (adopt Better Auth), following its standard
+  session model; losing refresh-token rotation/replay detection is accepted. ADR 0014 Accepted,
+  `BLOCKED.md` removed. Phase 4.2 unblocked.

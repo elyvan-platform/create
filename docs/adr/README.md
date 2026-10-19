@@ -37,4 +37,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0011](0011-add-by-replanning.md) | `elyvan add` by replanning and applying the difference | Proposed |
 | [0012](0012-workspace-packages.md) | Workspace packages as TypeScript source, and CSS Modules for `ui` | Proposed |
 | [0013](0013-service-and-ci-contributions.md) | Service, CI and build-script contributions | Proposed |
-| [0014](0014-authentication-better-auth-spike.md) | Authentication: Better Auth spike and coverage matrix | Proposed (decision pending) |
+| [0014](0014-authentication-better-auth-spike.md) | Authentication: Better Auth spike and coverage matrix | Accepted (option A) |

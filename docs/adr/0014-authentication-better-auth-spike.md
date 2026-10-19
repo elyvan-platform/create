@@ -1,6 +1,6 @@
 # ADR 0014 — Authentication: Better Auth spike and coverage matrix (Phase 4.1)
 
-- **Status:** Proposed — **the adopt/extract decision is reserved for a human** (AGENTS.md §12)
+- **Status:** Accepted — option A (decided by a human on 2026-10-19)
 - **Date:** 2026-10-19
 
 ## Context
@@ -78,8 +78,15 @@ the main reason for rotation, but replay detection of a stolen long-lived token 
 
 ## Decision
 
-**Pending — reserved for a human.** Needed: choose A, B or C (or amend the decision rule), and
-confirm whether losing refresh-token rotation (#5) is acceptable. Phase 4.2 starts only after that.
+**Option A**, decided by a human on 2026-10-19: adopt Better Auth and follow its standard session
+model. The loss in #5 is accepted deliberately: there are no rotating refresh tokens or replay
+detection; sessions are Better Auth's database sessions, revocable immediately (cookie cache off).
+The decision rule ("without losses") is amended accordingly for this case.
+
+- #10 (MFA mandatory for the privileged role) and #11 (step-up for sensitive actions) are built as
+  custom Better Auth plugins/hooks owned by this repository.
+- #6 uses `expiresIn` with `disableSessionRefresh` where an absolute TTL is required.
+- #16 (Expo SDK 58) and #7 (token storage) must be verified during Phase 4.2.
 
 ## Consequences
 
