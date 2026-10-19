@@ -58,12 +58,14 @@ export async function createAuth({ env, db }: { readonly env: Env; readonly db: 
 			provider: "pg",
 			schema: Object.assign({}, tables, ...features.map((feature) => feature.schema ?? {})),
 		}),
-		// Password reset and email verification need the `email` block.
+		// Password reset and email verification need the `email` block; with it, an unverified
+		// address cannot sign in unless AUTH_REQUIRE_EMAIL_VERIFICATION is false.
 		emailAndPassword: {
 			enabled: true,
 			...(sendEmail === undefined
 				? {}
 				: {
+						requireEmailVerification: env.AUTH_REQUIRE_EMAIL_VERIFICATION,
 						sendResetPassword: async ({ user, url }) => {
 							await sendEmail({
 								to: user.email,
@@ -77,6 +79,7 @@ export async function createAuth({ env, db }: { readonly env: Env; readonly db: 
 			? {}
 			: {
 					emailVerification: {
+						sendOnSignUp: true,
 						sendVerificationEmail: async ({ user, url }) => {
 							await sendEmail({
 								to: user.email,

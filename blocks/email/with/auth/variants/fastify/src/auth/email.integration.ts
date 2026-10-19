@@ -48,25 +48,49 @@ describe("auth emails", () => {
 		assert.equal(old.statusCode, 401);
 	});
 
-	it("verifies an email address through the emailed link", async () => {
-		const account = await signUp(app);
-		const send = await authCall(app, "/send-verification-email", {
-			body: { email: account.email },
-			token: account.token,
+	it("emails a verification link at sign-up and refuses sign-in until it is opened", async () => {
+		const email = `verify-${Date.now()}@example.com`;
+		const password = "password-to-verify";
+		const signUp = await authCall(app, "/sign-up/email", {
+			body: { email, password, name: "Unverified" },
 		});
-		assert.equal(send.statusCode, 200);
-		const email = await latestEmailTo(app, account.email);
-		assert.equal(email.subject, "Confirm your email address");
-		const link = /(https?:\/\/\S+)/.exec(email.text)?.[1];
+		assert.equal(signUp.statusCode, 200);
+		assert.equal(signUp.headers["set-auth-token"], undefined, "no session before verification");
+		const refused = await authCall(app, "/sign-in/email", { body: { email, password } });
+		assert.equal(refused.statusCode, 403);
+		assert.equal(refused.json().code, "EMAIL_NOT_VERIFIED");
+
+		const message = await latestEmailTo(app, email);
+		assert.equal(message.subject, "Confirm your email address");
+		const link = /(https?:\/\/\S+)/.exec(message.text)?.[1];
 		assert.ok(link, "the email holds the verification link");
 		const url = new URL(link);
 		const verify = await app.inject({ method: "GET", url: `${url.pathname}${url.search}` });
 		assert.ok(verify.statusCode < 400);
-		const me = await authCall(app, "/get-session", { token: account.token });
-		assert.equal(me.json().user.emailVerified, true);
-		assert.equal(
-			(await app.inject({ method: "GET", url: "/me", headers: bearer(account.token) })).statusCode,
-			200,
-		);
+
+		const signIn = await authCall(app, "/sign-in/email", { body: { email, password } });
+		assert.equal(signIn.statusCode, 200);
+		const token = signIn.headers["set-auth-token"];
+		assert.equal(typeof token, "string");
+		const me = await app.inject({ method: "GET", url: "/me", headers: bearer(String(token)) });
+		assert.equal(me.statusCode, 200);
+	});
+
+	it("lets an unverified address sign in when verification is not required", async () => {
+		const optional = await testApp(() => {}, {
+			policies: false,
+			env: { AUTH_REQUIRE_EMAIL_VERIFICATION: false },
+		});
+		try {
+			const email = `optional-${Date.now()}@example.com`;
+			const response = await authCall(optional, "/sign-up/email", {
+				body: { email, password: "password-optional", name: "Optional" },
+			});
+			assert.equal(response.statusCode, 200);
+			assert.equal(typeof response.headers["set-auth-token"], "string");
+			assert.equal((await latestEmailTo(optional, email)).subject, "Confirm your email address");
+		} finally {
+			await optional.close();
+		}
 	});
 });

@@ -26,6 +26,9 @@ are listed in `elyvan.json`: `auth`, then optionally `security`, `tenancy` and `
   configuration, then `pnpm db:generate` (see the `database` skill).
 - `src/plugins/auth.ts` (and `security.ts`, `tenancy.ts`, `permissions.ts`) — the guards.
 - `pnpm auth:promote <email>` makes the first superuser.
+- With the `email` block, sign-in needs a verified address: sign-up sends the link and returns no
+  session. `AUTH_REQUIRE_EMAIL_VERIFICATION=false` turns that off. In integration tests,
+  `signUp()` marks the address as verified.
 
 ## Protecting a route
 

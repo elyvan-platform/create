@@ -40,6 +40,12 @@
 			"kind": "string",
 			"description": "Comma-separated origins of the web apps allowed to call the auth routes.",
 			"example": "http://localhost:3001"
+		},
+		{
+			"name": "AUTH_REQUIRE_EMAIL_VERIFICATION",
+			"kind": "boolean",
+			"description": "Refuse sign-in until the email address is verified (with the email block).",
+			"default": "true"
 		}
 	],
 	"ci": {

@@ -77,9 +77,15 @@ that wiring cannot be written by either block alone.
 ## Consequences
 
 - Any pair of blocks can be integrated without editing files and without conditional code.
+- **Email verification** (amended 2026-10-19).
+  - With `auth`, the verification email is sent at sign-up.
+  - An unverified address cannot sign in, and sign-up returns no session.
+  - `AUTH_REQUIRE_EMAIL_VERIFICATION=false` turns the requirement off. The default is `true`: the
+    secure choice is the default, set explicitly in the environment (LES-007).
+  - Without the `email` block the flag has no effect, because no email can be sent.
+  - The `signUp` test helper marks addresses as verified, so the other layers' tests stay
+    independent of email.
 - **Not yet configurable.**
-  - Email verification is offered but not required at sign-in (`requireEmailVerification` stays
-    off).
   - The texts are plain and in English.
   - Invitation emails carry the invitation id for the web app to accept.
 - **Not exercised.** Resend's production path is type-checked but not exercised (no API key in CI).
