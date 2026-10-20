@@ -58,10 +58,16 @@ export async function createJobs(app: FastifyInstance): Promise<Jobs> {
 			if (definition.schedule === undefined) {
 				await boss.unschedule(definition.name);
 			} else {
-				const data = definition.data.parse(definition.schedule.data) as object;
-				await boss.schedule(definition.name, definition.schedule.cron, data, {
-					tz: definition.schedule.tz ?? "UTC",
-				});
+				// Checked here, stored as given: the worker parses (and transforms) it when it runs.
+				definition.data.parse(definition.schedule.data);
+				await boss.schedule(
+					definition.name,
+					definition.schedule.cron,
+					definition.schedule.data as object,
+					{
+						tz: definition.schedule.tz ?? "UTC",
+					},
+				);
 			}
 			if (!app.env.JOBS_WORKER) {
 				return;
@@ -87,10 +93,11 @@ export async function createJobs(app: FastifyInstance): Promise<Jobs> {
 		},
 		send: async (definition, data, options = {}) => {
 			await ensureQueue(definition);
-			const parsed = definition.data.parse(data) as object;
+			// Checked here, stored as given: the worker parses (and transforms) it when it runs.
+			definition.data.parse(data);
 			const id = await boss.send(
 				definition.name,
-				parsed,
+				data as object,
 				options.startAfter === undefined ? {} : { startAfter: options.startAfter },
 			);
 			if (id === null) {

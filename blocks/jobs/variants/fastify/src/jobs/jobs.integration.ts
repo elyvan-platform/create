@@ -53,6 +53,22 @@ describe("jobs", () => {
 		assert.deepEqual(received, [{ to: "ada@example.com" }]);
 	});
 
+	it("queues the data as sent and transforms it only when the job runs", async () => {
+		const received: number[] = [];
+		const job = defineJob({
+			name: queueName(),
+			data: z.object({ word: z.string().transform((word) => word.length) }),
+			handler: async ({ word }) => {
+				received.push(word);
+			},
+		});
+		await app.jobs.register(job);
+		const id = await app.jobs.send(job, { word: "four" });
+		assert.deepEqual((await app.jobs.boss.getJobById(job.name, id))?.data, { word: "four" });
+		await eventually(() => received.length === 1);
+		assert.deepEqual(received, [4]);
+	});
+
 	it("refuses to send data that does not match the schema", async () => {
 		const job = defineJob({
 			name: queueName(),
