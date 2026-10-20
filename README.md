@@ -86,6 +86,7 @@ elyvan add audit --app api             # append-only audit log in the transactio
 elyvan add email --app api             # Resend in production, Mailpit in development
 elyvan add storage --app api           # S3 / R2 with signed URLs, RustFS in development
 elyvan add github --app api            # also openrouter, telegram (clients and webhooks)
+elyvan add jobs --app api              # background jobs and cron schedules in PostgreSQL
 elyvan doctor                          # drift between elyvan.json, files and toolchain
 elyvan sync                            # regenerate elyvan's own files after upgrading elyvan
 ```

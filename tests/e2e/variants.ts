@@ -113,6 +113,8 @@ export const variants: readonly Variant[] = [
 			"--with",
 			"storage",
 			"--with",
+			"jobs",
+			"--with",
 			"ci",
 			"--with",
 			"docker",
@@ -128,7 +130,7 @@ export const variants: readonly Variant[] = [
 	{
 		id: "add-to-single",
 		args: ["--template", "fastify"],
-		add: [["vitest"]],
+		add: [["vitest"], ["jobs"]],
 		pr: true,
 	},
 	{
