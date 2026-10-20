@@ -46,3 +46,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0020](0020-jobs.md) | Background jobs on PostgreSQL with pg-boss | Proposed |
 | [0021](0021-audit.md) | Audit log written in the transaction of the change | Proposed |
 | [0022](0022-rate-limits-request-ids.md) | Rate limits, request ids and trusted proxies | Proposed |
+| [0023](0023-production-compose.md) | `docker-compose.prod.yml` for self-hosting | Proposed |

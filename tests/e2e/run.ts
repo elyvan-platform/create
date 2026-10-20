@@ -254,6 +254,52 @@ async function smoke(
 	}
 }
 
+/**
+ * `docker-compose.prod.yml` with every app's `.env.production` copied from its `.env.example` (the
+ * documented first step): validated, and with `up` started on free ports until every app is
+ * healthy, its `/ready` checked from the host, then removed with its volumes and images.
+ */
+async function productionCompose(
+	dir: string,
+	apps: Manifest["apps"],
+	up: boolean,
+): Promise<{ ok: boolean; output: string }> {
+	const file = ["compose", "-f", "docker-compose.prod.yml"];
+	const ports = new Map<string, number>();
+	const env: NodeJS.ProcessEnv = { POSTGRES_PASSWORD: "harness-only-password" };
+	for (const app of apps.filter((entry) => existsSync(join(dir, entry.path, "Dockerfile")))) {
+		writeFileSync(
+			join(dir, app.path, ".env.production"),
+			readFileSync(join(dir, app.path, ".env.example")),
+		);
+		const port = await freePort();
+		ports.set(app.name, port);
+		env[`${app.name.toUpperCase().replaceAll("-", "_")}_PORT`] = String(port);
+	}
+	const config = await exec("docker", [...file, "config", "-q"], dir, env);
+	if (config.code !== 0 || !up) {
+		return { ok: config.code === 0, output: config.output };
+	}
+	let output = config.output;
+	try {
+		const started = await exec("docker", [...file, "up", "-d", "--build", "--wait"], dir, env);
+		output += started.output;
+		if (started.code !== 0) {
+			return { ok: false, output };
+		}
+		let ok = true;
+		for (const [name, port] of ports) {
+			const response = await fetch(`http://127.0.0.1:${port}/ready`).catch(() => null);
+			const ready = response?.status === 200;
+			ok &&= ready;
+			output += `\n[harness] ${name}: /ready ${response?.status ?? "no answer"}`;
+		}
+		return { ok, output };
+	} finally {
+		await exec("docker", [...file, "down", "-v", "--rmi", "local"], dir, env);
+	}
+}
+
 async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]> {
 	const parent = mkdtempSync(join(tmpdir(), `elyvan-e2e-${variant.id}-`));
 	const dir = join(parent, variant.id);
@@ -283,9 +329,15 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 			console.error(tail(output).replace(/^/gm, "    | "));
 		}
 	};
-	const run = (name: string, command: string, args: readonly string[], cwd = dir) =>
+	const run = (
+		name: string,
+		command: string,
+		args: readonly string[],
+		cwd = dir,
+		env: NodeJS.ProcessEnv = {},
+	) =>
 		step(name, [command, ...args].join(" "), async () => {
-			const { code, output } = await exec(command, args, cwd);
+			const { code, output } = await exec(command, args, cwd, env);
 			return { ok: code === 0, output };
 		});
 
@@ -328,7 +380,8 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 			}
 		}
 		for (const script of variant.scripts ?? []) {
-			await run(script, "pnpm", [script]);
+			// A free port for Playwright's web server, whose default (3100) another process may hold.
+			await run(script, "pnpm", [script], dir, { E2E_PORT: String(await freePort()) });
 		}
 		await afterBuild();
 	} finally {
@@ -388,6 +441,14 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 					`  - ${app.name} (${app.template}): exported by build; device runtime not validated`,
 				);
 			}
+		}
+		if (existsSync(join(dir, "docker-compose.prod.yml"))) {
+			const up = variant.production === true;
+			await step(
+				"production compose",
+				`docker compose -f docker-compose.prod.yml ${up ? "up --build --wait + GET /ready" : "config"}`,
+				() => productionCompose(dir, manifest?.apps ?? [], up),
+			);
 		}
 	}
 

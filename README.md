@@ -92,6 +92,9 @@ elyvan doctor                          # drift between elyvan.json, files and to
 elyvan sync                            # regenerate elyvan's own files after upgrading elyvan
 ```
 
+With `docker`, projects also get `docker-compose.prod.yml` for self-hosting (PostgreSQL, migrations
+and every app with a Dockerfile); `docs/development.md` in the project has the steps.
+
 Current status: Phases 1–4 of the [implementation plan](docs/plan/implementation-plan.md) —
 Fastify, Next.js, Astro and Expo templates in single-app and monorepo shapes, the AI kit, the
 workspace packages, the capabilities above (`database` and `sentry` support Fastify for now;

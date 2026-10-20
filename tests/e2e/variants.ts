@@ -9,6 +9,8 @@ export type Variant = {
 	readonly commands?: readonly (readonly string[])[];
 	/** `elyvan add` invocations (arguments after `add`) run after `create`, with their own install. */
 	readonly add?: readonly (readonly string[])[];
+	/** Starts `docker-compose.prod.yml` and checks every app's `/ready` (otherwise only validated). */
+	readonly production?: boolean;
 };
 
 // The PR subset covers every template and both shapes; the rest runs nightly, on versions/
@@ -196,6 +198,7 @@ export const variants: readonly Variant[] = [
 		],
 		add: [["docker"], ["railway"]],
 		pr: false,
+		production: true,
 		scripts: ["railway:typecheck"],
 	},
 	{ id: "fastify-single-minimal", args: ["--template", "fastify", "--ai", "none"], pr: false },

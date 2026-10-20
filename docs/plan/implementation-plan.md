@@ -106,6 +106,7 @@ Each `block.json` declares: supported templates, required blocks, files, npm dep
   `observability` (request ids), then two-factor in the sign-in clients.
 - `audit`: an append-only audit log written in the transaction of each change (ADR 0021).
 - Request ids and trusted proxies in the Fastify template, and the `rate-limit` block (ADR 0022).
+- `docker-compose.prod.yml` for self-hosting, promised by discovery §2.6 (ADR 0023).
 
 ## 4. Cross-cutting
 

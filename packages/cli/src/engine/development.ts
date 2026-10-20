@@ -22,6 +22,8 @@ export type Development = {
 	readonly apps: readonly DevelopmentApp[];
 	/** Scripts of project-wide blocks, run from the root. */
 	readonly project: readonly DevelopmentScript[];
+	/** Apps in `docker-compose.prod.yml`, with whether each uses the database. */
+	readonly production: readonly { readonly path: string; readonly database: boolean }[];
 };
 
 function run(path: string, script: string): string {
@@ -37,7 +39,7 @@ function scriptTable(path: string, scripts: readonly DevelopmentScript[]): strin
 }
 
 export function renderDevelopment(development: Development): string {
-	const { services, apps, project } = development;
+	const { services, apps, project, production } = development;
 	const firstRun = [
 		"pnpm install",
 		...apps
@@ -97,6 +99,37 @@ export function renderDevelopment(development: Development): string {
 		if (rootScripts.length > 0) {
 			lines.push("", "### Project", "", ...scriptTable(".", rootScripts));
 		}
+	}
+	if (production.length > 0) {
+		const envFile = (path: string) =>
+			path === "." ? ".env.production" : `${path}/.env.production`;
+		lines.push(
+			"",
+			"## Self-hosting",
+			"",
+			"`docker-compose.prod.yml` runs the apps from their Dockerfiles on any host with Docker:",
+			"",
+			"```bash",
+			...production.map((app) =>
+				app.path === "."
+					? "cp .env.example .env.production"
+					: `cp ${app.path}/.env.example ${envFile(app.path)}`,
+			),
+			...(production.some((app) => app.database)
+				? ['echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> .env']
+				: []),
+			"docker compose -f docker-compose.prod.yml up -d --build --wait",
+			"```",
+			"",
+			"Fill in each `.env.production` first (secrets, public URLs); never commit them.",
+			...(production.some((app) => app.database)
+				? [
+						"PostgreSQL keeps its data in the `postgres-data` volume, and migrations run before each app",
+						"that uses it starts.",
+					]
+				: []),
+			"Each app listens on the host port in its `<APP>_PORT` variable (3000, 3001… by default).",
+		);
 	}
 	return `${lines.join("\n")}\n`;
 }
