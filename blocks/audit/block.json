@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "audit",
+	"kind": "capability",
+	"title": "Audit log",
+	"description": "Append-only audit events written in the same transaction as the change, with sanitised data and a superuser read API.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"requires": ["auth"],
+	"skills": ["auth"],
+	"afterInstall": ["db:generate"]
+}

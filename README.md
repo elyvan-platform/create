@@ -82,6 +82,7 @@ elyvan add package api-client          # domain, api-client, ui, mobile-ui
 elyvan add database --app api          # vitest, database, docker, railway, ci, sentry, playwright
 elyvan add permissions --app api       # auth, security, tenancy, permissions (Better Auth)
 elyvan add web-auth --app web          # sign-in pages for Next.js; mobile-auth for Expo
+elyvan add audit --app api             # append-only audit log in the transaction of each change
 elyvan add email --app api             # Resend in production, Mailpit in development
 elyvan add storage --app api           # S3 / R2 with signed URLs, RustFS in development
 elyvan add github --app api            # also openrouter, telegram (clients and webhooks)
