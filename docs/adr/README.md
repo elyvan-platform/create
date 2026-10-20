@@ -45,3 +45,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0019](0019-auth-clients.md) | Sign-in clients for Next.js and Expo | Proposed |
 | [0020](0020-jobs.md) | Background jobs on PostgreSQL with pg-boss | Proposed |
 | [0021](0021-audit.md) | Audit log written in the transaction of the change | Proposed |
+| [0022](0022-rate-limits-request-ids.md) | Rate limits, request ids and trusted proxies | Proposed |

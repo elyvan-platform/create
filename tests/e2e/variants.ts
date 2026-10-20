@@ -86,6 +86,8 @@ export const variants: readonly Variant[] = [
 			"--with",
 			"audit",
 			"--with",
+			"rate-limit",
+			"--with",
 			"ci",
 		],
 		pr: true,
@@ -100,6 +102,7 @@ export const variants: readonly Variant[] = [
 			["security"],
 			["permissions"],
 			["audit"],
+			["rate-limit"],
 		],
 		pr: false,
 	},
@@ -130,7 +133,7 @@ export const variants: readonly Variant[] = [
 	{
 		id: "add-to-single",
 		args: ["--template", "fastify"],
-		add: [["vitest"], ["jobs"]],
+		add: [["vitest"], ["jobs"], ["rate-limit"]],
 		pr: true,
 	},
 	{

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import {
 	type FastifyInstance,
@@ -79,10 +80,29 @@ function registrationOrder(plugins: readonly FastifyPluginAsync[]): FastifyPlugi
 	return order;
 }
 
+/** A caller's `x-request-id` is kept when it is a plain token; anything else gets a new id. */
+const requestIdPattern = /^[\w.:-]{1,128}$/;
+
 /** Builds the app and registers every module in `src/plugins/` (see `registrationOrder`). */
 export async function buildApp({ env, server = {} }: BuildOptions): Promise<FastifyInstance> {
-	const app = fastify(server);
+	const options: FastifyServerOptions = {
+		// Behind N proxies (a load balancer, Railway's edge), the client IP is N hops back in
+		// X-Forwarded-For; with 0 the header is ignored, as anyone can send it.
+		trustProxy: (_address, hop) => hop < env.TRUST_PROXY_HOPS,
+		requestIdHeader: false,
+		requestIdLogLabel: "requestId",
+		genReqId: (request) => {
+			const id = request.headers["x-request-id"];
+			return typeof id === "string" && requestIdPattern.test(id) ? id : randomUUID();
+		},
+		...server,
+	};
+	const app = fastify(options);
 	app.decorate("env", env);
+	// Every response names its request id, so a client error can be found in the logs.
+	app.addHook("onSend", async (request, reply) => {
+		reply.header("x-request-id", request.id);
+	});
 	app.decorate("readinessChecks", []);
 	const files = (await readdir(pluginsDir)).filter((file) => pluginFile.test(file)).sort();
 	const plugins: FastifyPluginAsync[] = [];

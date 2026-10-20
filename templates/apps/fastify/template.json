@@ -40,6 +40,12 @@
 			"values": ["fatal", "error", "warn", "info", "debug", "trace", "silent"],
 			"description": "Minimum level of the logs the server writes.",
 			"default": "info"
+		},
+		{
+			"name": "TRUST_PROXY_HOPS",
+			"kind": "int",
+			"description": "Proxies in front of the app trusted for the client IP (0: none).",
+			"default": "0"
 		}
 	]
 }

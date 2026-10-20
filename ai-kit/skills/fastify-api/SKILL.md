@@ -37,6 +37,39 @@ Execution guide for the Fastify app. `AGENTS.md` keeps precedence.
 - Throw or return explicit HTTP errors (`reply.code(404).send({ … })`). Never turn a failure into
   an empty success, and distinguish auth errors (401/403) from technical ones (5xx).
 - Use `request.log` / `app.log` (pino) with structured fields; never log secrets or tokens.
+- Every log line of a request carries `requestId`, and every response sends it back as
+  `x-request-id`. A caller's `x-request-id` (e.g. from the api-client package or the web proxy) is
+  kept when it is a plain token, so one id follows a request across apps. Quote it in error
+  reports.
+
+## Client IP and proxies
+
+`request.ip` is the socket address unless `TRUST_PROXY_HOPS` says how many proxies stand in front
+of the app (a load balancer, the platform's edge); then it is read from `X-Forwarded-For`. Set it
+to the real number in production: too low and every client shares the proxy's IP (rate limits,
+audit), too high and clients can choose their IP. Check the platform's documentation for its
+number of hops.
+
+## Rate limits (`rate-limit` block)
+
+Every route except `/health`, `/ready` and `/version` is limited per client IP
+(`RATE_LIMIT_MAX` per `RATE_LIMIT_WINDOW_SECONDS`); a refused request gets 429
+`{ "error": "rate_limited" }` with `Retry-After`. Give expensive or abusable routes their own
+limit, with a unique `name`:
+
+```ts
+import { limit } from "../rate-limit/limit.ts";
+
+app.post("/exports", {
+  preHandler: [app.authenticate, limit(app, {
+    name: "exports", max: 5, windowSeconds: 3600,
+    key: (request) => identityOf(request).userId,
+  })],
+}, handler);
+```
+
+With `auth`, sign-in, sign-up and password reset also allow 10 attempts per 15 minutes per account
+and IP. Counters are in memory, per instance.
 
 ## Configuration
 
