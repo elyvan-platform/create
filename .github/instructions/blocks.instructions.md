@@ -13,7 +13,7 @@ applyTo: "blocks/**"
 | Kind | Examples |
 |---|---|
 | Packages | `config`, `domain`, `api-client`, `ui`, `mobile-ui` |
-| Tooling capabilities | `vitest`, `playwright`, `database`, `docker`, `railway`, `ci`, `sentry` |
+| Tooling capabilities | `vitest`, `playwright`, `database`, `docker`, `railway`, `ci`, `sentry`, `jobs` |
 | Service capabilities | `email`, `storage` |
 | Integrations | `openrouter`, `telegram`, `github` |
 | Auth (Better Auth, ADR 0015) | `auth`, `security`, `tenancy`, `permissions` |

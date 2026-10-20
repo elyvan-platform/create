@@ -10,6 +10,7 @@
 		"vitest-testing": "stack",
 		"database": "stack",
 		"auth": "stack",
+		"jobs": "stack",
 		"framing-review": "process",
 		"spec-review": "process",
 		"plan-review": "process",

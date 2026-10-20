@@ -102,6 +102,8 @@ Each `block.json` declares: supported templates, required blocks, files, npm dep
 - Email verification required at sign-in when `auth` has the `email` block (ADR 0016, amended).
 - Sign-in clients for the API's auth layers: `web-auth` (Next.js) and `mobile-auth` (Expo)
   (ADR 0019).
+- Production capabilities, in this order: `jobs` (ADR 0020), `audit`, `rate-limit`,
+  `observability` (request ids), then two-factor in the sign-in clients.
 
 ## 4. Cross-cutting
 

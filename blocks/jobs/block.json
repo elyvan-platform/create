@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "jobs",
+	"kind": "capability",
+	"title": "Background jobs",
+	"description": "Background jobs and cron schedules in PostgreSQL (pg-boss), with typed definitions, retries and graceful shutdown.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"requires": ["database"],
+	"skills": ["jobs"],
+	"dependencies": ["@opentelemetry/api", "fastify-plugin", "pg-boss"],
+	"scripts": {
+		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
+	},
+	"scriptDescriptions": {
+		"test:integration": "Run the integration tests against the development services"
+	},
+	"env": [
+		{
+			"name": "JOBS_WORKER",
+			"kind": "boolean",
+			"description": "Run job handlers in this process; false only sends jobs.",
+			"default": "true"
+		}
+	],
+	"ci": {
+		"steps": [
+			{
+				"name": "Integration tests",
+				"run": "pnpm -r --if-present run test:integration",
+				"phase": "verify"
+			}
+		]
+	}
+}
