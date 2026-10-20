@@ -10,3 +10,6 @@
   and key, and the backup codes.
 - **Superusers.** Those who still need a second factor are sent there by `requireIdentity()`.
   `getSession()` tells that state apart.
+
+The `auth` block answers `GET /auth/features` (`{ twoFactor }`), so `web-auth` offers
+two-factor setup only when the API has `security`.

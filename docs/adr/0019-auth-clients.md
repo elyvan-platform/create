@@ -99,6 +99,10 @@ Constraints:
      - confirms the password (`two-factor/enable`);
      - shows the `otpauth://` link, the key and the backup codes;
      - turns two-factor on with the first code.
+   - **Only when offered.** The web app cannot know the API's blocks, so the `auth` block now
+     answers `GET /auth/features` with `{ twoFactor }`, read from the configured Better Auth
+     plugins. The pages offer enrolment only when it is true. An API without the route (older
+     projects) offers none (review of PR #16).
    - **No QR code.** It would need a dependency; authenticator apps accept the link or the key.
    - **Left out.** Turning two-factor off and regenerating backup codes need a step-up (ADR 0015),
      and stay out.

@@ -35,6 +35,11 @@ describe("security", () => {
 	const stepUp = (token: string, body: Record<string, string>) =>
 		app.inject({ method: "POST", url: "/step-up", headers: bearer(token), payload: body });
 
+	it("tells clients that two-factor authentication is available", async () => {
+		const response = await app.inject({ method: "GET", url: "/auth/features" });
+		assert.deepEqual(response.json(), { twoFactor: true });
+	});
+
 	it("leaves users without a second factor alone", async () => {
 		const account = await signUp(app);
 		assert.equal((await me(account.token)).statusCode, 200);

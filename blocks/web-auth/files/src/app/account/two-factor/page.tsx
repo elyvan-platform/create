@@ -1,14 +1,22 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { getSession } from "../../../auth/server.ts";
+import { getFeatures, getSession } from "../../../auth/server.ts";
 import { EnrolForm } from "./enrol-form.tsx";
 
 export const dynamic = "force-dynamic";
 
 export default async function TwoFactorSetupPage(): Promise<ReactNode> {
-	const session = await getSession();
+	const [session, features] = await Promise.all([getSession(), getFeatures()]);
 	if (session.status === "signed-out") {
 		redirect("/sign-in");
+	}
+	if (!features.twoFactor) {
+		return (
+			<main>
+				<h1>Two-factor authentication</h1>
+				<p>This server does not offer two-factor authentication.</p>
+			</main>
+		);
 	}
 	if (session.status === "signed-in" && session.identity.twoFactorEnabled) {
 		return (

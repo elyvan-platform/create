@@ -94,7 +94,8 @@ await app.db.transaction(async (tx) => {
 
 - **Next.js (`web-auth`)** — `src/app/api/auth/[...path]/route.ts` forwards `/api/auth/*` to
   `API_URL`, so the session cookie belongs to the web app. Server code calls the API on the user's
-  behalf with `sessionHeaders()` from `src/auth/server.ts`; `getSession()`, `getIdentity()` and
+  behalf with `sessionHeaders()` from `src/auth/server.ts`; `getFeatures()` reads the API's
+  `GET /auth/features` (`{ twoFactor }`) to decide what to offer; `getSession()`, `getIdentity()` and
   `requireIdentity()` read `GET /me` (`requireIdentity()` sends a superuser without a second factor
   to `/account/two-factor`). Browser code uses `src/auth/client.ts`. Pages: `/sign-in`,
   `/sign-in/two-factor` (TOTP or backup code), `/sign-up`, `/forgot-password`, `/reset-password`,

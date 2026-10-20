@@ -41,6 +41,24 @@ export async function getSession(): Promise<SessionState> {
 	return { status: "signed-in", identity: body as Identity };
 }
 
+export type Features = {
+	/** The API offers two-factor authentication (its `security` block). */
+	readonly twoFactor: boolean;
+};
+
+/** What the API's configuration offers (`GET /auth/features`); an API without the route offers none. */
+export async function getFeatures(): Promise<Features> {
+	const response = await fetch(new URL("/auth/features", loadEnv().API_URL), { cache: "no-store" });
+	if (response.status === 404) {
+		return { twoFactor: false };
+	}
+	if (!response.ok) {
+		throw new Error(`GET /auth/features failed with ${response.status}.`);
+	}
+	const body = (await response.json()) as Partial<Features>;
+	return { twoFactor: body.twoFactor === true };
+}
+
 /** The signed-in user, or `null` without a valid session (or before a required enrolment). */
 export async function getIdentity(): Promise<Identity | null> {
 	const session = await getSession();
