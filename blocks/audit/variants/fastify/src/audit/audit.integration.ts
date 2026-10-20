@@ -126,6 +126,9 @@ describe("audit", () => {
 				email: "ada@example.com",
 				contact: "write to ada@example.com",
 				origin: "10.0.0.1",
+				peer: "2001:db8::1",
+				via: "connected from [fe80::1]:443",
+				at: "12:30",
 				nested: { sessionToken: "abc", count: 3 },
 			},
 			before: { plan: "basic" },
@@ -134,7 +137,7 @@ describe("audit", () => {
 		const [event] = await eventsFor(app, entityId);
 		assert.equal(event?.actorType, "system");
 		assert.equal(event?.actorId, "jobs:test");
-		assert.deepEqual(event?.metadata, { reason: "renewal", nested: { count: 3 } });
+		assert.deepEqual(event?.metadata, { reason: "renewal", at: "12:30", nested: { count: 3 } });
 		assert.deepEqual(event?.before, { plan: "basic" });
 		assert.deepEqual(event?.after, { plan: "pro" });
 	});
@@ -180,5 +183,7 @@ describe("audit", () => {
 		);
 		assert.equal(second.next, null);
 		assert.equal((await read("&cursor=not-a-cursor")).statusCode, 400);
+		const forged = Buffer.from(`${new Date().toISOString()}|not-a-uuid`).toString("base64url");
+		assert.equal((await read(`&cursor=${forged}`)).statusCode, 400);
 	});
 });

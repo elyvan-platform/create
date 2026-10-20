@@ -6,11 +6,19 @@ const filters = ["tenantId", "actorId", "entityType", "entityId", "action"] as c
 
 type Query = Partial<Record<(typeof filters)[number] | "cursor" | "limit", string>>;
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Opaque cursor: the creation time and id of the last event of the previous page. */
 function decodeCursor(cursor: string): { createdAt: Date; id: string } | null {
-	const [time, id] = Buffer.from(cursor, "base64url").toString().split("|");
+	const parts = Buffer.from(cursor, "base64url").toString().split("|");
+	const [time, id] = parts;
 	const createdAt = new Date(time ?? "");
-	return id === undefined || Number.isNaN(createdAt.getTime()) ? null : { createdAt, id };
+	return parts.length !== 2 ||
+		id === undefined ||
+		!uuid.test(id) ||
+		Number.isNaN(createdAt.getTime())
+		? null
+		: { createdAt, id };
 }
 
 /** `GET /admin/audit-events`: superusers read the log, newest first, filtered and paginated. */

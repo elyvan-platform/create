@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 import type { FastifyRequest } from "fastify";
 import type { Database } from "../db/client.ts";
 import { auditEvent } from "../db/schema/audit.ts";
@@ -53,6 +54,12 @@ const secretKey =
 const personalKey = /e-?mail|phone|ip[-_]?address|^ip$/i;
 const emailValue = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const ipv4Value = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
+/** Splits text into the words an IPv6 address can be (`[2001:db8::1]:443` gives `2001:db8::1`). */
+const separators = /[\s,;()[\]{}"'<>=/]+/;
+
+function containsIp(value: string): boolean {
+	return ipv4Value.test(value) || value.split(separators).some((word) => isIP(word) !== 0);
+}
 
 /** Drops secret and personal fields, and strings that look like emails or IP addresses. */
 export function sanitize(value: unknown, depth = 0): unknown {
@@ -60,7 +67,7 @@ export function sanitize(value: unknown, depth = 0): unknown {
 		return undefined;
 	}
 	if (typeof value === "string") {
-		return emailValue.test(value) || ipv4Value.test(value) ? undefined : value.slice(0, 2000);
+		return emailValue.test(value) || containsIp(value) ? undefined : value.slice(0, 2000);
 	}
 	if (Array.isArray(value)) {
 		return value
