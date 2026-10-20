@@ -24,9 +24,15 @@ compose was never generated. A project could therefore deploy only to Railway or
      - the data lives in the `postgres-data` volume, mounted at `/var/lib/postgresql`, as the
        PostgreSQL 18 image declares;
      - there are no host ports, a `pg_isready` healthcheck and `restart: unless-stopped`.
+   - **One database per app** (review of PR #17). Two apps in one database would share tables and
+     Drizzle's database-wide migration journal. Each app therefore gets its own database, named
+     after it:
+     - a one-shot `postgres-databases` service creates the missing ones with the image's `psql`
+       and `createdb`, so it is idempotent;
+     - each app's `DATABASE_URL` names its own database.
    - **Migrations.** Each app that uses the database gets a one-shot `<app>-migrate` service:
      - it uses the same image and env file, and runs `pnpm db:migrate`;
-     - it waits for a healthy PostgreSQL;
+     - it waits for `postgres-databases` to complete;
      - the app starts only after it completed successfully (`service_completed_successfully`).
      - Migrations stay the drizzle-kit ones (LES-008).
    - **Apps.**
@@ -37,6 +43,9 @@ compose was never generated. A project could therefore deploy only to Railway or
        order.
      - **Health and restarts.** A Node `fetch` of `/ready` is the healthcheck (the images have no
        curl), with `restart: unless-stopped`.
+   - **Reserved names.** An app named `postgres`, `postgres-databases` or `<app>-migrate` would
+     collide with a generated service, so the engine refuses it with an error asking to rename the
+     app.
    - **Not included.** The development stand-ins (Mailpit, RustFS) are left out, because
      production uses the providers (Resend, S3 or R2) through the env files. So is a reverse proxy
      or TLS: the host terminates TLS in front of the published ports.
@@ -58,7 +67,12 @@ compose was never generated. A project could therefore deploy only to Railway or
     survived `down` and `up` (the volume persists).
   - **A Fastify app with `auth` and `docker`:** `<app>-migrate` applied the Better Auth migration,
     and a sign-up through the published port stored the user.
-  - **Unit tests:** the file is generated only with Docker, and migrations come first.
+  - **Two Fastify apps with `auth` (the same `user` table) and `docker`:**
+    - both migration services applied their migrations in their own database;
+    - a sign-up on each app stored its user in that app's database only;
+    - a second `up` reran the one-shot services successfully.
+  - **Unit tests:** the file is generated only with Docker, migrations come first, each app gets
+    its own database, and reserved names are refused.
   - **Harness:** the new production compose step passes.
 - **Two services share one image.** Each app and its migration service declare the same image
   tag, so the build runs twice from the cache.

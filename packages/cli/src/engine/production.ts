@@ -4,7 +4,8 @@ import { generatedHeader } from "./services.js";
 
 // `docker-compose.prod.yml` (ADR 0023): self-hosting with the same Dockerfiles Railway uses. One
 // service per app with a Dockerfile, a one-shot `<app>-migrate` before each app that uses the
-// database, and PostgreSQL on a named volume when any of them does. Engine-owned.
+// database, and PostgreSQL on a named volume when any of them does, with one database per app so
+// each keeps its own migration history. Engine-owned.
 
 export const productionComposePath = "docker-compose.prod.yml";
 
@@ -37,8 +38,23 @@ export function renderProductionCompose(
 	if (usesDatabase && postgresTag === undefined) {
 		throw new EngineError("The postgres image has no tag in versions/matrix.json.");
 	}
-	// biome-ignore lint/suspicious/noTemplateCurlyInString: Compose interpolation, not a template.
-	const databaseUrl = "postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres";
+	const databaseApps = apps.filter((app) => app.database).map((app) => app.name);
+	const generated = new Set([
+		...(usesDatabase ? ["postgres", "postgres-databases"] : []),
+		...databaseApps.map((name) => `${name}-migrate`),
+	]);
+	for (const app of apps) {
+		if (generated.has(app.name)) {
+			throw new EngineError(
+				`App ${app.name} has the name of a service docker-compose.prod.yml generates; rename the app.`,
+			);
+		}
+	}
+	// One database per app, named after it: two apps never share tables or migration history.
+	const databaseUrl = (app: string) =>
+		`postgres://postgres:\${POSTGRES_PASSWORD}@postgres:5432/${app}`;
+	// Creates each app's database when it does not exist yet (`$$` is a literal `$` for compose).
+	const createDatabases = `for db in ${databaseApps.join(" ")}; do psql -h postgres -U postgres -tAc "select 1 from pg_database where datname = '$$db'" | grep -q 1 || createdb -h postgres -U postgres "$$db"; done`;
 	const lines = [
 		generatedHeader,
 		"#",
@@ -46,8 +62,9 @@ export function renderProductionCompose(
 		"# (start from .env.example; never commit it).",
 		...(usesDatabase
 			? [
-					"# PostgreSQL keeps its data in the postgres-data volume; set POSTGRES_PASSWORD in the .env",
-					"# next to this file. DATABASE_URL is set here, and migrations run before each app starts.",
+					"# PostgreSQL keeps its data in the postgres-data volume, one database per app; set",
+					"# POSTGRES_PASSWORD in the .env next to this file. DATABASE_URL is set here, and migrations",
+					"# run before each app starts.",
 				]
 			: []),
 		...(apps.length > 1
@@ -76,6 +93,16 @@ export function renderProductionCompose(
 			"      timeout: 5s",
 			"      retries: 10",
 			"    restart: unless-stopped",
+			"  postgres-databases:",
+			`    image: postgres:${postgresTag}`,
+			"    environment:",
+			// biome-ignore lint/suspicious/noTemplateCurlyInString: Compose interpolation, not a template.
+			'      PGPASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"',
+			`    command: ["sh", "-c", ${quote(createDatabases)}]`,
+			"    depends_on:",
+			"      postgres:",
+			"        condition: service_healthy",
+			'    restart: "no"',
 		);
 	}
 	apps.forEach((app, index) => {
@@ -90,7 +117,7 @@ export function renderProductionCompose(
 			`      - ${envFile}`,
 		];
 		const database = app.database
-			? ["    environment:", `      DATABASE_URL: ${quote(databaseUrl)}`]
+			? ["    environment:", `      DATABASE_URL: ${quote(databaseUrl(app.name))}`]
 			: [];
 		if (app.database) {
 			lines.push(
@@ -99,8 +126,8 @@ export function renderProductionCompose(
 				...database,
 				'    command: ["pnpm", "db:migrate"]',
 				"    depends_on:",
-				"      postgres:",
-				"        condition: service_healthy",
+				"      postgres-databases:",
+				"        condition: service_completed_successfully",
 				'    restart: "no"',
 			);
 		}
