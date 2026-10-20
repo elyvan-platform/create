@@ -39,7 +39,7 @@
 			"name": "AUTH_TRUSTED_ORIGINS",
 			"kind": "string",
 			"description": "Comma-separated origins of the web apps allowed to call the auth routes.",
-			"example": "http://localhost:3001"
+			"default": "http://localhost:3001"
 		},
 		{
 			"name": "AUTH_REQUIRE_EMAIL_VERIFICATION",

@@ -120,8 +120,8 @@ tests.
   The E2E variants are `fastify-auth` (create, PR subset) and `add-auth-to-monorepo`, which adds
   the four layers one by one to a monorepo and builds Docker images.
 - **Not covered.**
-  - Web (Next.js) and Expo client integration. The Expo client on SDK 58 remains unverified
-    (ADR 0014, #16).
+  - Web (Next.js) and Expo client integration (since added by ADR 0019; the Expo client is not
+    validated on a device).
   - Email verification and invitation emails, which need the `email` block (Phase 5).
   - Rate limiting is Better Auth's default, active only in production.
 - **Known limitations.**

@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 1,
+	"id": "web-auth",
+	"kind": "capability",
+	"title": "Web sign-in",
+	"description": "Sign-in, sign-up, password reset and account pages for an API with the auth block, through a same-origin proxy.",
+	"target": "app",
+	"supports": {
+		"templates": ["nextjs"],
+		"shapes": ["single", "monorepo"]
+	},
+	"skills": ["auth"],
+	"scripts": {
+		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
+	},
+	"scriptDescriptions": {
+		"test:integration": "Run the integration tests (node --test)"
+	},
+	"env": [
+		{
+			"name": "API_URL",
+			"kind": "url",
+			"description": "URL of the API with the auth block; /api/auth/* is forwarded to it.",
+			"default": "http://localhost:3000"
+		}
+	],
+	"ci": {
+		"steps": [
+			{
+				"name": "Integration tests",
+				"run": "pnpm -r --if-present run test:integration",
+				"phase": "verify"
+			}
+		]
+	}
+}

@@ -137,6 +137,36 @@ export const variants: readonly Variant[] = [
 		pr: true,
 	},
 	{
+		id: "auth-clients",
+		args: [
+			"--app",
+			"api:fastify",
+			"--app",
+			"web:nextjs",
+			"--app",
+			"mobile:expo",
+			"--with",
+			"auth",
+			"--with",
+			"email",
+			"--with",
+			"web-auth",
+			"--with",
+			"mobile-auth",
+		],
+		pr: true,
+	},
+	{
+		id: "add-auth-clients",
+		args: ["--app", "api:fastify", "--app", "web:nextjs", "--app", "mobile:expo"],
+		add: [
+			["auth", "--app", "api"],
+			["web-auth", "--app", "web"],
+			["mobile-auth", "--app", "mobile"],
+		],
+		pr: false,
+	},
+	{
 		id: "docker-monorepo",
 		args: [
 			"--app",

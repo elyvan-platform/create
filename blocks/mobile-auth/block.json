@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "mobile-auth",
+	"kind": "capability",
+	"title": "Mobile sign-in",
+	"description": "Sign-in, sign-up and account screens for an API with the auth block; the session token lives in SecureStore.",
+	"target": "app",
+	"supports": {
+		"templates": ["expo"],
+		"shapes": ["single", "monorepo"]
+	},
+	"skills": ["auth"],
+	"dependencies": ["expo-secure-store"],
+	"env": [
+		{
+			"name": "EXPO_PUBLIC_API_URL",
+			"kind": "url",
+			"description": "URL of the API with the auth block, as the device reaches it.",
+			"default": "http://localhost:3000"
+		}
+	]
+}

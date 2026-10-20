@@ -99,6 +99,9 @@ Each `block.json` declares: supported templates, required blocks, files, npm dep
 
 - A generated `docs/development.md` (first run, services, scripts), kept up to date by `add`.
 - `elyvan sync`: regenerate the engine-owned files after an upgrade of elyvan (ADR 0018).
+- Email verification required at sign-in when `auth` has the `email` block (ADR 0016, amended).
+- Sign-in clients for the API's auth layers: `web-auth` (Next.js) and `mobile-auth` (Expo)
+  (ADR 0019).
 
 ## 4. Cross-cutting
 

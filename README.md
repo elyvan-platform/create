@@ -81,6 +81,7 @@ elyvan add app web --template nextjs   # monorepos
 elyvan add package api-client          # domain, api-client, ui, mobile-ui
 elyvan add database --app api          # vitest, database, docker, railway, ci, sentry, playwright
 elyvan add permissions --app api       # auth, security, tenancy, permissions (Better Auth)
+elyvan add web-auth --app web          # sign-in pages for Next.js; mobile-auth for Expo
 elyvan add email --app api             # Resend in production, Mailpit in development
 elyvan add storage --app api           # S3 / R2 with signed URLs, RustFS in development
 elyvan add github --app api            # also openrouter, telegram (clients and webhooks)
@@ -93,7 +94,8 @@ Fastify, Next.js, Astro and Expo templates in single-app and monorepo shapes, th
 workspace packages, the capabilities above (`database` and `sentry` support Fastify for now;
 `playwright` supports Next.js and Astro) and the authentication layers for Fastify: sessions and
 platform roles (`auth`), TOTP with step-up (`security`), tenants (`tenancy`) and tenant
-permissions (`permissions`), each with integration tests (`pnpm test:integration`).
+permissions (`permissions`), each with integration tests (`pnpm test:integration`), and the
+sign-in clients for Next.js (`web-auth`) and Expo (`mobile-auth`).
 
 ## Development
 
@@ -171,9 +173,9 @@ Beyond templates, Elyvan Create aims to provide reusable capabilities that can b
 
 | Capability | Planned scope |
 |---|---|
-| Authentication | JWT, rotating refresh tokens, session management, logout and revocation |
-| Web Authentication | Auth.js integration and API session bridging |
-| Mobile Authentication | Expo SecureStore, token lifecycle and session recovery |
+| Authentication | Better Auth sessions, platform roles, logout and immediate revocation |
+| Web Authentication | Sign-in pages and a same-origin proxy to the API (Next.js) |
+| Mobile Authentication | Expo SecureStore, bearer sessions and session recovery |
 | API Client | Shared HTTP transport, typed errors, request IDs and controlled refresh |
 | Database | PostgreSQL, Drizzle ORM, migrations and seeds |
 | Multi-tenancy | Tenant context, isolation and access boundaries |

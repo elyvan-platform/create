@@ -126,6 +126,563 @@ export type Env = z.infer<typeof envSchema>;
 }
 `;
 
+exports[`plan auth-clients > matches the file list snapshot 1`] = `
+[
+  ".editorconfig",
+  ".gitignore",
+  ".nvmrc",
+  "README.md",
+  "apps/api/.env.example",
+  "apps/api/drizzle.config.ts",
+  "apps/api/package.json",
+  "apps/api/scripts/auth-promote.ts",
+  "apps/api/scripts/db-migrate.ts",
+  "apps/api/scripts/env-example.ts",
+  "apps/api/src/app.ts",
+  "apps/api/src/auth/auth.integration.ts",
+  "apps/api/src/auth/auth.ts",
+  "apps/api/src/auth/email.integration.ts",
+  "apps/api/src/auth/feature.ts",
+  "apps/api/src/auth/features/email.ts",
+  "apps/api/src/auth/identity.ts",
+  "apps/api/src/db/client.ts",
+  "apps/api/src/db/schema/auth.ts",
+  "apps/api/src/db/schema/index.ts",
+  "apps/api/src/email/email.integration.ts",
+  "apps/api/src/email/mailer.ts",
+  "apps/api/src/env/auth.ts",
+  "apps/api/src/env/database.ts",
+  "apps/api/src/env/define.ts",
+  "apps/api/src/env/email.ts",
+  "apps/api/src/env/fastify.ts",
+  "apps/api/src/env/index.ts",
+  "apps/api/src/env/load.ts",
+  "apps/api/src/instrument.ts",
+  "apps/api/src/plugins/auth.ts",
+  "apps/api/src/plugins/database.ts",
+  "apps/api/src/plugins/email.ts",
+  "apps/api/src/plugins/health.ts",
+  "apps/api/src/plugins/me.ts",
+  "apps/api/src/server.ts",
+  "apps/api/src/testing/auth.ts",
+  "apps/api/src/testing/mailpit.ts",
+  "apps/api/src/version.ts",
+  "apps/api/tsconfig.build.json",
+  "apps/api/tsconfig.json",
+  "apps/mobile/.env.example",
+  "apps/mobile/app.json",
+  "apps/mobile/package.json",
+  "apps/mobile/scripts/env-example.ts",
+  "apps/mobile/src/app/_layout.tsx",
+  "apps/mobile/src/app/account.tsx",
+  "apps/mobile/src/app/index.tsx",
+  "apps/mobile/src/app/sign-in.tsx",
+  "apps/mobile/src/app/sign-up.tsx",
+  "apps/mobile/src/auth/identity.ts",
+  "apps/mobile/src/auth/index.ts",
+  "apps/mobile/src/auth/secure-storage.ts",
+  "apps/mobile/src/auth/session.test.ts",
+  "apps/mobile/src/auth/session.ts",
+  "apps/mobile/src/env/define.ts",
+  "apps/mobile/src/env/index.ts",
+  "apps/mobile/src/env/load.ts",
+  "apps/mobile/src/env/mobile-auth.ts",
+  "apps/mobile/src/env/public.ts",
+  "apps/mobile/tsconfig.json",
+  "apps/web/.env.example",
+  "apps/web/next.config.ts",
+  "apps/web/package.json",
+  "apps/web/scripts/env-example.ts",
+  "apps/web/src/app/account/page.tsx",
+  "apps/web/src/app/account/sign-out-button.tsx",
+  "apps/web/src/app/api/auth/[...path]/route.ts",
+  "apps/web/src/app/forgot-password/forgot-password-form.tsx",
+  "apps/web/src/app/forgot-password/page.tsx",
+  "apps/web/src/app/health/route.ts",
+  "apps/web/src/app/layout.tsx",
+  "apps/web/src/app/page.tsx",
+  "apps/web/src/app/ready/route.ts",
+  "apps/web/src/app/reset-password/page.tsx",
+  "apps/web/src/app/reset-password/reset-password-form.tsx",
+  "apps/web/src/app/sign-in/page.tsx",
+  "apps/web/src/app/sign-in/sign-in-form.tsx",
+  "apps/web/src/app/sign-up/page.tsx",
+  "apps/web/src/app/sign-up/sign-up-form.tsx",
+  "apps/web/src/app/version/route.ts",
+  "apps/web/src/auth/client.ts",
+  "apps/web/src/auth/identity.ts",
+  "apps/web/src/auth/proxy.integration.ts",
+  "apps/web/src/auth/proxy.ts",
+  "apps/web/src/auth/server.ts",
+  "apps/web/src/env/define.ts",
+  "apps/web/src/env/index.ts",
+  "apps/web/src/env/load.ts",
+  "apps/web/src/env/web-auth.ts",
+  "apps/web/src/instrumentation.ts",
+  "apps/web/tsconfig.json",
+  "biome.json",
+  "docker-compose.yml",
+  "docs/development.md",
+  "elyvan.json",
+  "package.json",
+  "packages/config/README.md",
+  "packages/config/package.json",
+  "packages/config/tsconfig.base.json",
+  "pnpm-workspace.yaml",
+  "turbo.json",
+]
+`;
+
+exports[`plan auth-clients > matches the key file snapshots 1`] = `
+{
+  "apps/api/.env.example": "# Generated from the environment schema in src/env. Run \`pnpm env:example\` after changing it.
+
+# Port the server listens on.
+PORT=3000
+
+# Interface the server binds to.
+HOST=0.0.0.0
+
+# Minimum level of the logs the server writes.
+LOG_LEVEL=info
+
+# PostgreSQL connection string.
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres
+
+# Signs sessions and encrypts MFA secrets; at least 32 random characters.
+AUTH_SECRET=replace-with-at-least-32-random-characters
+
+# Public URL of this API; auth routes are served under /api/auth.
+AUTH_BASE_URL=http://localhost:3000
+
+# Comma-separated origins of the web apps allowed to call the auth routes.
+AUTH_TRUSTED_ORIGINS=http://localhost:3001
+
+# Refuse sign-in until the email address is verified (with the email block).
+AUTH_REQUIRE_EMAIL_VERIFICATION=true
+
+# Sender of every email, e.g. Acme <noreply@acme.com>.
+EMAIL_FROM=App <noreply@example.com>
+
+# smtp (Mailpit in development) or resend (production).
+EMAIL_TRANSPORT=smtp
+
+# SMTP server for EMAIL_TRANSPORT=smtp.
+SMTP_URL=smtp://localhost:1025
+
+# Resend API key; required for EMAIL_TRANSPORT=resend.
+# RESEND_API_KEY=re_123456789
+
+# Mailpit web UI and API (development inbox; the integration tests read it).
+MAILPIT_URL=http://localhost:8025
+",
+  "apps/api/package.json": "{
+	"name": "@acme/api",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "node --env-file-if-exists=.env --import ./src/instrument.ts --watch src/server.ts",
+		"build": "tsc -p tsconfig.build.json",
+		"start": "node --env-file-if-exists=.env --import ./dist/instrument.js dist/server.js",
+		"check": "biome check . && pnpm env:example --check",
+		"typecheck": "tsc -p tsconfig.json",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.ts",
+		"db:studio": "drizzle-kit studio",
+		"auth:promote": "node --env-file-if-exists=.env scripts/auth-promote.ts",
+		"test:integration": "node --env-file-if-exists=.env --test \\"src/**/*.integration.ts\\"",
+		"env:example": "node scripts/env-example.ts",
+		"test": "node --test"
+	},
+	"dependencies": {
+		"better-auth": "catalog:",
+		"drizzle-orm": "catalog:",
+		"fastify": "catalog:",
+		"fastify-plugin": "catalog:",
+		"nodemailer": "catalog:",
+		"pg": "catalog:",
+		"resend": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@acme/config": "workspace:*",
+		"@types/node": "catalog:",
+		"@types/pg": "catalog:",
+		"drizzle-kit": "catalog:",
+		"typescript": "catalog:"
+	}
+}
+",
+  "apps/api/src/env/fastify.ts": "import { envVar } from "./define.ts";
+
+export const fastifyEnv = {
+	PORT: envVar({
+		kind: "port",
+		description: "Port the server listens on.",
+		default: "3000",
+	}),
+	HOST: envVar({
+		kind: "string",
+		description: "Interface the server binds to.",
+		default: "0.0.0.0",
+	}),
+	LOG_LEVEL: envVar({
+		kind: "enum",
+		values: ["fatal", "error", "warn", "info", "debug", "trace", "silent"],
+		description: "Minimum level of the logs the server writes.",
+		default: "info",
+	}),
+};
+",
+  "apps/api/src/env/index.ts": "// Generated by elyvan: \`elyvan add\` rewrites this file from elyvan.json. Declare variables in
+// the files it imports.
+import { z } from "zod";
+import { authEnv } from "./auth.ts";
+import { databaseEnv } from "./database.ts";
+import { emailEnv } from "./email.ts";
+import { fastifyEnv } from "./fastify.ts";
+
+export const envSchema = z.object({
+	...fastifyEnv,
+	...databaseEnv,
+	...authEnv,
+	...emailEnv,
+});
+
+export type Env = z.infer<typeof envSchema>;
+",
+  "apps/api/src/instrument.ts": "// Generated by elyvan: \`elyvan add\` rewrites this file. Every module in src/instrument/ runs
+// before the app starts (\`node --import\`), e.g. to set up error tracking.
+export {};
+",
+  "apps/api/tsconfig.json": "{
+	"extends": "@acme/config/tsconfig.base.json",
+	"compilerOptions": {
+		"target": "ES2024",
+		"lib": ["ES2024"],
+		"module": "NodeNext",
+		"moduleResolution": "NodeNext",
+		"types": ["node"],
+		"rewriteRelativeImportExtensions": true,
+		"noEmit": true
+	},
+	"include": ["src", "scripts"]
+}
+",
+  "apps/mobile/.env.example": "# Generated from the environment schema in src/env. Run \`pnpm env:example\` after changing it.
+
+# URL of the API with the auth block, as the device reaches it.
+EXPO_PUBLIC_API_URL=http://localhost:3000
+",
+  "apps/mobile/package.json": "{
+	"name": "@acme/mobile",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"main": "expo-router/entry",
+	"scripts": {
+		"dev": "expo start",
+		"build": "expo export --platform ios --platform android",
+		"check": "biome check . && pnpm env:example --check",
+		"typecheck": "tsc --noEmit",
+		"env:example": "node scripts/env-example.ts",
+		"test": "node --test"
+	},
+	"dependencies": {
+		"expo": "catalog:",
+		"expo-constants": "catalog:",
+		"expo-linking": "catalog:",
+		"expo-router": "catalog:",
+		"expo-secure-store": "catalog:",
+		"expo-status-bar": "catalog:",
+		"react": "catalog:",
+		"react-native": "catalog:",
+		"react-native-safe-area-context": "catalog:",
+		"react-native-screens": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@acme/config": "workspace:*",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"typescript": "catalog:"
+	}
+}
+",
+  "apps/mobile/src/env/index.ts": "// Generated by elyvan: \`elyvan add\` rewrites this file from elyvan.json. Declare variables in
+// the files it imports.
+import { z } from "zod";
+import { mobileAuthEnv } from "./mobile-auth.ts";
+
+export const envSchema = z.object({
+	...mobileAuthEnv,
+});
+
+export type Env = z.infer<typeof envSchema>;
+",
+  "apps/mobile/src/env/public.ts": "// Generated by elyvan: \`elyvan add\` rewrites this file from elyvan.json. The bundler inlines
+// public variables only where they are read literally, so each one is listed here.
+export const publicEnv: Record<string, string | undefined> = {
+	EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
+};
+",
+  "apps/mobile/tsconfig.json": "{
+	"extends": ["expo/tsconfig.base", "@acme/config/tsconfig.base.json"],
+	"compilerOptions": {
+		"types": ["node"],
+		"allowImportingTsExtensions": true,
+		"noEmit": true
+	},
+	"include": ["**/*.ts", "**/*.tsx"],
+	"exclude": ["node_modules", "dist"]
+}
+",
+  "apps/web/.env.example": "# Generated from the environment schema in src/env. Run \`pnpm env:example\` after changing it.
+
+# URL of the API with the auth block; /api/auth/* is forwarded to it.
+API_URL=http://localhost:3000
+",
+  "apps/web/package.json": "{
+	"name": "@acme/web",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "next dev --port 3001",
+		"build": "next build",
+		"start": "next start",
+		"check": "biome check . && pnpm env:example --check",
+		"typecheck": "next typegen && tsc --noEmit",
+		"env:example": "node scripts/env-example.ts",
+		"test:integration": "node --env-file-if-exists=.env --test \\"src/**/*.integration.ts\\"",
+		"test": "node --test"
+	},
+	"dependencies": {
+		"next": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@acme/config": "workspace:*",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"typescript": "catalog:"
+	}
+}
+",
+  "apps/web/src/env/index.ts": "// Generated by elyvan: \`elyvan add\` rewrites this file from elyvan.json. Declare variables in
+// the files it imports.
+import { z } from "zod";
+import { webAuthEnv } from "./web-auth.ts";
+
+export const envSchema = z.object({
+	...webAuthEnv,
+});
+
+export type Env = z.infer<typeof envSchema>;
+",
+  "apps/web/tsconfig.json": "{
+	"extends": "@acme/config/tsconfig.base.json",
+	"compilerOptions": {
+		"target": "ES2022",
+		"lib": ["dom", "dom.iterable", "ES2024"],
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"jsx": "react-jsx",
+		"allowJs": true,
+		"esModuleInterop": true,
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+		"incremental": true,
+		"plugins": [
+			{
+				"name": "next"
+			}
+		]
+	},
+	"include": [
+		"next-env.d.ts",
+		"**/*.ts",
+		"**/*.tsx",
+		".next/types/**/*.ts",
+		".next/dev/types/**/*.ts"
+	],
+	"exclude": ["node_modules"]
+}
+",
+  "docker-compose.yml": "# Generated by elyvan from elyvan.json; \`elyvan add\` rewrites this file.
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.31.6
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD-SHELL", "/mailpit readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  postgres:
+    image: postgres:18.6-alpine
+    environment:
+      POSTGRES_PASSWORD: "postgres"
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+",
+  "elyvan.json": "{
+	"schemaVersion": 1,
+	"name": "acme",
+	"shape": "monorepo",
+	"scope": "@acme",
+	"generator": {
+		"cli": "0.0.0-test"
+	},
+	"apps": [
+		{
+			"name": "api",
+			"template": "fastify",
+			"path": "apps/api"
+		},
+		{
+			"name": "web",
+			"template": "nextjs",
+			"path": "apps/web"
+		},
+		{
+			"name": "mobile",
+			"template": "expo",
+			"path": "apps/mobile"
+		}
+	],
+	"packages": [
+		{
+			"name": "config",
+			"block": "config",
+			"path": "packages/config"
+		}
+	],
+	"blocks": [
+		{
+			"id": "database",
+			"target": "app",
+			"app": "api"
+		},
+		{
+			"id": "auth",
+			"target": "app",
+			"app": "api"
+		},
+		{
+			"id": "email",
+			"target": "app",
+			"app": "api"
+		},
+		{
+			"id": "env",
+			"target": "app",
+			"app": "api"
+		},
+		{
+			"id": "env",
+			"target": "app",
+			"app": "web"
+		},
+		{
+			"id": "env",
+			"target": "app",
+			"app": "mobile"
+		},
+		{
+			"id": "mobile-auth",
+			"target": "app",
+			"app": "mobile"
+		},
+		{
+			"id": "web-auth",
+			"target": "app",
+			"app": "web"
+		}
+	],
+	"ai": null
+}
+",
+  "package.json": "{
+	"name": "acme",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@12.14.0",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"dev": "turbo run dev",
+		"build": "turbo run build",
+		"check": "biome check . && turbo run check",
+		"typecheck": "turbo run typecheck",
+		"test": "turbo run test"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "catalog:",
+		"turbo": "catalog:"
+	}
+}
+",
+  "packages/config/package.json": "{
+	"name": "@acme/config",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module"
+}
+",
+  "pnpm-workspace.yaml": "packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: false
+
+catalog:
+  "@biomejs/biome": 2.5.15
+  "@types/node": 24.19.2
+  "@types/pg": 8.23.1
+  "@types/react": 19.3.0
+  "@types/react-dom": 19.3.0
+  better-auth: 1.7.11
+  drizzle-kit: 0.31.11
+  drizzle-orm: 0.45.4
+  expo: 58.0.14
+  expo-constants: 58.0.12
+  expo-linking: 58.0.13
+  expo-router: 58.0.23
+  expo-secure-store: 58.0.2
+  expo-status-bar: 58.0.3
+  fastify: 5.12.7
+  fastify-plugin: 6.0.1
+  next: 16.4.2
+  nodemailer: 10.1.7
+  pg: 8.23.1
+  react: 19.3.0
+  react-dom: 19.3.0
+  react-native: 0.88.0
+  react-native-safe-area-context: 5.10.1
+  react-native-screens: 4.30.0
+  resend: 6.34.1
+  turbo: 2.11.9
+  typescript: 6.0.3
+  zod: 4.6.7
+",
+}
+`;
+
 exports[`plan expo-single > matches the file list snapshot 1`] = `
 [
   ".editorconfig",
@@ -243,6 +800,10 @@ export const envSchema = z.object({});
 
 export type Env = z.infer<typeof envSchema>;
 ",
+  "src/env/public.ts": "// Generated by elyvan: \`elyvan add\` rewrites this file from elyvan.json. The bundler inlines
+// public variables only where they are read literally, so each one is listed here.
+export const publicEnv: Record<string, string | undefined> = {};
+",
   "tsconfig.json": "{
 	"extends": ["expo/tsconfig.base", "./tsconfig.base.json"],
 	"compilerOptions": {
@@ -341,7 +902,7 @@ AUTH_SECRET=replace-with-at-least-32-random-characters
 AUTH_BASE_URL=http://localhost:3000
 
 # Comma-separated origins of the web apps allowed to call the auth routes.
-# AUTH_TRUSTED_ORIGINS=http://localhost:3001
+AUTH_TRUSTED_ORIGINS=http://localhost:3001
 
 # Refuse sign-in until the email address is verified (with the email block).
 AUTH_REQUIRE_EMAIL_VERIFICATION=true
@@ -1600,6 +2161,10 @@ export const envSchema = z.object({});
 
 export type Env = z.infer<typeof envSchema>;
 ",
+  "apps/mobile/src/env/public.ts": "// Generated by elyvan: \`elyvan add\` rewrites this file from elyvan.json. The bundler inlines
+// public variables only where they are read literally, so each one is listed here.
+export const publicEnv: Record<string, string | undefined> = {};
+",
   "apps/mobile/tsconfig.json": "{
 	"extends": ["expo/tsconfig.base", "@acme/config/tsconfig.base.json"],
 	"compilerOptions": {
@@ -1719,7 +2284,7 @@ CMD ["pnpm", "start"]
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "next dev",
+		"dev": "next dev --port 3001",
 		"build": "next build",
 		"start": "next start",
 		"check": "biome check . && pnpm env:example --check",
@@ -2246,7 +2811,7 @@ exports[`plan nextjs-single-minimal > matches the key file snapshots 1`] = `
 		"node": ">=24"
 	},
 	"scripts": {
-		"dev": "next dev",
+		"dev": "next dev --port 3001",
 		"build": "next build",
 		"start": "next start",
 		"check": "biome check . && pnpm env:example --check",

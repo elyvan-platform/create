@@ -50,8 +50,7 @@ export async function createAuth({ env, db }: { readonly env: Env; readonly db: 
 		appName: appVersion.name,
 		baseURL: env.AUTH_BASE_URL,
 		secret: env.AUTH_SECRET,
-		trustedOrigins: (env.AUTH_TRUSTED_ORIGINS ?? "")
-			.split(",")
+		trustedOrigins: env.AUTH_TRUSTED_ORIGINS.split(",")
 			.map((origin) => origin.trim())
 			.filter((origin) => origin !== ""),
 		database: drizzleAdapter(db, {

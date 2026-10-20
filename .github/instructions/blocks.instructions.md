@@ -17,6 +17,7 @@ applyTo: "blocks/**"
 | Service capabilities | `email`, `storage` |
 | Integrations | `openrouter`, `telegram`, `github` |
 | Auth (Better Auth, ADR 0015) | `auth`, `security`, `tenancy`, `permissions` |
+| Auth clients (ADR 0019) | `web-auth` (Next.js), `mobile-auth` (Expo) |
 
 ## `block.json`
 

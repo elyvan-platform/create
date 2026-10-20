@@ -155,6 +155,7 @@ function editWorkspace(before: string, after: string, disk: string): string {
 export function engineOwned(path: string): boolean {
 	return (
 		path.endsWith("src/env/index.ts") ||
+		path.endsWith("src/env/public.ts") ||
 		path.endsWith("src/instrument.ts") ||
 		path === "docker-compose.yml" ||
 		path === developmentDocPath ||
