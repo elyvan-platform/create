@@ -16,27 +16,66 @@ export async function sessionHeaders(): Promise<Record<string, string>> {
 	return cookie === "" ? {} : { cookie };
 }
 
-/** The signed-in user, or `null` without a valid session. Other refusals and failures throw. */
-export async function getIdentity(): Promise<Identity | null> {
+export type SessionState =
+	| { readonly status: "signed-out" }
+	| { readonly status: "signed-in"; readonly identity: Identity }
+	/** Signed in, but the API requires a second factor first (superusers, `security` block). */
+	| { readonly status: "mfa-enrollment-required" };
+
+/** What `GET /me` says about the session. Other refusals and failures throw. */
+export async function getSession(): Promise<SessionState> {
 	const response = await fetch(new URL("/me", loadEnv().API_URL), {
 		headers: await sessionHeaders(),
 		cache: "no-store",
 	});
 	if (response.status === 401) {
-		return null;
+		return { status: "signed-out" };
+	}
+	const body = (await response.json().catch(() => null)) as { error?: string } | null;
+	if (response.status === 403 && body?.error === "mfa_enrollment_required") {
+		return { status: "mfa-enrollment-required" };
 	}
 	if (!response.ok) {
-		const body = (await response.json().catch(() => null)) as { error?: string } | null;
 		throw new Error(`GET /me failed with ${response.status} (${body?.error ?? "no error code"}).`);
 	}
-	return (await response.json()) as Identity;
+	return { status: "signed-in", identity: body as Identity };
 }
 
-/** The signed-in user; redirects to /sign-in without a valid session. */
+export type Features = {
+	/** The API offers two-factor authentication (its `security` block). */
+	readonly twoFactor: boolean;
+};
+
+/** What the API's configuration offers (`GET /auth/features`); an API without the route offers none. */
+export async function getFeatures(): Promise<Features> {
+	const response = await fetch(new URL("/auth/features", loadEnv().API_URL), { cache: "no-store" });
+	if (response.status === 404) {
+		return { twoFactor: false };
+	}
+	if (!response.ok) {
+		throw new Error(`GET /auth/features failed with ${response.status}.`);
+	}
+	const body = (await response.json()) as Partial<Features>;
+	return { twoFactor: body.twoFactor === true };
+}
+
+/** The signed-in user, or `null` without a valid session (or before a required enrolment). */
+export async function getIdentity(): Promise<Identity | null> {
+	const session = await getSession();
+	return session.status === "signed-in" ? session.identity : null;
+}
+
+/**
+ * The signed-in user. Redirects to /sign-in without a valid session, and to /account/two-factor
+ * while the API requires a second factor to be set up.
+ */
 export async function requireIdentity(): Promise<Identity> {
-	const identity = await getIdentity();
-	if (identity === null) {
+	const session = await getSession();
+	if (session.status === "signed-out") {
 		redirect("/sign-in");
 	}
-	return identity;
+	if (session.status === "mfa-enrollment-required") {
+		redirect("/account/two-factor");
+	}
+	return session.identity;
 }

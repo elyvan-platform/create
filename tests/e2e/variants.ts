@@ -162,6 +162,8 @@ export const variants: readonly Variant[] = [
 			"--with",
 			"auth",
 			"--with",
+			"security",
+			"--with",
 			"email",
 			"--with",
 			"web-auth",

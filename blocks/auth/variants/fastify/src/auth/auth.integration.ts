@@ -116,6 +116,12 @@ describe("auth", () => {
 		assert.equal(typeof response.headers["set-auth-token"], "string");
 	});
 
+	it("tells clients which features the configuration offers", async () => {
+		const response = await app.inject({ method: "GET", url: "/auth/features" });
+		assert.equal(response.statusCode, 200);
+		assert.equal(typeof response.json().twoFactor, "boolean");
+	});
+
 	it("rejects a wrong password", async () => {
 		const account = await signUp(app);
 		const response = await authCall(app, "/sign-in/email", {

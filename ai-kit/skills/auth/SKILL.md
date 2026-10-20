@@ -94,9 +94,12 @@ await app.db.transaction(async (tx) => {
 
 - **Next.js (`web-auth`)** — `src/app/api/auth/[...path]/route.ts` forwards `/api/auth/*` to
   `API_URL`, so the session cookie belongs to the web app. Server code calls the API on the user's
-  behalf with `sessionHeaders()` from `src/auth/server.ts`; `getIdentity()` and
-  `requireIdentity()` read `GET /me`. Browser code uses `src/auth/client.ts`. Pages: `/sign-in`,
-  `/sign-up`, `/forgot-password`, `/reset-password`, `/account`.
+  behalf with `sessionHeaders()` from `src/auth/server.ts`; `getFeatures()` reads the API's
+  `GET /auth/features` (`{ twoFactor }`) to decide what to offer; `getSession()`, `getIdentity()` and
+  `requireIdentity()` read `GET /me` (`requireIdentity()` sends a superuser without a second factor
+  to `/account/two-factor`). Browser code uses `src/auth/client.ts`. Pages: `/sign-in`,
+  `/sign-in/two-factor` (TOTP or backup code), `/sign-up`, `/forgot-password`, `/reset-password`,
+  `/account` and `/account/two-factor` (enrolment, with the `security` block).
 - **Expo (`mobile-auth`)** — `src/auth/index.ts` exports `auth` (sign-in, sign-up, sign-out,
   `authHeaders()` for other API calls) and `useAuth()` for screens. The session token is sent as
   `Authorization: Bearer` and kept in SecureStore. Screens: `/sign-in`, `/sign-up`, `/account`.
@@ -104,8 +107,9 @@ await app.db.transaction(async (tx) => {
   `http://localhost:3001`, the `next dev` port); set it in production. Requests, emailed links and
   redirects are checked against it. `AUTH_BASE_URL`
   is the URL emailed links point to.
-- **Not in the clients yet.** Two-factor sign-in and enrolment (they answer with an explicit
-  error), and password reset in the Expo app.
+- **Not in the clients yet.** Two-factor in the Expo app (it answers with an explicit
+  `TWO_FACTOR_REQUIRED` error), turning two-factor off and regenerating backup codes (they need a
+  step-up), and password reset in the Expo app.
 
 ## Testing
 
