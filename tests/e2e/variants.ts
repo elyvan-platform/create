@@ -84,6 +84,8 @@ export const variants: readonly Variant[] = [
 			"--with",
 			"email",
 			"--with",
+			"rate-limit",
+			"--with",
 			"ci",
 		],
 		pr: true,
@@ -91,7 +93,14 @@ export const variants: readonly Variant[] = [
 	{
 		id: "add-auth-to-monorepo",
 		args: ["--app", "api:fastify", "--app", "web:nextjs", "--with", "docker"],
-		add: [["auth", "--app", "api"], ["tenancy"], ["email"], ["security"], ["permissions"]],
+		add: [
+			["auth", "--app", "api"],
+			["tenancy"],
+			["email"],
+			["security"],
+			["permissions"],
+			["rate-limit"],
+		],
 		pr: false,
 	},
 	{
@@ -119,7 +128,7 @@ export const variants: readonly Variant[] = [
 	{
 		id: "add-to-single",
 		args: ["--template", "fastify"],
-		add: [["vitest"]],
+		add: [["vitest"], ["rate-limit"]],
 		pr: true,
 	},
 	{

@@ -102,6 +102,7 @@ Each `block.json` declares: supported templates, required blocks, files, npm dep
 - Email verification required at sign-in when `auth` has the `email` block (ADR 0016, amended).
 - Sign-in clients for the API's auth layers: `web-auth` (Next.js) and `mobile-auth` (Expo)
   (ADR 0019).
+- Request ids and trusted proxies in the Fastify template, and the `rate-limit` block (ADR 0022).
 
 ## 4. Cross-cutting
 

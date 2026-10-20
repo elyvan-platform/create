@@ -70,6 +70,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   and `scriptDescriptions` in `block.json`, and `elyvan sync`
 - [ADR 0019](../adr/0019-auth-clients.md) — `web-auth` (same-origin proxy) and `mobile-auth`
   (bearer token in SecureStore); bearer requests drop cookies; `publicEnvPrefix`
+- [ADR 0022](../adr/0022-rate-limits-request-ids.md) — `x-request-id` and `TRUST_PROXY_HOPS` in
+  the Fastify template; `rate-limit` (in-memory counters, `limit()`, per-account sign-in limit)
 
 ## Log
 

@@ -1,0 +1,43 @@
+{
+	"schemaVersion": 1,
+	"id": "rate-limit",
+	"kind": "capability",
+	"title": "Rate limiting",
+	"description": "Per-IP request limits for every route, stricter limits per account on sign-in with auth, and 429 answers with Retry-After.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"skills": ["fastify-api"],
+	"dependencies": ["@fastify/rate-limit", "fastify-plugin"],
+	"scripts": {
+		"test:integration": "node --env-file-if-exists=.env --test \"src/**/*.integration.ts\""
+	},
+	"scriptDescriptions": {
+		"test:integration": "Run the integration tests against the development services"
+	},
+	"env": [
+		{
+			"name": "RATE_LIMIT_MAX",
+			"kind": "int",
+			"description": "Requests one client IP may make per window, on every route.",
+			"default": "300"
+		},
+		{
+			"name": "RATE_LIMIT_WINDOW_SECONDS",
+			"kind": "int",
+			"description": "Length of the rate limit window, in seconds.",
+			"default": "60"
+		}
+	],
+	"ci": {
+		"steps": [
+			{
+				"name": "Integration tests",
+				"run": "pnpm -r --if-present run test:integration",
+				"phase": "verify"
+			}
+		]
+	}
+}
