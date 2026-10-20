@@ -54,6 +54,7 @@ first, with Android-first as the fallback. Checks against the registry and real 
 - Positive: all four templates share one catalog and pass the same pipeline in both shapes; Expo
   needs no native toolchain in CI.
 - Negative: generated projects are one TypeScript major behind this repository; React upgrades wait
-  for the Expo SDK; Expo apps must list public variables twice (schema and `publicEnv`).
+  for the Expo SDK; Expo apps must list public variables twice (schema and `publicEnv`). Since
+  ADR 0019 the engine generates `publicEnv` for the blocks' variables.
 - Follow-ups: move to TypeScript 7 when Expo and `@astrojs/check` support it; revisit Expo env when
   the first block with mobile variables arrives (Phase 3, `api-client`); Vitest for Expo.

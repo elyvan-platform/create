@@ -64,10 +64,17 @@ export const plugin = fp(
 						return reject(reply, rejection.status, rejection.code);
 					}
 				}
+				const headers = fromNodeHeaders(request.headers);
+				// A bearer request authenticates with its token. Its cookies come from a native app's HTTP
+				// stack, not from a browser page, and would make Better Auth demand an Origin; they are
+				// dropped. Browsers never attach the token on their own, so this opens no CSRF path.
+				if (/^bearer /i.test(headers.get("authorization") ?? "")) {
+					headers.delete("cookie");
+				}
 				const response = await auth.handler(
 					new Request(new URL(request.url, app.env.AUTH_BASE_URL), {
 						method: request.method,
-						headers: fromNodeHeaders(request.headers),
+						headers,
 						...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
 					}),
 				);

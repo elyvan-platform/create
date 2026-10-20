@@ -76,10 +76,21 @@ const variants: Record<string, ProjectSpec> = {
 		blocks: ["vitest", "domain", "api-client", "ui", "mobile-ui", "docker", "database", "railway"],
 		ai: { level: "full", agents: [...agents], extraSkills: [] },
 	},
+	"auth-clients": {
+		name: "acme",
+		shape: "monorepo",
+		scope: "@acme",
+		apps: [
+			{ name: "api", template: "fastify" },
+			{ name: "web", template: "nextjs" },
+			{ name: "mobile", template: "expo" },
+		],
+		blocks: ["auth", "email", "web-auth", "mobile-auth"],
+	},
 };
 
 const keyFiles =
-	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose\.yml|Dockerfile|services\.ts|instrument\.ts|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify)\.ts$/;
+	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose\.yml|Dockerfile|services\.ts|instrument\.ts|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify|public)\.ts$/;
 
 describe.each(Object.entries(variants))("plan %s", (_id, spec) => {
 	const plan = planProject(spec, context);
@@ -293,6 +304,18 @@ describe("engine guards", () => {
 				});
 			}),
 		).toThrow('vitest: afterInstall "db:generate" is not a script');
+	});
+
+	it("requires the public prefix on the variables of an Expo app", () => {
+		const guarded = fixture((root) => {
+			editJson(join(root, "blocks/mobile-auth/block.json"), (block) => {
+				block.env = [{ name: "API_URL", kind: "url", description: "API.", default: "http://x" }];
+			});
+		});
+		const expo = variants["expo-single"] as ProjectSpec;
+		expect(() => planProject({ ...expo, blocks: ["mobile-auth"] }, guarded)).toThrow(
+			"mobile-auth: API_URL must start with EXPO_PUBLIC_ in acme (expo).",
+		);
 	});
 
 	it("rejects a setup script no required block defines", () => {

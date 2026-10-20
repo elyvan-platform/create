@@ -112,6 +112,15 @@ export const templateManifestSchema = z
 		defaultScripts: scripts.default({}),
 		/** Engine-owned module that imports every block file in `src/instrument/`; preloaded with `node --import`. */
 		instrumentationIndex: z.string().min(1).optional(),
+		/**
+		 * Prefix of the variables the bundler inlines in client code (Expo: `EXPO_PUBLIC_`). Every
+		 * variable of the app must use it, and the engine generates `src/env/public.ts` reading each
+		 * one literally.
+		 */
+		publicEnvPrefix: z
+			.string()
+			.regex(/^[A-Z][A-Z0-9_]*_$/)
+			.optional(),
 		...contributions,
 	})
 	.superRefine((manifest, context) => {
@@ -124,6 +133,9 @@ export const templateManifestSchema = z
 				code: "custom",
 				message: '"defaultAppName" is required for app templates only',
 			});
+		}
+		if (!app && manifest.publicEnvPrefix !== undefined) {
+			context.addIssue({ code: "custom", message: '"publicEnvPrefix" is for app templates' });
 		}
 		if (!app && (manifest.env.length > 0 || Object.keys(manifest.defaultScripts).length > 0)) {
 			context.addIssue({

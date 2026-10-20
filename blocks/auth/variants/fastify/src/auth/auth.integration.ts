@@ -91,6 +91,19 @@ describe("auth", () => {
 		);
 	});
 
+	it("ignores the cookies of a bearer request, which native HTTP stacks may keep", async () => {
+		const account = await signUp(app);
+		const response = await app.inject({
+			method: "POST",
+			url: "/api/auth/sign-out",
+			headers: { ...bearer(account.token), cookie: "better-auth.session_token=kept-by-the-device" },
+			payload: {},
+		});
+		assert.equal(response.statusCode, 200);
+		const me = await app.inject({ method: "GET", url: "/me", headers: bearer(account.token) });
+		assert.equal(me.statusCode, 401);
+	});
+
 	it("rejects a wrong password", async () => {
 		const account = await signUp(app);
 		const response = await authCall(app, "/sign-in/email", {

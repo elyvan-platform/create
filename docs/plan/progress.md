@@ -17,7 +17,7 @@
 | 3 `add` and tooling capabilities | Done | `a4085e5` | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 locally, PR subset + Docker build in CI |
 | 4 Authentication | Done | `e694ce3` | Better Auth (ADR 0014 A); `auth`, `security`, `tenancy`, `permissions` for Fastify (ADR 0015); 40 integration tests; 16/16 locally |
 | 5 Services, integrations and polish | Done | `5910405` | `email`, `storage`, `openrouter`, `telegram`, `github`, `ai sync`; 18/18 locally and in CI |
-| 6 Findings from using the published CLI | In progress | — | `docs/development.md` (PR #6), `elyvan sync`; ADR 0018 |
+| 6 Findings from using the published CLI | In progress | — | `docs/development.md` (PR #6), `elyvan sync` (PR #7), email verification (PR #9), `web-auth` and `mobile-auth`; ADRs 0018, 0019 |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 
@@ -68,6 +68,8 @@ Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
   `src/auth/features/`, guards, step-up, tenant resolution, `afterInstall`, integration tests
 - [ADR 0018](../adr/0018-generated-development-doc.md) — generated `docs/development.md`, `setup`
   and `scriptDescriptions` in `block.json`, and `elyvan sync`
+- [ADR 0019](../adr/0019-auth-clients.md) — `web-auth` (same-origin proxy) and `mobile-auth`
+  (bearer token in SecureStore); bearer requests drop cookies; `publicEnvPrefix`
 
 ## Log
 

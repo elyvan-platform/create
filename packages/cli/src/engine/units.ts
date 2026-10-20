@@ -35,6 +35,8 @@ export type Unit = {
 	readonly defaultScripts: Readonly<Record<string, string>>;
 	readonly defaultAppName: string | null;
 	readonly instrumentationIndex: string | null;
+	/** Templates only: prefix of client-inlined variables (`EXPO_PUBLIC_`), or `null`. */
+	readonly publicEnvPrefix: string | null;
 	readonly env: readonly EnvVar[];
 	readonly skills: readonly string[];
 	readonly allowBuilds: Readonly<Record<string, boolean>>;
@@ -106,6 +108,7 @@ function fromTemplate(dir: string): Unit {
 		defaultScripts: manifest.defaultScripts,
 		defaultAppName: manifest.defaultAppName ?? null,
 		instrumentationIndex: manifest.instrumentationIndex ?? null,
+		publicEnvPrefix: manifest.publicEnvPrefix ?? null,
 		env: manifest.env,
 		skills: manifest.skills,
 		allowBuilds: manifest.allowBuilds,
@@ -136,6 +139,7 @@ function fromBlock(dir: string): Unit {
 		defaultScripts: {},
 		defaultAppName: null,
 		instrumentationIndex: null,
+		publicEnvPrefix: null,
 		env: manifest.env,
 		skills: manifest.skills,
 		allowBuilds: manifest.allowBuilds,

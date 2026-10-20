@@ -1,6 +1,6 @@
 ---
 name: auth
-description: "Use when protecting routes or changing authentication, sessions, MFA and step-up, tenants or tenant permissions in the Fastify API (Better Auth)."
+description: "Use when protecting routes or changing authentication, sessions, MFA and step-up, tenants or tenant permissions in the Fastify API (Better Auth), or sign-in in the Next.js and Expo apps."
 ---
 
 # Authentication and authorization
@@ -62,6 +62,22 @@ app.post("/:tenant/projects", {
   tenant by slug in a `:tenant` parameter.
 - **permissions** — `src/auth/permissions.ts` declares resources, actions and roles; the
   organization API and `app.requirePermission` both use it. Add the app's resources there.
+
+## Clients
+
+- **Next.js (`web-auth`)** — `src/app/api/auth/[...path]/route.ts` forwards `/api/auth/*` to
+  `API_URL`, so the session cookie belongs to the web app. Server code calls the API on the user's
+  behalf with `sessionHeaders()` from `src/auth/server.ts`; `getIdentity()` and
+  `requireIdentity()` read `GET /me`. Browser code uses `src/auth/client.ts`. Pages: `/sign-in`,
+  `/sign-up`, `/forgot-password`, `/reset-password`, `/account`.
+- **Expo (`mobile-auth`)** — `src/auth/index.ts` exports `auth` (sign-in, sign-up, sign-out,
+  `authHeaders()` for other API calls) and `useAuth()` for screens. The session token is sent as
+  `Authorization: Bearer` and kept in SecureStore. Screens: `/sign-in`, `/sign-up`, `/account`.
+- **The API's configuration.** `AUTH_TRUSTED_ORIGINS` lists the web app's origin (e.g.
+  `http://localhost:3001`); emailed links and redirects are checked against it. `AUTH_BASE_URL`
+  is the URL emailed links point to.
+- **Not in the clients yet.** Two-factor sign-in and enrolment (they answer with an explicit
+  error), and password reset in the Expo app.
 
 ## Testing
 

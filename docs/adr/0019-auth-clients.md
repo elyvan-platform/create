@@ -1,0 +1,114 @@
+# ADR 0019 — Sign-in clients for Next.js and Expo
+
+- **Status:** Proposed
+- **Date:** 2026-10-20
+
+## Context
+
+The auth layers (ADR 0015) run in the Fastify API, but no generated app could sign a user in:
+Next.js and Expo apps had no client, so a login worked only through `curl`. ADR 0014 listed both
+clients as partial (#15, web) and unverified (#16, Expo SDK 58).
+
+Constraints:
+- **Additive blocks.** A block adds files and never edits existing ones. The blocks also cannot
+  change another app of the monorepo, because a block applies to one app.
+- **The API decides.** Clients follow its answers (ADR 0015).
+- **Better Auth's checks** (1.7.11, read in `origin-check.mjs` and exercised on 2026-10-20). A
+  state-changing request that carries a cookie, or Fetch Metadata headers (`sec-fetch-*`), must
+  send a trusted `Origin`, or it gets 403 `MISSING_OR_NULL_ORIGIN`. A request with neither is not
+  checked.
+
+## Decision
+
+1. **`web-auth` (Next.js, capability).**
+   - **Same-origin proxy.** `src/app/api/auth/[...path]/route.ts` forwards `/api/auth/*` to
+     `API_URL`:
+     - it keeps the request's headers (minus hop-by-hop ones) and redirects (`redirect: "manual"`);
+     - it returns every `Set-Cookie` of the API's answer.
+
+     The session cookie therefore belongs to the web app's origin. Cross-site cookies, which
+     browsers increasingly block and which Better Auth does not document, are not needed. The
+     route reads `API_URL` when a request comes in, so the same build runs in every environment.
+     Next.js `rewrites` were rejected: their target is fixed when the app is built.
+   - **Server helpers.** `src/auth/server.ts` forwards the Better Auth cookies to the API.
+     `getIdentity()` reads `GET /me` and returns `null` on a 401; other refusals throw, so a
+     failure never looks like "signed out" (LES-006). `requireIdentity()` redirects to `/sign-in`.
+   - **Pages.** `/sign-in`, `/sign-up` (it says to check the inbox when verification is
+     required), `/forgot-password`, `/reset-password` (from the emailed link) and `/account`
+     (with sign-out). They are plain forms, with no styling or UI library.
+   - **No dependency.** The pages call Better Auth's HTTP API with `fetch`; `better-auth/react` is
+     not needed for these flows.
+   - **Tests.** The proxy is tested against a stand-in API in `src/auth/proxy.integration.ts`
+     (`pnpm test:integration`, which works with or without the `vitest` block). The CI step is
+     the one the `auth` block contributes.
+2. **`mobile-auth` (Expo, capability).**
+   - **The session.** `src/auth/session.ts` (no React Native imports, tested with `node --test`)
+     sends the session token as `Authorization: Bearer`, with `credentials: "omit"`. The `bearer`
+     plugin of L1 returns that token in `set-auth-token`. The token is stored through a
+     `TokenStorage`; `src/auth/secure-storage.ts` stores it in `expo-secure-store` (58.0.2, the
+     SDK 58 version). The client needs no `Origin` and no change to the API.
+   - **State.** `restore()` checks the stored token with `GET /me`:
+     - a 401 clears the token;
+     - a network failure gives the explicit `error` state and keeps the token.
+
+     `signOut()` revokes the session on the API before it forgets the token. When revoking
+     fails, it throws and the app stays signed in.
+   - **Screens.** `useAuth()` (`useSyncExternalStore`, no provider, so `_layout.tsx` is not
+     edited) and the screens `/sign-in`, `/sign-up` and `/account`.
+   - **`@better-auth/expo` was rejected.** It needs its server plugin in the API, which a block
+     on the Expo app cannot add. It also needs extra native packages (`expo-network`,
+     `expo-web-browser`), and its authorization-proxy endpoint redirects to any `https` URL. Its
+     benefit is OAuth and deep-link flows, which the auth layers do not offer.
+3. **Bearer requests drop cookies (L1 `auth`).** In `src/plugins/auth.ts`, a request to
+   `/api/auth/*` that has `Authorization: Bearer` reaches Better Auth without its `Cookie`
+   header.
+   - **Why.** React Native's HTTP stack may keep `Set-Cookie` despite `credentials: "omit"`.
+     The cookie would then make Better Auth ask a native app for an `Origin` it does not have.
+   - **Why it is safe.** Browsers never attach the token by themselves, so no cross-site request
+     can carry it, and the bearer plugin authenticates by the token anyway.
+   - **Test.** An integration test sends a bearer sign-out with a cookie and no `Origin`. It
+     fails without the change (403) and passes with it.
+4. **`publicEnvPrefix` in `template.json` (schema change).**
+   - Expo inlines a variable only where it is read literally, so `src/env/public.ts` had to list
+     every variable by hand (ADR 0009). The `expo` template now declares
+     `"publicEnvPrefix": "EXPO_PUBLIC_"`.
+   - The engine generates `src/env/public.ts` from the app's variables (engine-owned, so `add`
+     and `sync` keep it current). It refuses a variable without the prefix in such an app.
+5. **Next.js development port.** `next dev --port 3001`, so `pnpm dev` in a monorepo with an API
+   on 3000 does not collide, and the web origin matches `AUTH_TRUSTED_ORIGINS`' example.
+   `next start` keeps `PORT`.
+
+## Consequences
+
+- **Validation** (2026-10-20, a generated monorepo with api + `auth` + `email`, web + `web-auth`
+  and mobile + `mobile-auth`, against PostgreSQL and Mailpit). Through the web proxy, as a
+  browser sends them:
+  - sign-up starts no session, and sign-in is refused before verification (403);
+  - the emailed link verifies the address and redirects to `/sign-in?verified=1`;
+  - sign-in sets the first-party cookie, `/account` renders the user, and after sign-out
+    `/account` redirects;
+  - a foreign `Origin` is refused (403 `INVALID_ORIGIN`);
+  - password reset works through the emailed link.
+
+  The mobile session ran in Node against the same API, with a `fetch` that sends only the app's
+  headers and keeps cookies like a native jar. It covered:
+  - a wrong password (401) and sign-in;
+  - restore after a restart, and sign-out with the jar's cookie;
+  - sign-up with verification, and the network-error state.
+- **Not validated.** The Expo screens on a device or simulator (AGENTS.md §7); `expo export`
+  proves only that they bundle. Whether React Native sends Fetch Metadata headers was not
+  observed; the client does not depend on it, except that sign-in would then need an `Origin`.
+- **Not covered yet.**
+  - **Two-factor sign-in and enrolment.** Both clients refuse with an explicit
+    `TWO_FACTOR_REQUIRED` error, and a superuser who has not enrolled gets
+    `mfa_enrollment_required` from `/me`.
+  - **Password reset in the Expo app.**
+  - **An Astro client.**
+  - **Invitations UI.**
+- **Configuration.** `AUTH_TRUSTED_ORIGINS` must list the web origin. `AUTH_BASE_URL` stays the
+  API's URL; emailed links verify there and redirect to the web app.
+- **Existing projects.**
+  - **Expo apps.** `src/env/public.ts` becomes generated: `elyvan doctor` reports it and
+    `elyvan sync` rewrites it.
+  - **Fastify apps with `auth`.** They keep their `src/plugins/auth.ts` without the cookie change,
+    because `add` does not rewrite a block's files.

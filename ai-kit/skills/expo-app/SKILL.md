@@ -25,8 +25,10 @@ Execution guide for the Expo app. `AGENTS.md` keeps precedence.
 ## Environment
 
 - Only `EXPO_PUBLIC_*` variables reach the app, and Expo inlines them only where they are read
-  literally. Declare each variable in `src/env/` (see `project-conventions`) **and** add it to
-  `src/env/public.ts` as `NAME: process.env.NAME`; otherwise it is always unset.
+  literally. Variables of elyvan's blocks are listed in `src/env/public.ts`, which `elyvan add`
+  and `elyvan sync` regenerate. For a variable of your own, declare it in `src/env/` (see
+  `project-conventions`) **and** read it in your code as `process.env.NAME` literally, passing it
+  to `loadEnv`; otherwise it is always unset.
 - Never put secrets in the app: everything in the bundle is readable by users.
 
 ## Dependencies

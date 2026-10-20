@@ -3,7 +3,13 @@ import { join, posix } from "node:path";
 import { CliError } from "../errors.js";
 import { type AiOptions, planAiKit } from "./ai.js";
 import { type DevelopmentScript, developmentDocPath, renderDevelopment } from "./development.js";
-import { type EnvUnit, renderEnvExample, renderEnvIndex, renderEnvUnit } from "./env.js";
+import {
+	type EnvUnit,
+	renderEnvExample,
+	renderEnvIndex,
+	renderEnvPublic,
+	renderEnvUnit,
+} from "./env.js";
 import { EngineError } from "./errors.js";
 import { formatJson } from "./format.js";
 import type { Kit } from "./kit.js";
@@ -451,6 +457,19 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 			}
 			addFile(at(root, "src/env/index.ts"), renderEnvIndex(envUnits), "env");
 			addFile(at(root, ".env.example"), renderEnvExample(envUnits), "env");
+			const prefix = template?.publicEnvPrefix;
+			if (prefix != null) {
+				for (const unit of envUnits) {
+					for (const envVar of unit.vars) {
+						if (!envVar.name.startsWith(prefix)) {
+							throw new EngineError(
+								`${unit.id}: ${envVar.name} must start with ${prefix} in ${app.name} (${app.template}).`,
+							);
+						}
+					}
+				}
+				addFile(at(root, "src/env/public.ts"), renderEnvPublic(envUnits), "env");
+			}
 		} else if (envUnits.length > 0) {
 			throw new EngineError(
 				`${app.template} declares environment variables without the env block.`,
