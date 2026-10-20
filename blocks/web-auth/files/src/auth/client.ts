@@ -43,15 +43,38 @@ async function post(path: string, body: Record<string, unknown>): Promise<Body> 
 	return data;
 }
 
-export async function signIn(email: string, password: string): Promise<void> {
+/** `two-factor`: the password was right; `verifyTwoFactor()` with a code completes the sign-in. */
+export async function signIn(email: string, password: string): Promise<"signed-in" | "two-factor"> {
 	const data = await post("/sign-in/email", { email, password });
-	if (data?.twoFactorRedirect === true) {
-		throw new AuthError(
-			"TWO_FACTOR_REQUIRED",
-			200,
-			"This account uses two-factor authentication, which this app does not support yet.",
-		);
+	return data?.twoFactorRedirect === true ? "two-factor" : "signed-in";
+}
+
+/**
+ * Checks a code from the authenticator app, or a backup code. Completes a sign-in that asked for a
+ * second factor, and confirms a new enrolment.
+ */
+export async function verifyTwoFactor(code: string, kind: "totp" | "backup"): Promise<void> {
+	await post(kind === "totp" ? "/two-factor/verify-totp" : "/two-factor/verify-backup-code", {
+		code,
+	});
+}
+
+export type Enrolment = {
+	/** `otpauth://` link for the authenticator app; its `secret` can also be typed in. */
+	readonly totpURI: string;
+	/** One-time codes for when the authenticator is lost; shown once. */
+	readonly backupCodes: readonly string[];
+};
+
+/** Starts enrolment; it takes effect once `verifyTwoFactor(code, "totp")` confirms a code. */
+export async function enableTwoFactor(password: string): Promise<Enrolment> {
+	const data = await post("/two-factor/enable", { password });
+	const totpURI = data?.totpURI;
+	const backupCodes = data?.backupCodes;
+	if (typeof totpURI !== "string" || !Array.isArray(backupCodes)) {
+		throw new AuthError("UNEXPECTED_RESPONSE", 200, "The server did not return the enrolment.");
 	}
+	return { totpURI, backupCodes: backupCodes.map(String) };
 }
 
 /** `verify-email`: the account exists, and the emailed link must be opened before signing in. */

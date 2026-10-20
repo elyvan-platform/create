@@ -88,6 +88,23 @@ Constraints:
    origin. Without it, the web pages would be refused with 403 `INVALID_ORIGIN` until the variable
    was set. Production sets it to the real web origins.
 
+7. **Two-factor in `web-auth`** (amended 2026-10-20).
+   - **Sign-in.** When sign-in answers `twoFactorRedirect`, `signIn()` returns `two-factor` and
+     the page moves to `/sign-in/two-factor`. That page takes a TOTP code or a backup code and
+     calls `verify-totp` or `verify-backup-code`.
+   - **Why this works through the proxy.** Better Auth's pending `two_factor` cookie belongs to the
+     web origin, like the session cookie, so the second factor completes there.
+   - **Enrolment.** `getSession()` tells `mfa_enrollment_required` apart, and
+     `requireIdentity()` redirects it to `/account/two-factor`. That page:
+     - confirms the password (`two-factor/enable`);
+     - shows the `otpauth://` link, the key and the backup codes;
+     - turns two-factor on with the first code.
+   - **No QR code.** It would need a dependency; authenticator apps accept the link or the key.
+   - **Left out.** Turning two-factor off and regenerating backup codes need a step-up (ADR 0015),
+     and stay out.
+   - **Expo.** The second factor would need the `two_factor` cookie, which the API drops from
+     native requests (decision 3), so the Expo client still refuses it explicitly.
+
 ## Consequences
 
 - **Validation** (2026-10-20, a generated monorepo with api + `auth` + `email`, web + `web-auth`
@@ -108,10 +125,15 @@ Constraints:
 - **Not validated.** The Expo screens on a device or simulator (AGENTS.md §7); `expo export`
   proves only that they bundle. Whether React Native sends Fetch Metadata headers was not
   observed; the client does not depend on it, except that sign-in would then need an `Origin`.
+- **Two-factor validation** (decision 7, 2026-10-20). Through the web proxy, with the `security`
+  block:
+  - a promoted superuser is redirected to enrolment, enrols and confirms with a TOTP code;
+  - the next sign-in asks for the second factor;
+  - a wrong code is refused, and a backup code signs in.
+
+  `auth-clients` E2E now includes `security`.
 - **Not covered yet.**
-  - **Two-factor sign-in and enrolment.** Both clients refuse with an explicit
-    `TWO_FACTOR_REQUIRED` error, and a superuser who has not enrolled gets
-    `mfa_enrollment_required` from `/me`.
+  - **Two-factor in the Expo app.** It refuses with an explicit `TWO_FACTOR_REQUIRED` error.
   - **Password reset in the Expo app.**
   - **An Astro client.**
   - **Invitations UI.**

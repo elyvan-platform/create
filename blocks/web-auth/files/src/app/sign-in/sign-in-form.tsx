@@ -15,8 +15,8 @@ export function SignInForm(): ReactNode {
 		setPending(true);
 		setError(null);
 		try {
-			await signIn(String(form.get("email")), String(form.get("password")));
-			router.push("/account");
+			const result = await signIn(String(form.get("email")), String(form.get("password")));
+			router.push(result === "two-factor" ? "/sign-in/two-factor" : "/account");
 			router.refresh();
 		} catch (failure) {
 			setError(failure instanceof Error ? failure.message : String(failure));
