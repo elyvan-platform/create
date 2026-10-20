@@ -1,5 +1,5 @@
 import fp from "fastify-plugin";
-import { limit } from "../rate-limit/limit.ts";
+import { clientKey, limit } from "../rate-limit/limit.ts";
 
 /** Better Auth routes that take a password or send an email, by path under /api/auth. */
 const guarded = new Set(["/sign-in/email", "/sign-up/email", "/request-password-reset"]);
@@ -18,7 +18,7 @@ export const plugin = fp(
 				const body: unknown = request.body;
 				const email =
 					typeof body === "object" && body !== null && "email" in body ? String(body.email) : "";
-				return `${request.ip}|${email.trim().toLowerCase()}`;
+				return `${clientKey(request)}|${email.trim().toLowerCase()}`;
 			},
 		});
 		// preHandler: the key needs the parsed body.

@@ -80,6 +80,34 @@ describe("rate limit", () => {
 		}
 	});
 
+	it("counts IPv6 clients per /64 network", async () => {
+		const app = await appWith({ TRUST_PROXY_HOPS: 1 });
+		try {
+			const from = (ip: string) => ({ "x-forwarded-for": ip });
+			await statuses(app, 3, from("2001:db8:1:2::a"));
+			assert.deepEqual(await statuses(app, 1, from("2001:db8:1:2:ffff::b")), [429]);
+			assert.deepEqual(await statuses(app, 1, from("2001:db8:1:3::a")), [404]);
+		} finally {
+			await app.close();
+		}
+	});
+
+	it("reads X-Forwarded-For itself when src/app.ts does not trust proxies", async () => {
+		const app = await buildApp({
+			env: { ...loadEnv(), RATE_LIMIT_MAX: 3, TRUST_PROXY_HOPS: 1 },
+			server: { trustProxy: false },
+		});
+		await app.ready();
+		try {
+			const from = (ip: string) => ({ "x-forwarded-for": ip });
+			await statuses(app, 3, from("203.0.113.5"));
+			assert.deepEqual(await statuses(app, 1, from("203.0.113.5")), [429]);
+			assert.deepEqual(await statuses(app, 1, from("203.0.113.6")), [404]);
+		} finally {
+			await app.close();
+		}
+	});
+
 	it("keeps the counters of a route's own limit apart from the per-IP limit", async () => {
 		const app = await appWith({ RATE_LIMIT_MAX: 100 }, (routes) => {
 			routes.get(

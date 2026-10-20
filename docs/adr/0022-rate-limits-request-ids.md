@@ -59,9 +59,16 @@ Three production gaps in the Fastify template and blocks.
   - **Request-id tests (2).**
   - **E2E.** `fastify-single`, `fastify-auth` (create with `rate-limit`), `add-to-single` and
     `add-auth-to-monorepo` (`add rate-limit`).
-- **Existing projects.** They keep their `src/app.ts`, because `add` does not rewrite template
-  files. `TRUST_PROXY_HOPS` reaches them through the regenerated env files, but has no effect
-  until `src/app.ts` reads it.
+- **Existing projects.** They keep their `src/app.ts` and `src/env/fastify.ts`, because `add`
+  does not rewrite files of units already applied. For them the block keeps working (review of
+  PR #15):
+  - `clientKey()` reads `X-Forwarded-For` itself when `TRUST_PROXY_HOPS` is set but Fastify
+    still reports the socket address;
+  - without the variable in the schema, the plugin warns at start that every client behind a
+    proxy shares one limit.
+- **IPv6.** Limiter keys keep @fastify/rate-limit's `normalizeIP()` (per /64, one spelling), so
+  rotating IPv6 addresses inside a network gives no fresh allowance
+  (GHSA-grpc-p53c-r64v; review of PR #15).
 - **Tests.** Integration tests share one IP (`127.0.0.1`) per test process. They stay under the
   default per-IP limit; a project with heavier test files raises `RATE_LIMIT_MAX` in its test
   environment.

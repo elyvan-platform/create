@@ -1,6 +1,6 @@
 import rateLimit from "@fastify/rate-limit";
 import fp from "fastify-plugin";
-import { limit } from "../rate-limit/limit.ts";
+import { limit, trustedHops } from "../rate-limit/limit.ts";
 
 /** Probes from the platform must never be limited. */
 const unlimited = new Set(["/health", "/ready", "/version"]);
@@ -13,6 +13,13 @@ const unlimited = new Set(["/health", "/ready", "/version"]);
 export const plugin = fp(
 	async (app) => {
 		await app.register(rateLimit, { global: false });
+		if (trustedHops(app.env) === undefined) {
+			// Projects made before TRUST_PROXY_HOPS: behind a proxy, every client would share one limit.
+			app.log.warn(
+				"TRUST_PROXY_HOPS is not in the environment schema: rate limits count the socket address. " +
+					"Behind a proxy every client shares one limit; add TRUST_PROXY_HOPS (see the fastify-api skill).",
+			);
+		}
 		const perIp = limit(app, {
 			name: "ip",
 			max: app.env.RATE_LIMIT_MAX,
