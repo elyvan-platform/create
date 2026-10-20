@@ -1,5 +1,70 @@
 # @elyvan-platform/cli
 
+## 0.5.0
+
+### Minor Changes
+
+- e8f7b6c: New `audit` block for Fastify APIs with `auth`: an append-only audit log.
+  
+  - **Writing events.** `recordAudit(tx, actorOf(request), event)` writes an event in the same
+    transaction as the change, so the event and the change succeed or fail together.
+  - **Who acted.** The actor is the signed-in user, `anonymous`, or a system actor for jobs. The
+    request id is recorded, and the client IP only as an HMAC.
+  - **Sanitising.** Secrets, emails and IP addresses are removed before writing.
+  - **Reading.** Superusers read the log through `GET /admin/audit-events`, with filters and cursor
+    pagination.
+- c6343d7: Next.js and Expo apps can now sign users in to an API with the `auth` block:
+  
+  - **`web-auth` (Next.js).** Adds sign-in, sign-up, password reset and account pages. A
+    same-origin proxy forwards `/api/auth/*` to `API_URL`, so the session cookie belongs to the web
+    app. `getIdentity()`, `requireIdentity()` and `sessionHeaders()` are available to server code.
+  - **`mobile-auth` (Expo).** Adds sign-in, sign-up and account screens, plus `useAuth()`. The
+    session token is sent as `Authorization: Bearer` and kept in SecureStore.
+  
+  Other changes:
+  
+  - `auth` ignores cookies on requests that cannot come from a browser page: those with a bearer
+    token, and state-changing requests without `Origin` or `Referer`. A native app's cookie jar
+    therefore no longer triggers Better Auth's browser checks.
+  - `AUTH_TRUSTED_ORIGINS` defaults to `http://localhost:3001`, the web app's development origin.
+  - `src/env/public.ts` is now generated in Expo apps; `elyvan sync` updates existing ones.
+  - `next dev` runs on port 3001, so it no longer collides with an API on 3000.
+- 518d264: New `jobs` block for Fastify APIs: background jobs and cron schedules stored in PostgreSQL
+  (pg-boss), with no extra service.
+  
+  - **Defining jobs.** Each job is declared with `defineJob()` in `src/jobs/handlers/`, with a Zod
+    schema for its data, retries with backoff and an optional cron schedule.
+  - **Sending jobs.** `app.jobs.send()` validates the data before queueing the job.
+  - **Workers.** `JOBS_WORKER=false` makes an instance only send jobs, so the handlers can run in a
+    separate service.
+  
+  Add it with `elyvan add jobs --app <api>`; it brings `database` if the app lacks it.
+- 4717beb: Fastify APIs get request ids and a correct client IP behind proxies, and a new `rate-limit`
+  block.
+  
+  - **Request ids.** A caller's `x-request-id` is kept when it is a plain token; otherwise a UUID is
+    generated. The id is logged as `requestId` and returned on every response.
+  - **Trusted proxies.** `TRUST_PROXY_HOPS` (default 0) sets how many proxies are trusted to report
+    the client IP in `X-Forwarded-For`. Set it in production behind a load balancer.
+  - **The `rate-limit` block.**
+    - Every route except `/health`, `/ready` and `/version` is limited per client IP
+      (`RATE_LIMIT_MAX` per `RATE_LIMIT_WINDOW_SECONDS`).
+    - A refused request gets 429 `{ "error": "rate_limited" }` with `Retry-After`.
+    - `limit()` adds stricter limits to individual routes.
+    - With `auth`, sign-in, sign-up and password reset allow 10 attempts per 15 minutes per account
+      and IP.
+- 5fb8a01: `web-auth` supports two-factor authentication for APIs with the `security` block:
+  
+  - **Signing in.** When the account has a second factor, sign-in continues on
+    `/sign-in/two-factor`, with a code from the authenticator app or a backup code.
+  - **Enrolment.** `/account/two-factor` sets up a second factor: it shows the authenticator link
+    and key, and the backup codes.
+  - **Superusers.** Those who still need a second factor are sent there by `requireIdentity()`.
+    `getSession()` tells that state apart.
+  
+  The `auth` block answers `GET /auth/features` (`{ twoFactor }`), so `web-auth` offers
+  two-factor setup only when the API has `security`.
+
 ## 0.4.0
 
 ### Minor Changes
