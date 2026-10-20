@@ -1,6 +1,6 @@
 ---
 name: auth
-description: "Use when protecting routes or changing authentication, sessions, MFA and step-up, tenants or tenant permissions in the Fastify API (Better Auth), or sign-in in the Next.js and Expo apps."
+description: "Use when protecting routes or changing authentication, sessions, MFA and step-up, tenants, tenant permissions or the audit log in the Fastify API (Better Auth), or sign-in in the Next.js and Expo apps."
 ---
 
 # Authentication and authorization
@@ -62,6 +62,33 @@ app.post("/:tenant/projects", {
   tenant by slug in a `:tenant` parameter.
 - **permissions** — `src/auth/permissions.ts` declares resources, actions and roles; the
   organization API and `app.requirePermission` both use it. Add the app's resources there.
+
+## Audit log (`audit`)
+
+Record changes that matter for accountability (roles, members, permissions, money, deletions) in
+the transaction of the change, so the event and the change succeed or fail together:
+
+```ts
+await app.db.transaction(async (tx) => {
+  await tx.update(project).set({ name }).where(eq(project.id, id));
+  await recordAudit(tx, actorOf(request), {
+    action: "project.renamed",          // dot-separated, past tense
+    entityType: "project",
+    entityId: id,
+    tenantId: tenantOf(request).id,     // always, for tenant data
+    before: { name: previous.name },    // the changed fields, not whole records
+    after: { name },
+  });
+});
+```
+
+- Jobs and scripts use `systemActor("jobs:<name>")`. Never catch an audit error to let the change
+  through.
+- Secrets, emails and IP addresses are dropped by `sanitize()`; still, pass only what an auditor
+  needs. The client IP is stored as an HMAC.
+- Rows are never updated or deleted by the app. Superusers read them with
+  `GET /admin/audit-events` (filters `tenantId`, `actorId`, `entityType`, `entityId`, `action`;
+  `limit`, `cursor`).
 
 ## Clients
 

@@ -104,6 +104,8 @@ Each `block.json` declares: supported templates, required blocks, files, npm dep
   (ADR 0019).
 - Production capabilities, in this order: `jobs` (ADR 0020), `audit`, `rate-limit`,
   `observability` (request ids), then two-factor in the sign-in clients.
+- `audit`: an append-only audit log written in the transaction of each change (ADR 0021).
+- Request ids and trusted proxies in the Fastify template, and the `rate-limit` block (ADR 0022).
 
 ## 4. Cross-cutting
 
