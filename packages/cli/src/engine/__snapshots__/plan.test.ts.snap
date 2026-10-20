@@ -256,7 +256,7 @@ AUTH_SECRET=replace-with-at-least-32-random-characters
 AUTH_BASE_URL=http://localhost:3000
 
 # Comma-separated origins of the web apps allowed to call the auth routes.
-# AUTH_TRUSTED_ORIGINS=http://localhost:3001
+AUTH_TRUSTED_ORIGINS=http://localhost:3001
 
 # Refuse sign-in until the email address is verified (with the email block).
 AUTH_REQUIRE_EMAIL_VERIFICATION=true
@@ -902,7 +902,7 @@ AUTH_SECRET=replace-with-at-least-32-random-characters
 AUTH_BASE_URL=http://localhost:3000
 
 # Comma-separated origins of the web apps allowed to call the auth routes.
-# AUTH_TRUSTED_ORIGINS=http://localhost:3001
+AUTH_TRUSTED_ORIGINS=http://localhost:3001
 
 # Refuse sign-in until the email address is verified (with the email block).
 AUTH_REQUIRE_EMAIL_VERIFICATION=true

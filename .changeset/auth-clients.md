@@ -12,7 +12,9 @@ Next.js and Expo apps can now sign users in to an API with the `auth` block:
 
 Other changes:
 
-- `auth` ignores the cookies of requests that carry a bearer token, so a native app's cookie jar
-  does not trigger Better Auth's browser checks.
+- `auth` ignores cookies on requests that cannot come from a browser page: those with a bearer
+  token, and state-changing requests without `Origin` or `Referer`. A native app's cookie jar
+  therefore no longer triggers Better Auth's browser checks.
+- `AUTH_TRUSTED_ORIGINS` defaults to `http://localhost:3001`, the web app's development origin.
 - `src/env/public.ts` is now generated in Expo apps; `elyvan sync` updates existing ones.
 - `next dev` runs on port 3001, so it no longer collides with an API on 3000.

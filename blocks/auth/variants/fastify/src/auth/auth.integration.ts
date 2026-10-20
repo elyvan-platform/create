@@ -104,6 +104,18 @@ describe("auth", () => {
 		assert.equal(me.statusCode, 401);
 	});
 
+	it("lets a native client sign in again despite a cookie its HTTP stack kept", async () => {
+		const account = await signUp(app);
+		const response = await app.inject({
+			method: "POST",
+			url: "/api/auth/sign-in/email",
+			headers: { cookie: "better-auth.session_token=expired-but-kept" },
+			payload: { email: account.email, password: account.password },
+		});
+		assert.equal(response.statusCode, 200);
+		assert.equal(typeof response.headers["set-auth-token"], "string");
+	});
+
 	it("rejects a wrong password", async () => {
 		const account = await signUp(app);
 		const response = await authCall(app, "/sign-in/email", {

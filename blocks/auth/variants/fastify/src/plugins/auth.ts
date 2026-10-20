@@ -65,10 +65,14 @@ export const plugin = fp(
 					}
 				}
 				const headers = fromNodeHeaders(request.headers);
-				// A bearer request authenticates with its token. Its cookies come from a native app's HTTP
-				// stack, not from a browser page, and would make Better Auth demand an Origin; they are
-				// dropped. Browsers never attach the token on their own, so this opens no CSRF path.
-				if (/^bearer /i.test(headers.get("authorization") ?? "")) {
+				// Cookies are dropped from requests that cannot come from a browser page: those with a
+				// bearer token (browsers never attach one on their own) and state-changing requests without
+				// an Origin or Referer (browsers always send one). Such cookies come from a native app's HTTP
+				// stack and would make Better Auth demand an Origin. A request without cookies carries no
+				// ambient credentials, so this opens no CSRF path.
+				const bearerToken = /^bearer /i.test(headers.get("authorization") ?? "");
+				const fromPage = headers.has("origin") || headers.has("referer");
+				if (bearerToken || (request.method !== "GET" && !fromPage)) {
 					headers.delete("cookie");
 				}
 				const response = await auth.handler(

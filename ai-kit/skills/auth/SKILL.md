@@ -73,8 +73,9 @@ app.post("/:tenant/projects", {
 - **Expo (`mobile-auth`)** — `src/auth/index.ts` exports `auth` (sign-in, sign-up, sign-out,
   `authHeaders()` for other API calls) and `useAuth()` for screens. The session token is sent as
   `Authorization: Bearer` and kept in SecureStore. Screens: `/sign-in`, `/sign-up`, `/account`.
-- **The API's configuration.** `AUTH_TRUSTED_ORIGINS` lists the web app's origin (e.g.
-  `http://localhost:3001`); emailed links and redirects are checked against it. `AUTH_BASE_URL`
+- **The API's configuration.** `AUTH_TRUSTED_ORIGINS` lists the web app's origins (default
+  `http://localhost:3001`, the `next dev` port); set it in production. Requests, emailed links and
+  redirects are checked against it. `AUTH_BASE_URL`
   is the URL emailed links point to.
 - **Not in the clients yet.** Two-factor sign-in and enrolment (they answer with an explicit
   error), and password reset in the Expo app.

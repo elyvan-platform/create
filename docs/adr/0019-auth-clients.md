@@ -59,15 +59,23 @@ Constraints:
      on the Expo app cannot add. It also needs extra native packages (`expo-network`,
      `expo-web-browser`), and its authorization-proxy endpoint redirects to any `https` URL. Its
      benefit is OAuth and deep-link flows, which the auth layers do not offer.
-3. **Bearer requests drop cookies (L1 `auth`).** In `src/plugins/auth.ts`, a request to
-   `/api/auth/*` that has `Authorization: Bearer` reaches Better Auth without its `Cookie`
-   header.
+3. **Requests that cannot come from a browser page drop cookies (L1 `auth`).** In
+   `src/plugins/auth.ts`, these requests to `/api/auth/*` reach Better Auth without their
+   `Cookie` header:
+   - requests with `Authorization: Bearer`;
+   - state-changing requests (not `GET`) with neither `Origin` nor `Referer`.
+
+   The details:
    - **Why.** React Native's HTTP stack may keep `Set-Cookie` despite `credentials: "omit"`.
      The cookie would then make Better Auth ask a native app for an `Origin` it does not have.
-   - **Why it is safe.** Browsers never attach the token by themselves, so no cross-site request
-     can carry it, and the bearer plugin authenticates by the token anyway.
-   - **Test.** An integration test sends a bearer sign-out with a cookie and no `Origin`. It
-     fails without the change (403) and passes with it.
+     That covers signed-in calls, and also signing in again after a session ended while its
+     cookie stayed in the jar.
+   - **Why it is safe.** Browsers never attach a bearer token by themselves, and they send
+     `Origin` on every state-changing request. A request without cookies carries no ambient
+     credentials, so no cross-site request gains anything.
+   - **Tests.** Two integration tests fail without the change (403) and pass with it:
+     - a bearer sign-out with a cookie and no `Origin`;
+     - a sign-in with a kept cookie and no `Origin`.
 4. **`publicEnvPrefix` in `template.json` (schema change).**
    - Expo inlines a variable only where it is read literally, so `src/env/public.ts` had to list
      every variable by hand (ADR 0009). The `expo` template now declares
@@ -75,8 +83,10 @@ Constraints:
    - The engine generates `src/env/public.ts` from the app's variables (engine-owned, so `add`
      and `sync` keep it current). It refuses a variable without the prefix in such an app.
 5. **Next.js development port.** `next dev --port 3001`, so `pnpm dev` in a monorepo with an API
-   on 3000 does not collide, and the web origin matches `AUTH_TRUSTED_ORIGINS`' example.
-   `next start` keeps `PORT`.
+   on 3000 does not collide. `next start` keeps `PORT`.
+6. **`AUTH_TRUSTED_ORIGINS` defaults to `http://localhost:3001`**, the web app's development
+   origin. Without it, the web pages would be refused with 403 `INVALID_ORIGIN` until the variable
+   was set. Production sets it to the real web origins.
 
 ## Consequences
 
@@ -105,7 +115,8 @@ Constraints:
   - **Password reset in the Expo app.**
   - **An Astro client.**
   - **Invitations UI.**
-- **Configuration.** `AUTH_TRUSTED_ORIGINS` must list the web origin. `AUTH_BASE_URL` stays the
+- **Configuration.** `AUTH_TRUSTED_ORIGINS` must list the web origin in production (development
+  works with the default, checked with the generated `.env.example` files). `AUTH_BASE_URL` stays the
   API's URL; emailed links verify there and redirect to the web app.
 - **Existing projects.**
   - **Expo apps.** `src/env/public.ts` becomes generated: `elyvan doctor` reports it and
