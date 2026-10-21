@@ -92,16 +92,66 @@ describe("auth session", () => {
 		});
 	});
 
-	test("refuses a sign-in that needs a second factor instead of hiding it", async () => {
-		const { fetch } = api({
-			"/api/auth/sign-in/email": () => json(200, { twoFactorRedirect: true }),
+	test("completes a sign-in with a second factor, sending the pending cookie back", async () => {
+		const { calls, fetch } = api({
+			"/api/auth/sign-in/email": () =>
+				json(
+					200,
+					{ twoFactorRedirect: true },
+					{
+						"set-cookie":
+							"better-auth.two_factor=pending.sig; Max-Age=600; Path=/; HttpOnly, other=1; Path=/",
+					},
+				),
+			"/api/auth/two-factor/verify-totp": () =>
+				json(200, { token: "raw" }, { "set-auth-token": "signed.token" }),
+			"/me": () => json(200, identity),
 		});
 		const storage = memoryStorage();
 		const session = createAuthSession({ baseUrl: "http://api.test", storage, fetch });
-		await assert.rejects(session.signIn("ada@example.com", "secret-password"), {
-			code: "TWO_FACTOR_REQUIRED",
-		});
+		assert.equal(await session.signIn("ada@example.com", "secret-password"), "two-factor");
 		assert.equal(storage.token, null);
+		await session.verifySecondFactor("123456", "totp");
+		assert.equal(header(calls[1], "x-two-factor-cookie"), "better-auth.two_factor=pending.sig");
+		assert.equal(storage.token, "signed.token");
+		assert.deepEqual(session.getState(), { status: "signed-in", identity });
+	});
+
+	test("forgets an abandoned second factor when another account signs in", async () => {
+		let firstSignIn = true;
+		const { fetch } = api({
+			"/api/auth/sign-in/email": () => {
+				if (firstSignIn) {
+					firstSignIn = false;
+					return json(
+						200,
+						{ twoFactorRedirect: true },
+						{ "set-cookie": "better-auth.two_factor=account-a; Path=/; HttpOnly" },
+					);
+				}
+				return json(200, { token: "raw" }, { "set-auth-token": "account-b.token" });
+			},
+			"/me": () => json(200, identity),
+		});
+		const storage = memoryStorage();
+		const session = createAuthSession({ baseUrl: "http://api.test", storage, fetch });
+		assert.equal(await session.signIn("a@example.com", "password-a"), "two-factor");
+		assert.equal(await session.signIn("b@example.com", "password-b"), "signed-in");
+		await assert.rejects(session.verifySecondFactor("123456", "totp"), {
+			code: "NO_PENDING_SIGN_IN",
+		});
+		assert.equal(storage.token, "account-b.token");
+	});
+
+	test("asks for the password again without a pending sign-in", async () => {
+		const session = createAuthSession({
+			baseUrl: "http://api.test",
+			storage: memoryStorage(),
+			fetch: api({}).fetch,
+		});
+		await assert.rejects(session.verifySecondFactor("123456", "totp"), {
+			code: "NO_PENDING_SIGN_IN",
+		});
 	});
 
 	test("asks for email verification when sign-up starts no session", async () => {

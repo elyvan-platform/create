@@ -92,6 +92,41 @@ describe("security", () => {
 		assert.equal((await me(String(token))).statusCode, 200);
 	});
 
+	it("completes a native client's sign-in with the pending cookie in a header", async () => {
+		const account = await enrol(app, await signUp(app));
+		// As a native app sends it: no Origin, no cookies.
+		const response = await app.inject({
+			method: "POST",
+			url: "/api/auth/sign-in/email",
+			payload: { email: account.email, password: account.password },
+		});
+		assert.equal(response.json().twoFactorRedirect, true);
+		const pending = [response.headers["set-cookie"] ?? []]
+			.flat()
+			.map((value) => value.split(";")[0] ?? "")
+			.find((value) => value.includes(".two_factor="));
+		assert.ok(pending !== undefined);
+		const verify = await app.inject({
+			method: "POST",
+			url: "/api/auth/two-factor/verify-totp",
+			headers: { "x-two-factor-cookie": pending, cookie: "better-auth.session_token=kept" },
+			payload: { code: totp(account.secret) },
+		});
+		assert.equal(verify.statusCode, 200);
+		assert.equal((await me(String(verify.headers["set-auth-token"]))).statusCode, 200);
+	});
+
+	it("ignores a malformed pending cookie header", async () => {
+		const account = await enrol(app, await signUp(app));
+		const verify = await app.inject({
+			method: "POST",
+			url: "/api/auth/two-factor/verify-totp",
+			headers: { "x-two-factor-cookie": "better-auth.session_token=forged" },
+			payload: { code: totp(account.secret) },
+		});
+		assert.notEqual(verify.statusCode, 200);
+	});
+
 	it("does not trust devices", async () => {
 		const account = await enrol(app, await signUp(app));
 		const response = await authCall(app, "/two-factor/verify-totp", {

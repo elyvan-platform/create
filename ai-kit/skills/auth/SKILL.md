@@ -106,16 +106,18 @@ await app.db.transaction(async (tx) => {
   `/account`, `/account/two-factor` (enrolment, with the `security` block) and
   `/invitations/<id>` (accept or decline a tenant invitation, with `tenancy`). Sign-in and sign-up
   continue to a `next` path on the same site (`nextPath()` refuses anything else).
-- **Expo (`mobile-auth`)** — `src/auth/index.ts` exports `auth` (sign-in, sign-up, sign-out,
-  `authHeaders()` for other API calls) and `useAuth()` for screens. The session token is sent as
-  `Authorization: Bearer` and kept in SecureStore. Screens: `/sign-in`, `/sign-up`, `/account`.
+- **Expo (`mobile-auth`)** — `src/auth/index.ts` exports `auth` (sign-in, `verifySecondFactor()`,
+  sign-up, sign-out, `authHeaders()` for other API calls) and `useAuth()` for screens. The session
+  token is sent as `Authorization: Bearer` and kept in SecureStore. Screens: `/sign-in`,
+  `/two-factor`, `/sign-up`, `/account`. The second factor returns Better Auth's pending cookie in
+  `X-Two-Factor-Cookie`, which the API accepts only on `/two-factor/verify-*`.
 - **The API's configuration.** `AUTH_TRUSTED_ORIGINS` lists the web app's origins (default
   `http://localhost:3001`, the `next dev` port); set it in production. Requests, emailed links and
   redirects are checked against it. `AUTH_BASE_URL`
   is the URL emailed links point to.
-- **Not in the clients yet.** Two-factor in the Expo app (it answers with an explicit
-  `TWO_FACTOR_REQUIRED` error), turning two-factor off and regenerating backup codes (they need a
-  step-up), and password reset in the Expo app.
+- **Not in the clients yet.** Two-factor enrolment in the Expo app (enrol on the web), turning
+  two-factor off and regenerating backup codes (they need a step-up), and password reset in the
+  Expo app.
 
 ## Testing
 

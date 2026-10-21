@@ -14,8 +14,8 @@ export default function SignIn(): ReactNode {
 		setPending(true);
 		setError(null);
 		try {
-			await auth.signIn(email, password);
-			router.replace("/account");
+			const result = await auth.signIn(email, password);
+			router.replace(result === "two-factor" ? "/two-factor" : "/account");
 		} catch (failure) {
 			setError(failure instanceof Error ? failure.message : String(failure));
 			setPending(false);
