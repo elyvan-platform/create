@@ -90,7 +90,7 @@ const variants: Record<string, ProjectSpec> = {
 };
 
 const keyFiles =
-	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose\.yml|Dockerfile|services\.ts|instrument\.ts|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify|public)\.ts$/;
+	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose(\.prod)?\.yml|Dockerfile|services\.ts|instrument\.ts|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify|public)\.ts$/;
 
 describe.each(Object.entries(variants))("plan %s", (_id, spec) => {
 	const plan = planProject(spec, context);
@@ -232,6 +232,63 @@ describe("development doc", () => {
 		expect(text).toContain("cp apps/api/.env.example apps/api/.env");
 		expect(text).toContain("pnpm -C apps/api db:migrate");
 		expect(text).toContain("### api (`apps/api`)");
+	});
+});
+
+describe("production compose", () => {
+	const fileOf = (spec: ProjectSpec, path: string) => {
+		const file = planProject(spec, context).files.find((entry) => entry.path === path);
+		return file && "content" in file ? file.content : undefined;
+	};
+
+	it("is generated only for apps with a Dockerfile", () => {
+		const spec = variants["fastify-single"] as ProjectSpec;
+		expect(fileOf(spec, "docker-compose.prod.yml")).toBeUndefined();
+		const compose = fileOf({ ...spec, blocks: ["docker"] }, "docker-compose.prod.yml") ?? "";
+		expect(compose).toContain("name: acme-prod");
+		expect(compose).not.toContain("postgres:");
+	});
+
+	it("runs the migrations before each app that uses the database", () => {
+		const spec = variants.monorepo as ProjectSpec;
+		const compose = fileOf(spec, "docker-compose.prod.yml") ?? "";
+		expect(compose).toContain("  api-migrate:");
+		expect(compose).toContain(
+			"      api-migrate:\n        condition: service_completed_successfully",
+		);
+		expect(compose).not.toContain("web-migrate:");
+		expect(compose).toContain("@postgres:5432/api");
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: Compose interpolation, not a template.
+		expect(compose).toContain('      - "${WEB_PORT:-3001}:3000"');
+		const doc = fileOf(spec, "docs/development.md") ?? "";
+		expect(doc).toContain("## Self-hosting");
+		expect(doc).toContain("cp apps/api/.env.example apps/api/.env.production");
+		expect(doc).toContain("POSTGRES_PASSWORD");
+	});
+});
+
+describe("production compose names", () => {
+	it("gives each app its own database and refuses names of generated services", () => {
+		const spec: ProjectSpec = {
+			name: "acme",
+			shape: "monorepo",
+			scope: "@acme",
+			apps: [
+				{ name: "api", template: "fastify" },
+				{ name: "admin", template: "fastify" },
+			],
+			blocks: ["docker", "database"],
+		};
+		const file = planProject(spec, context).files.find(
+			(entry) => entry.path === "docker-compose.prod.yml",
+		);
+		const compose = file && "content" in file ? file.content : "";
+		expect(compose).toContain("@postgres:5432/api");
+		expect(compose).toContain("@postgres:5432/admin");
+		expect(compose).toContain("for db in api admin;");
+		expect(() =>
+			planProject({ ...spec, apps: [{ name: "postgres", template: "fastify" }] }, context),
+		).toThrow("App postgres has the name of a service docker-compose.prod.yml generates");
 	});
 });
 

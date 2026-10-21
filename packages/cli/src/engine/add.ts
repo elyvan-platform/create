@@ -4,6 +4,7 @@ import { CliError } from "../errors.js";
 import { developmentDocPath } from "./development.js";
 import { formatJson } from "./format.js";
 import { type PlanContext, type PlannedFile, type ProjectSpec, planProject } from "./plan.js";
+import { productionComposePath } from "./production.js";
 import type { ProjectManifest } from "./schema.js";
 
 // `elyvan add` (ADR 0002: `add` takes the same path as `create`). The project is planned twice
@@ -158,6 +159,7 @@ export function engineOwned(path: string): boolean {
 		path.endsWith("src/env/public.ts") ||
 		path.endsWith("src/instrument.ts") ||
 		path === "docker-compose.yml" ||
+		path === productionComposePath ||
 		path === developmentDocPath ||
 		path === ".github/workflows/ci.yml" ||
 		path === ".railway/services.ts"

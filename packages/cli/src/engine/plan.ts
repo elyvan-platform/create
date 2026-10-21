@@ -13,6 +13,7 @@ import {
 import { EngineError } from "./errors.js";
 import { formatJson } from "./format.js";
 import type { Kit } from "./kit.js";
+import { productionComposePath, renderProductionCompose } from "./production.js";
 import { railwayServicesPath, renderRailwayServices } from "./railway.js";
 import { listFiles, outputPath, type Placeholders, render } from "./render.js";
 import type { CiContribution, ProjectManifest, Service, Shape, VersionMatrix } from "./schema.js";
@@ -504,6 +505,19 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 		addFile("docker-compose.yml", compose, "engine");
 	}
 
+	const appHas = (app: AppSpec, id: string) => selection.appBlocks.get(app.name)?.has(id) === true;
+	const productionApps = spec.apps
+		.filter((app) => appHas(app, "docker"))
+		.map((app) => ({
+			name: app.name,
+			path: appRoot(spec, app),
+			database: appHas(app, "database"),
+		}));
+	const production = renderProductionCompose(spec.name, productionApps, versions);
+	if (production !== null) {
+		addFile(productionComposePath, production, "engine");
+	}
+
 	// Script descriptions are per name: blocks sharing a script (test:integration) describe it alike.
 	const described = (units: readonly Unit[]): DevelopmentScript[] => {
 		const scripts = new Map<string, string>();
@@ -534,6 +548,7 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 					.filter((entry) => entry.app === null && entry.unit.target === "project")
 					.map((entry) => entry.unit),
 			),
+			production: productionApps,
 		}),
 		"engine",
 	);
