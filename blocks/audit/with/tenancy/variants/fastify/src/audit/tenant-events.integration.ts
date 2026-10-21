@@ -57,4 +57,41 @@ describe("tenant events", () => {
 		assert.deepEqual(roleChange?.after, { role: "admin" });
 		assert.ok(!JSON.stringify(events).includes(invitee.email));
 	});
+
+	it("records the tenant the session acts in, and never a member's email", async () => {
+		const owner = await signUp(app);
+		const tenant = await createTenant(app, owner);
+		const member = await signUp(app);
+		const invite = await authCall(app, "/organization/invite-member", {
+			body: { email: member.email, role: "member", organizationId: tenant.id },
+			token: owner.token,
+		});
+		const accept = await authCall(app, "/organization/accept-invitation", {
+			body: { invitationId: invite.json().id },
+			token: member.token,
+		});
+		const memberId: string = accept.json().member.id;
+		// Without organizationId, Better Auth uses the session's active tenant.
+		await authCall(app, "/organization/set-active", {
+			body: { organizationId: tenant.id },
+			token: owner.token,
+		});
+		const change = await authCall(app, "/organization/update-member-role", {
+			body: { memberId, role: "admin" },
+			token: owner.token,
+		});
+		assert.equal(change.statusCode, 200);
+		const removal = await authCall(app, "/organization/remove-member", {
+			body: { memberIdOrEmail: member.email, organizationId: tenant.id },
+			token: owner.token,
+		});
+		assert.equal(removal.statusCode, 200);
+
+		const events = await app.db.select().from(auditEvent).where(eq(auditEvent.tenantId, tenant.id));
+		const roleChange = events.find((event) => event.action === "tenant.member_role_changed");
+		assert.equal(roleChange?.entityId, memberId);
+		const removed = events.find((event) => event.action === "tenant.member_removed");
+		assert.equal(removed?.entityId, memberId);
+		assert.ok(!JSON.stringify(events).includes(member.email));
+	});
 });

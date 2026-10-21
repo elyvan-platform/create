@@ -147,21 +147,23 @@ export const authEventRules: Readonly<Record<string, AuthEventRule>> = {
 			metadata: { invitationId: body.invitationId },
 		}),
 	},
+	// The answer names the member and its tenant: the request may omit the tenant (the session's
+	// active one is used) and may name the member by email, which must not reach the log.
 	"/organization/update-member-role": {
-		event: (body) => ({
+		event: (body, answer) => ({
 			action: "tenant.member_role_changed",
 			entityType: "member",
-			entityId: text(body.memberId),
-			tenantId: text(body.organizationId),
+			entityId: text(answer.id) ?? text(body.memberId),
+			tenantId: text(answer.organizationId) ?? text(body.organizationId),
 			after: { role: body.role },
 		}),
 	},
 	"/organization/remove-member": {
-		event: (body) => ({
+		event: (_body, answer) => ({
 			action: "tenant.member_removed",
 			entityType: "member",
-			entityId: text(body.memberIdOrEmail),
-			tenantId: text(body.organizationId),
+			entityId: text(nested(answer.member, "id")),
+			tenantId: text(nested(answer.member, "organizationId")),
 		}),
 	},
 };
