@@ -33,10 +33,14 @@ export type AuditWriter = Pick<Database, "insert">;
 
 /** The caller of a request: the signed-in user after `app.authenticate`, else anonymous. */
 export function actorOf(request: FastifyRequest): AuditActor {
-	const identity = request.identity;
+	return requestActor(request, request.identity?.userId ?? null);
+}
+
+/** A request made by `userId` (`null`: anonymous), with its request id and hashed IP. */
+export function requestActor(request: FastifyRequest, userId: string | null): AuditActor {
 	return {
-		type: identity === null ? "anonymous" : "user",
-		id: identity?.userId ?? null,
+		type: userId === null ? "anonymous" : "user",
+		id: userId,
 		requestId: request.id,
 		ipHash: createHmac("sha256", request.server.env.AUTH_SECRET)
 			.update(`audit-ip:${request.ip}`)

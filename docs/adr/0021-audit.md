@@ -53,8 +53,34 @@ product slugs, which are excluded here (discovery §2.5).
    enforces this would need hand-written SQL in a migration, which LES-008 forbids, so it is left
    to the project.
 
+7. **Auth events** (amended 2026-10-21). `src/plugins/audit-auth.ts` records the Better Auth
+   routes listed in `src/audit/auth-events.ts`:
+   - sign-in (and failed sign-ins), second factors (and failed codes), sign-up, sign-out and
+     password reset;
+   - admin role changes, bans, session revocations, password changes and removals;
+   - tenant creation and deletion, invitations, accepted invitations, member role changes and
+     removals.
+
+   How each event is written:
+   - **Actor.** It is the session's user before the call, which a `preHandler` reads before
+     Better Auth ends a session. A successful sign-in or sign-up is recorded as made by its own
+     user. Failures record the status and Better Auth's code, never the email.
+   - **Outside the change's transaction.** Better Auth commits these changes itself, so the event
+     is written in `onSend`, after its answer. A failure to write is logged as an error and does
+     not change the answer, because the change cannot be undone. This is the one exception to
+     decision 2.
+   - **Tenant events** carry the tenant id. Their test lives in `with/tenancy`.
+
 ## Consequences
 
+- **Auth events validation** (2026-10-21). Four more integration tests (three in the block, one
+  with `tenancy`):
+  - a sign-in by its user, and a failed one with no email in the event;
+  - a sign-out by the session's user;
+  - a role change by the superuser who made it;
+  - an invitation, its acceptance and a role change, recorded in the tenant.
+
+  All 71 integration tests of `fastify-auth` pass with them.
 - **Validation.** Six integration tests against PostgreSQL 18.6 (2026-10-20):
   - the actor, request id and IP hash of a request, with no raw IP stored;
   - anonymous callers;
@@ -65,8 +91,7 @@ product slugs, which are excluded here (discovery §2.5).
 
   E2E: `fastify-auth` (create) and `add-auth-to-monorepo` (`add audit`).
 - **Not covered yet.**
-  - **Automatic auth events**: sign-in, role changes, bans and session revocations through Better
-    Auth. They need a Better Auth plugin that writes through its adapter.
+  - **Auth events for routes not in the table** (e.g. email changes, organization settings).
   - **A tenant-scoped read route** for tenant admins, which needs an `audit` resource in
     `src/auth/permissions.ts`.
   - **Retention.**

@@ -64,8 +64,9 @@ describe("audit", () => {
 			remoteAddress: "203.0.113.7",
 		});
 		assert.equal(response.statusCode, 200);
-		const [event] = await eventsFor(app, account.id);
-		assert.equal(event?.action, "user.renamed");
+		// With auth events, the user also has sign-up and sign-in events.
+		const event = (await eventsFor(app, account.id)).find((row) => row.action === "user.renamed");
+		assert.ok(event !== undefined);
 		assert.equal(event?.actorType, "user");
 		assert.equal(event?.actorId, account.id);
 		assert.deepEqual(event?.after, { name: "Renamed" });
