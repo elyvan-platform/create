@@ -178,6 +178,7 @@ exports[`plan auth-clients > matches the file list snapshot 1`] = `
   "apps/mobile/src/app/index.tsx",
   "apps/mobile/src/app/sign-in.tsx",
   "apps/mobile/src/app/sign-up.tsx",
+  "apps/mobile/src/app/two-factor.tsx",
   "apps/mobile/src/auth/identity.ts",
   "apps/mobile/src/auth/index.ts",
   "apps/mobile/src/auth/secure-storage.ts",

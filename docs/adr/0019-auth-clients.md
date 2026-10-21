@@ -126,6 +126,24 @@ Constraints:
    - **Only when offered.** `GET /auth/features` gains `tenancy`. Without it, the page says
      invitations are not offered.
 
+9. **Two-factor in `mobile-auth`** (amended 2026-10-21).
+   - **The obstacle.** Better Auth completes a second factor only with the pending `two_factor`
+     cookie it sets at sign-in, and the API drops cookies from native requests (decision 3).
+   - **The header.** A native client returns that cookie in `X-Two-Factor-Cookie`. The `auth`
+     block accepts it only:
+     - on `/two-factor/verify-*`;
+     - when it has the shape of that cookie (`<prefix>.two_factor=<value>`).
+
+     It then makes it the request's only cookie, with the API's own origin.
+   - **Why it is safe.** Browsers cannot send a custom header to another site without CORS, so no
+     other page can use this. The cookie value stays the secret, and the API forwards a malformed
+     header to no one.
+   - **The app.** `signIn()` returns `two-factor` and keeps the pending cookie in memory. React
+     Native exposes `Set-Cookie` to JavaScript; `@better-auth/expo` relies on the same. The
+     `/two-factor` screen calls `verifySecondFactor(code, "totp" | "backup")`.
+   - **Left out.** Enrolment on mobile: a superuser who must enrol is told by `/me`
+     (`mfa_enrollment_required`) and sets it up on the web.
+
 ## Consequences
 
 - **Validation** (2026-10-20, a generated monorepo with api + `auth` + `email`, web + `web-auth`
@@ -153,6 +171,17 @@ Constraints:
   - a wrong code is refused, and a backup code signs in.
 
   `auth-clients` E2E now includes `security`.
+- **Mobile two-factor validation** (decision 9, 2026-10-21).
+  - **Security integration tests (2).** A native sign-in (no `Origin`, a kept cookie) completes
+    through `X-Two-Factor-Cookie`, and a header naming another cookie is refused.
+  - **Mobile unit tests.** The pending cookie is sent back, and there is no second factor without
+    a pending sign-in.
+  - **Against the real API**, with React Native-like networking (a cookie jar, `Set-Cookie`
+    comma-joined):
+    - sign-in returned `two-factor`, and a wrong code was refused (401);
+    - the TOTP code signed in;
+    - after sign-out, a backup code signed in.
+  - **Not validated on a device**, like the rest of the Expo client.
 - **Invitation validation** (decision 8, 2026-10-21). Through the web proxy, with email
   verification on:
   - an owner created a tenant and invited an address without an account;
@@ -163,7 +192,7 @@ Constraints:
 
   `auth-clients` E2E now includes `tenancy`.
 - **Not covered yet.**
-  - **Two-factor in the Expo app.** It refuses with an explicit `TWO_FACTOR_REQUIRED` error.
+  - **Two-factor enrolment in the Expo app** (sign-in with a second factor works, decision 9).
   - **Password reset in the Expo app.**
   - **An Astro client.**
   - **Inviting from the web** (the API's organization routes do it).

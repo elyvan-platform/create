@@ -36,7 +36,10 @@ export type AuthSession = {
 	readonly subscribe: (listener: () => void) => () => void;
 	/** Reads the stored token and checks it with the API (`GET /me`). */
 	readonly restore: () => Promise<void>;
-	readonly signIn: (email: string, password: string) => Promise<void>;
+	/** `two-factor`: the password was right; `verifySecondFactor()` with a code completes it. */
+	readonly signIn: (email: string, password: string) => Promise<"signed-in" | "two-factor">;
+	/** Completes a sign-in that asked for a second factor: a code from the app, or a backup code. */
+	readonly verifySecondFactor: (code: string, kind: "totp" | "backup") => Promise<void>;
 	/** `verify-email`: the account exists, and the emailed link must be opened before signing in. */
 	readonly signUp: (
 		name: string,
@@ -71,11 +74,15 @@ export function createAuthSession(options: Options): AuthSession {
 		}
 	}
 
+	/** Better Auth's pending second-factor cookie from a sign-in, sent back in a header. */
+	let pendingSecondFactor: string | null = null;
+
 	async function call(
 		method: "GET" | "POST",
 		path: string,
 		token: string | null,
 		body?: Record<string, unknown>,
+		extraHeaders: Record<string, string> = {},
 	): Promise<{ response: Response; data: Body }> {
 		let response: Response;
 		try {
@@ -87,6 +94,7 @@ export function createAuthSession(options: Options): AuthSession {
 					accept: "application/json",
 					...(body === undefined ? {} : { "content-type": "application/json" }),
 					...(token === null ? {} : { authorization: `Bearer ${token}` }),
+					...extraHeaders,
 				},
 				...(body === undefined ? {} : { body: JSON.stringify(body) }),
 			});
@@ -182,16 +190,53 @@ export function createAuthSession(options: Options): AuthSession {
 				throw failure(response, data);
 			}
 			if (data?.twoFactorRedirect === true) {
-				throw new AuthError(
-					"TWO_FACTOR_REQUIRED",
-					response.status,
-					"This account uses two-factor authentication, which this app does not support yet.",
-				);
+				// React Native exposes Set-Cookie; the API takes the pending cookie back in a header.
+				pendingSecondFactor =
+					(response.headers.get("set-cookie") ?? "")
+						.split(/,(?=\s*[^;,=\s]+=)/)
+						.map((cookie) => cookie.split(";")[0]?.trim() ?? "")
+						.find((cookie) => /^(__Secure-)?[\w-]+\.two_factor=/.test(cookie)) ?? null;
+				if (pendingSecondFactor === null) {
+					throw new AuthError(
+						"TWO_FACTOR_UNAVAILABLE",
+						response.status,
+						"The server asked for a second factor without the means to give it.",
+					);
+				}
+				return "two-factor";
 			}
 			const token = tokenOf(response, data);
 			if (token === null) {
 				throw new AuthError("NO_SESSION", response.status, "The server did not start a session.");
 			}
+			await start(token);
+			return "signed-in";
+		},
+		verifySecondFactor: async (code, kind) => {
+			if (pendingSecondFactor === null) {
+				throw new AuthError("NO_PENDING_SIGN_IN", null, "Sign in again with your password first.");
+			}
+			const path =
+				kind === "totp"
+					? "/api/auth/two-factor/verify-totp"
+					: "/api/auth/two-factor/verify-backup-code";
+			const { response, data } = await call(
+				"POST",
+				path,
+				null,
+				{ code },
+				{
+					"x-two-factor-cookie": pendingSecondFactor,
+				},
+			);
+			if (!response.ok) {
+				throw failure(response, data);
+			}
+			const token = tokenOf(response, data);
+			if (token === null) {
+				throw new AuthError("NO_SESSION", response.status, "The server did not start a session.");
+			}
+			pendingSecondFactor = null;
 			await start(token);
 		},
 		signUp: async (name, email, password) => {
