@@ -3,8 +3,14 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { signIn } from "../../auth/client.ts";
+import { withNext } from "../../auth/next.ts";
 
-export function SignInForm(): ReactNode {
+type Props = {
+	/** Where to go once signed in (see `nextPath`). */
+	readonly next: string;
+};
+
+export function SignInForm({ next }: Props): ReactNode {
 	const router = useRouter();
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -16,7 +22,7 @@ export function SignInForm(): ReactNode {
 		setError(null);
 		try {
 			const result = await signIn(String(form.get("email")), String(form.get("password")));
-			router.push(result === "two-factor" ? "/sign-in/two-factor" : "/account");
+			router.push(result === "two-factor" ? withNext("/sign-in/two-factor", next) : next);
 			router.refresh();
 		} catch (failure) {
 			setError(failure instanceof Error ? failure.message : String(failure));

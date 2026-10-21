@@ -17,7 +17,7 @@
 | 3 `add` and tooling capabilities | Done | `a4085e5` | `add`, 4 packages, 6 capabilities, `doctor`; 14/14 locally, PR subset + Docker build in CI |
 | 4 Authentication | Done | `e694ce3` | Better Auth (ADR 0014 A); `auth`, `security`, `tenancy`, `permissions` for Fastify (ADR 0015); 40 integration tests; 16/16 locally |
 | 5 Services, integrations and polish | Done | `5910405` | `email`, `storage`, `openrouter`, `telegram`, `github`, `ai sync`; 18/18 locally and in CI |
-| 6 Findings from using the published CLI | In progress | — | `docs/development.md` (PR #6), `elyvan sync` (PR #7), email verification (PR #9), `web-auth` and `mobile-auth` (PR #11), `jobs` (PR #13), `audit` (PR #14), `rate-limit` (PR #15), web two-factor (PR #16), `docker-compose.prod.yml`; ADRs 0018–0023 |
+| 6 Findings from using the published CLI | In progress | — | `docs/development.md` (PR #6), `elyvan sync` (PR #7), email verification (PR #9), `web-auth` and `mobile-auth` (PR #11), `jobs` (PR #13), `audit` (PR #14), `rate-limit` (PR #15), web two-factor (PR #16), `docker-compose.prod.yml` (PR #17), tenant invitations; ADRs 0018–0023 |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Done (partial)`, `Blocked`.
 

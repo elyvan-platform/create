@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { verifyTwoFactor } from "../../../auth/client.ts";
 
-export function TwoFactorForm(): ReactNode {
+type Props = {
+	/** Where to go once signed in (see `nextPath`). */
+	readonly next: string;
+};
+
+export function TwoFactorForm({ next }: Props): ReactNode {
 	const router = useRouter();
 	const [kind, setKind] = useState<"totp" | "backup">("totp");
 	const [error, setError] = useState<string | null>(null);
@@ -18,7 +23,7 @@ export function TwoFactorForm(): ReactNode {
 		setError(null);
 		try {
 			await verifyTwoFactor(String(form.get("code")).trim(), kind);
-			router.push("/account");
+			router.push(next);
 			router.refresh();
 		} catch (failure) {
 			setError(failure instanceof Error ? failure.message : String(failure));

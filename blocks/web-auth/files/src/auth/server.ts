@@ -44,19 +44,60 @@ export async function getSession(): Promise<SessionState> {
 export type Features = {
 	/** The API offers two-factor authentication (its `security` block). */
 	readonly twoFactor: boolean;
+	/** The API has tenants and invitations (its `tenancy` block). */
+	readonly tenancy: boolean;
 };
 
 /** What the API's configuration offers (`GET /auth/features`); an API without the route offers none. */
 export async function getFeatures(): Promise<Features> {
 	const response = await fetch(new URL("/auth/features", loadEnv().API_URL), { cache: "no-store" });
 	if (response.status === 404) {
-		return { twoFactor: false };
+		return { twoFactor: false, tenancy: false };
 	}
 	if (!response.ok) {
 		throw new Error(`GET /auth/features failed with ${response.status}.`);
 	}
 	const body = (await response.json()) as Partial<Features>;
-	return { twoFactor: body.twoFactor === true };
+	return { twoFactor: body.twoFactor === true, tenancy: body.tenancy === true };
+}
+
+export type Invitation = {
+	readonly id: string;
+	readonly organizationName: string;
+	readonly inviterEmail: string;
+	readonly role: string;
+};
+
+export type InvitationState =
+	| { readonly status: "pending"; readonly invitation: Invitation }
+	/** Unknown, expired, already answered, or for another address; `message` says which. */
+	| { readonly status: "unavailable"; readonly message: string };
+
+/** The invitation, as the signed-in user may see it (only its recipient can). */
+export async function getInvitation(id: string): Promise<InvitationState> {
+	const url = new URL("/api/auth/organization/get-invitation", loadEnv().API_URL);
+	url.searchParams.set("id", id);
+	const response = await fetch(url, { headers: await sessionHeaders(), cache: "no-store" });
+	const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+	if (response.ok && body !== null) {
+		return {
+			status: "pending",
+			invitation: {
+				id,
+				organizationName: String(body.organizationName),
+				inviterEmail: String(body.inviterEmail),
+				role: String(body.role),
+			},
+		};
+	}
+	if (response.status === 400 || response.status === 403) {
+		return {
+			status: "unavailable",
+			message:
+				typeof body?.message === "string" ? body.message : "This invitation is not available.",
+		};
+	}
+	throw new Error(`GET get-invitation failed with ${response.status}.`);
 }
 
 /** The signed-in user, or `null` without a valid session (or before a required enrolment). */

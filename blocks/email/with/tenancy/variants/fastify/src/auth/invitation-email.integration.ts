@@ -31,6 +31,7 @@ describe("invitation emails", () => {
 		assert.match(email.subject, /^Invitation to /);
 		const invitationId = /Invitation id: (\S+)/.exec(email.text)?.[1];
 		assert.ok(invitationId);
+		assert.ok(email.text.includes(`${app.env.INVITATION_URL}/${invitationId}`));
 		const accept = await authCall(app, "/organization/accept-invitation", {
 			body: { invitationId },
 			token: invitee.token,

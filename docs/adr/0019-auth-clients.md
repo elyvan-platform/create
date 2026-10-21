@@ -109,6 +109,23 @@ Constraints:
    - **Expo.** The second factor would need the `two_factor` cookie, which the API drops from
      native requests (decision 3), so the Expo client still refuses it explicitly.
 
+8. **Tenant invitations in `web-auth`** (amended 2026-10-21).
+   - **The email.** It links to `INVITATION_URL/<id>`. `INVITATION_URL` is a `tenancy` variable,
+     defaulting to `http://localhost:3001/invitations`. The email keeps the id for other clients.
+   - **The page.** `/invitations/<id>` sends a visitor without a session to sign in, and comes back
+     afterwards. It reads `get-invitation` with the session, so only the recipient sees the tenant,
+     the inviter and the role, then accepts or declines.
+   - **Unavailable invitations.** An expired, answered or foreign invitation shows Better Auth's
+     reason.
+   - **Coming back.** Sign-in, sign-up, the second-factor step, enrolment and the emailed
+     verification link carry a `next` path.
+   - **No open redirect** (review of PR #19). `nextPath()` refuses control characters and
+     backslashes. It then parses the value against a fixed origin, the way the browser will, and
+     keeps it only when the origin is unchanged. A prefix check alone let `/<tab>/evil.example`
+     through: the URL parser drops the tab.
+   - **Only when offered.** `GET /auth/features` gains `tenancy`. Without it, the page says
+     invitations are not offered.
+
 ## Consequences
 
 - **Validation** (2026-10-20, a generated monorepo with api + `auth` + `email`, web + `web-auth`
@@ -136,11 +153,20 @@ Constraints:
   - a wrong code is refused, and a backup code signs in.
 
   `auth-clients` E2E now includes `security`.
+- **Invitation validation** (decision 8, 2026-10-21). Through the web proxy, with email
+  verification on:
+  - an owner created a tenant and invited an address without an account;
+  - the emailed link sent the invitee to `/sign-in?next=/invitations/<id>`;
+  - they signed up, and the verification link returned to sign-in with the same `next`;
+  - after sign-in the page showed the invitation, and accepting made them a member;
+  - another signed-in user saw "You are not the recipient of the invitation" with no buttons.
+
+  `auth-clients` E2E now includes `tenancy`.
 - **Not covered yet.**
   - **Two-factor in the Expo app.** It refuses with an explicit `TWO_FACTOR_REQUIRED` error.
   - **Password reset in the Expo app.**
   - **An Astro client.**
-  - **Invitations UI.**
+  - **Inviting from the web** (the API's organization routes do it).
 - **Configuration.** `AUTH_TRUSTED_ORIGINS` must list the web origin in production (development
   works with the default, checked with the generated `.env.example` files). `AUTH_BASE_URL` stays the
   API's URL; emailed links verify there and redirect to the web app.

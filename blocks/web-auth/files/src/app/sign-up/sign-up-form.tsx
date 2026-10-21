@@ -4,7 +4,12 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { signUp } from "../../auth/client.ts";
 
-export function SignUpForm(): ReactNode {
+type Props = {
+	/** Where to go once signed in (see `nextPath`). */
+	readonly next: string;
+};
+
+export function SignUpForm({ next }: Props): ReactNode {
 	const router = useRouter();
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -20,12 +25,13 @@ export function SignUpForm(): ReactNode {
 				String(form.get("name")),
 				String(form.get("email")),
 				String(form.get("password")),
+				next,
 			);
 			if (result === "verify-email") {
 				setVerify(true);
 				return;
 			}
-			router.push("/account");
+			router.push(next);
 			router.refresh();
 		} catch (failure) {
 			setError(failure instanceof Error ? failure.message : String(failure));

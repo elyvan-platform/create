@@ -9,7 +9,10 @@ export const plugin = fp(
 	async (app) => {
 		app.get("/me", { preHandler: [app.authenticate] }, async (request) => identityOf(request));
 		const plugins = new Set((app.auth.options.plugins ?? []).map((plugin) => plugin.id));
-		app.get("/auth/features", async () => ({ twoFactor: plugins.has("two-factor") }));
+		app.get("/auth/features", async () => ({
+			twoFactor: plugins.has("two-factor"),
+			tenancy: plugins.has("organization"),
+		}));
 	},
 	{ name: "me", dependencies: ["auth"] },
 );

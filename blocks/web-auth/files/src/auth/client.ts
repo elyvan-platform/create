@@ -82,12 +82,19 @@ export async function signUp(
 	name: string,
 	email: string,
 	password: string,
+	next = "/account",
 ): Promise<"signed-in" | "verify-email"> {
+	// The emailed link verifies the address, then opens sign-in, which continues to `next`.
+	const signIn = new URL("/sign-in", window.location.origin);
+	signIn.searchParams.set("verified", "1");
+	if (next !== "/account") {
+		signIn.searchParams.set("next", next);
+	}
 	const data = await post("/sign-up/email", {
 		name,
 		email,
 		password,
-		callbackURL: `${window.location.origin}/sign-in?verified=1`,
+		callbackURL: signIn.toString(),
 	});
 	return typeof data?.token === "string" ? "signed-in" : "verify-email";
 }
@@ -102,6 +109,15 @@ export async function requestPasswordReset(email: string): Promise<void> {
 		email,
 		redirectTo: `${window.location.origin}/reset-password`,
 	});
+}
+
+/** Joins the tenant of an invitation addressed to the signed-in user. */
+export async function acceptInvitation(invitationId: string): Promise<void> {
+	await post("/organization/accept-invitation", { invitationId });
+}
+
+export async function rejectInvitation(invitationId: string): Promise<void> {
+	await post("/organization/reject-invitation", { invitationId });
 }
 
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
