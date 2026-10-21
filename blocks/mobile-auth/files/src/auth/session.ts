@@ -136,6 +136,8 @@ export function createAuthSession(options: Options): AuthSession {
 	}
 
 	async function start(token: string): Promise<void> {
+		// A session started by any flow ends a second factor left pending by another.
+		pendingSecondFactor = null;
 		await options.storage.set(token);
 		const identity = await identityOf(token);
 		if (identity === null) {
@@ -182,6 +184,7 @@ export function createAuthSession(options: Options): AuthSession {
 			}
 		},
 		signIn: async (email, password) => {
+			pendingSecondFactor = null;
 			const { response, data } = await call("POST", "/api/auth/sign-in/email", null, {
 				email,
 				password,
@@ -240,6 +243,7 @@ export function createAuthSession(options: Options): AuthSession {
 			await start(token);
 		},
 		signUp: async (name, email, password) => {
+			pendingSecondFactor = null;
 			const { response, data } = await call("POST", "/api/auth/sign-up/email", null, {
 				name,
 				email,
@@ -257,6 +261,7 @@ export function createAuthSession(options: Options): AuthSession {
 			return "signed-in";
 		},
 		signOut: async () => {
+			pendingSecondFactor = null;
 			const token = await options.storage.get();
 			if (token !== null) {
 				const { response, data } = await call("POST", "/api/auth/sign-out", token, {});

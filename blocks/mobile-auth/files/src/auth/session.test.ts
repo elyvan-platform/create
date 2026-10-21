@@ -117,6 +117,32 @@ describe("auth session", () => {
 		assert.deepEqual(session.getState(), { status: "signed-in", identity });
 	});
 
+	test("forgets an abandoned second factor when another account signs in", async () => {
+		let firstSignIn = true;
+		const { fetch } = api({
+			"/api/auth/sign-in/email": () => {
+				if (firstSignIn) {
+					firstSignIn = false;
+					return json(
+						200,
+						{ twoFactorRedirect: true },
+						{ "set-cookie": "better-auth.two_factor=account-a; Path=/; HttpOnly" },
+					);
+				}
+				return json(200, { token: "raw" }, { "set-auth-token": "account-b.token" });
+			},
+			"/me": () => json(200, identity),
+		});
+		const storage = memoryStorage();
+		const session = createAuthSession({ baseUrl: "http://api.test", storage, fetch });
+		assert.equal(await session.signIn("a@example.com", "password-a"), "two-factor");
+		assert.equal(await session.signIn("b@example.com", "password-b"), "signed-in");
+		await assert.rejects(session.verifySecondFactor("123456", "totp"), {
+			code: "NO_PENDING_SIGN_IN",
+		});
+		assert.equal(storage.token, "account-b.token");
+	});
+
 	test("asks for the password again without a pending sign-in", async () => {
 		const session = createAuthSession({
 			baseUrl: "http://api.test",
