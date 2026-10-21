@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { auditEvent } from "../db/schema/audit.ts";
 import { user } from "../db/schema/auth.ts";
@@ -64,8 +64,9 @@ describe("audit", () => {
 			remoteAddress: "203.0.113.7",
 		});
 		assert.equal(response.statusCode, 200);
-		const [event] = await eventsFor(app, account.id);
-		assert.equal(event?.action, "user.renamed");
+		// With auth events, the user also has sign-up and sign-in events.
+		const event = (await eventsFor(app, account.id)).find((row) => row.action === "user.renamed");
+		assert.ok(event !== undefined);
 		assert.equal(event?.actorType, "user");
 		assert.equal(event?.actorId, account.id);
 		assert.deepEqual(event?.after, { name: "Renamed" });
@@ -135,6 +136,20 @@ describe("audit", () => {
 			after: { plan: "pro" },
 		});
 		const [event] = await eventsFor(app, entityId);
+		await recordAudit(app.db, systemActor("test"), {
+			action: "thing.updated",
+			entityType: "thing",
+			entityId: "ada@example.com",
+			tenantId: "10.0.0.1",
+		});
+		const [byEmail] = await app.db
+			.select()
+			.from(auditEvent)
+			.where(eq(auditEvent.action, "thing.updated"))
+			.orderBy(desc(auditEvent.createdAt))
+			.limit(1);
+		assert.equal(byEmail?.entityId, null);
+		assert.equal(byEmail?.tenantId, null);
 		assert.equal(event?.actorType, "system");
 		assert.equal(event?.actorId, "jobs:test");
 		assert.deepEqual(event?.metadata, { reason: "renewal", at: "12:30", nested: { count: 3 } });

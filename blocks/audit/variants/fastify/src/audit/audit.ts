@@ -33,10 +33,14 @@ export type AuditWriter = Pick<Database, "insert">;
 
 /** The caller of a request: the signed-in user after `app.authenticate`, else anonymous. */
 export function actorOf(request: FastifyRequest): AuditActor {
-	const identity = request.identity;
+	return requestActor(request, request.identity?.userId ?? null);
+}
+
+/** A request made by `userId` (`null`: anonymous), with its request id and hashed IP. */
+export function requestActor(request: FastifyRequest, userId: string | null): AuditActor {
 	return {
-		type: identity === null ? "anonymous" : "user",
-		id: identity?.userId ?? null,
+		type: userId === null ? "anonymous" : "user",
+		id: userId,
 		requestId: request.id,
 		ipHash: createHmac("sha256", request.server.env.AUTH_SECRET)
 			.update(`audit-ip:${request.ip}`)
@@ -94,6 +98,12 @@ export function sanitize(value: unknown, depth = 0): unknown {
 		: undefined;
 }
 
+/** An id is kept only when `sanitize()` keeps it: never an email or an IP address. */
+function id(value: string | null | undefined): string | null {
+	const safe = value == null ? undefined : sanitize(value);
+	return typeof safe === "string" ? safe : null;
+}
+
 function record(value: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
 	return value == null ? null : (sanitize(value) as Record<string, unknown>);
 }
@@ -106,11 +116,11 @@ export async function recordAudit(
 ): Promise<void> {
 	await writer.insert(auditEvent).values({
 		actorType: actor.type,
-		actorId: actor.id,
+		actorId: id(actor.id),
 		action: event.action,
 		entityType: event.entityType,
-		entityId: event.entityId ?? null,
-		tenantId: event.tenantId ?? null,
+		entityId: id(event.entityId),
+		tenantId: id(event.tenantId),
 		requestId: actor.requestId,
 		ipHash: actor.ipHash,
 		metadata: record(event.metadata) ?? {},

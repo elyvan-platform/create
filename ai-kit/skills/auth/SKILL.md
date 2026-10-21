@@ -87,6 +87,9 @@ await app.db.transaction(async (tx) => {
   through.
 - Secrets, emails and IP addresses are dropped by `sanitize()`; still, pass only what an auditor
   needs. The client IP is stored as an HMAC.
+- Better Auth actions are recorded on their own (`src/audit/auth-events.ts`): sign-ins and
+  failures, second factors, sign-ups, sign-outs, password resets, admin actions and tenant
+  membership changes. Add a route there to record it too; don't record them again in your code.
 - Rows are never updated or deleted by the app. Superusers read them with
   `GET /admin/audit-events` (filters `tenantId`, `actorId`, `entityType`, `entityId`, `action`;
   `limit`, `cursor`).
