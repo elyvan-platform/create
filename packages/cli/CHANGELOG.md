@@ -1,5 +1,46 @@
 # @elyvan-platform/cli
 
+## 0.6.0
+
+### Minor Changes
+
+- 1438390: The `audit` block now records Better Auth actions automatically:
+  
+  - **Sign-in and accounts.** Sign-ins and failed sign-ins, second factors, sign-ups, sign-outs and
+    password resets.
+  - **Admin actions.** Role changes, bans, session revocations, password changes and removals.
+  - **Tenants.** Tenant creation, invitations, accepted invitations, role changes and removals,
+    with the tenant id.
+  
+  The actor is the user of the session that made the change, and failed attempts never store the
+  email.
+- 01a6386: `mobile-auth` supports sign-in with a second factor.
+  
+  - **Signing in.** When the account has a second factor, `auth.signIn()` returns `two-factor`.
+    The new `/two-factor` screen then completes the sign-in with a code from the authenticator app
+    or a backup code.
+  - **API change (`auth` block).** The API accepts Better Auth's pending second-factor cookie in
+    `X-Two-Factor-Cookie`, only on `/two-factor/verify-*`, so native apps can finish the sign-in.
+- 1ae161e: Projects with the `docker` block get a generated `docker-compose.prod.yml` for self-hosting:
+  
+  - **Apps.** Every app with a Dockerfile, with its settings in `<app>/.env.production`, a
+    healthcheck on `/ready` and restarts. The host port comes from `<APP>_PORT`.
+  - **Database.** PostgreSQL on a persistent volume, with a one-shot `<app>-migrate` service that
+    runs `pnpm db:migrate` before each app that uses the database starts.
+  
+  `docs/development.md` gains a "Self-hosting" section with the steps, and `elyvan sync` adds both
+  to existing projects.
+- 5f803ff: Tenant invitations can be accepted from the web app.
+  
+  - **The email.** With `email`, the invitation email links to `INVITATION_URL/<id>`.
+    `INVITATION_URL` is a new `tenancy` variable, defaulting to
+    `http://localhost:3001/invitations`.
+  - **The page.** `web-auth`'s `/invitations/<id>` shows the invitation to its recipient, who can
+    accept or decline it.
+  - **Signing in first.** Sign-in, sign-up, two-factor and email verification return to the page
+    afterwards (a `next` path, restricted to the same site).
+  - **`GET /auth/features`** also reports `tenancy`.
+
 ## 0.5.0
 
 ### Minor Changes
