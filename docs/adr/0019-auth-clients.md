@@ -117,9 +117,12 @@ Constraints:
      the inviter and the role, then accepts or declines.
    - **Unavailable invitations.** An expired, answered or foreign invitation shows Better Auth's
      reason.
-   - **Coming back.** Sign-in, sign-up, the second-factor step and the emailed verification link
-     carry a `next` path. `nextPath()` accepts only same-site paths (not `//host` or `/\host`),
-     so it cannot become an open redirect.
+   - **Coming back.** Sign-in, sign-up, the second-factor step, enrolment and the emailed
+     verification link carry a `next` path.
+   - **No open redirect** (review of PR #19). `nextPath()` refuses control characters and
+     backslashes. It then parses the value against a fixed origin, the way the browser will, and
+     keeps it only when the origin is unchanged. A prefix check alone let `/<tab>/evil.example`
+     through: the URL parser drops the tab.
    - **Only when offered.** `GET /auth/features` gains `tenancy`. Without it, the page says
      invitations are not offered.
 
