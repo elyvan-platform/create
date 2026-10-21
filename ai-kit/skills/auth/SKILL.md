@@ -59,7 +59,8 @@ app.post("/:tenant/projects", {
   with `{ code }` or `{ backupCode }` records a step-up for the session (15 minutes at most); five
   wrong codes revoke the session.
 - **tenancy** — tenants are Better Auth organizations (`/api/auth/organization/*`); routes name the
-  tenant by slug in a `:tenant` parameter.
+  tenant by slug in a `:tenant` parameter. With `email`, invitation emails link to
+  `INVITATION_URL/<id>` (default `http://localhost:3001/invitations`, web-auth's page).
 - **permissions** — `src/auth/permissions.ts` declares resources, actions and roles; the
   organization API and `app.requirePermission` both use it. Add the app's resources there.
 
@@ -99,7 +100,9 @@ await app.db.transaction(async (tx) => {
   `requireIdentity()` read `GET /me` (`requireIdentity()` sends a superuser without a second factor
   to `/account/two-factor`). Browser code uses `src/auth/client.ts`. Pages: `/sign-in`,
   `/sign-in/two-factor` (TOTP or backup code), `/sign-up`, `/forgot-password`, `/reset-password`,
-  `/account` and `/account/two-factor` (enrolment, with the `security` block).
+  `/account`, `/account/two-factor` (enrolment, with the `security` block) and
+  `/invitations/<id>` (accept or decline a tenant invitation, with `tenancy`). Sign-in and sign-up
+  continue to a `next` path on the same site (`nextPath()` refuses anything else).
 - **Expo (`mobile-auth`)** — `src/auth/index.ts` exports `auth` (sign-in, sign-up, sign-out,
   `authHeaders()` for other API calls) and `useAuth()` for screens. The session token is sent as
   `Authorization: Bearer` and kept in SecureStore. Screens: `/sign-in`, `/sign-up`, `/account`.

@@ -30,6 +30,11 @@ describe("tenancy", () => {
 	const whoami = (slug: string, token: string, payload: Record<string, string> = {}) =>
 		app.inject({ method: "POST", url: `/test/${slug}/whoami`, headers: bearer(token), payload });
 
+	it("tells clients that tenants are available", async () => {
+		const response = await app.inject({ method: "GET", url: "/auth/features" });
+		assert.equal(response.json().tenancy, true);
+	});
+
 	it("resolves the tenant for its members", async () => {
 		const owner = await signUp(app);
 		const tenant = await createTenant(app, owner);

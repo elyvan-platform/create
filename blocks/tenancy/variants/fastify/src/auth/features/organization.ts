@@ -10,10 +10,11 @@ import type { AuthFeature } from "../feature.ts";
 
 export const feature: AuthFeature = {
 	schema: tables,
-	plugins: ({ accessControl, sendEmail }) => [
+	plugins: ({ accessControl, sendEmail, env }) => [
 		organization({
 			...(accessControl === undefined ? {} : { ac: accessControl.ac, roles: accessControl.roles }),
-			// With the `email` block, invitations are emailed; the web app accepts them with the id.
+			// With the `email` block, invitations are emailed with a link to the web app's page that
+			// accepts them (INVITATION_URL; web-auth's /invitations/<id>), and the id for other clients.
 			...(sendEmail === undefined
 				? {}
 				: {
@@ -21,7 +22,7 @@ export const feature: AuthFeature = {
 							await sendEmail({
 								to: email,
 								subject: `Invitation to ${tenant.name}`,
-								text: `${inviter.user.name} invited you to ${tenant.name}. Invitation id: ${id}`,
+								text: `${inviter.user.name} invited you to ${tenant.name}. To accept, open:\n\n${env.INVITATION_URL.replace(/\/+$/, "")}/${id}\n\nInvitation id: ${id}`,
 							});
 						},
 					}),

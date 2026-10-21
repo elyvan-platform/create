@@ -10,5 +10,13 @@
 		"shapes": ["single", "monorepo"]
 	},
 	"requires": ["auth"],
+	"env": [
+		{
+			"name": "INVITATION_URL",
+			"kind": "url",
+			"description": "Web page that accepts invitations; emails link to <url>/<invitation id>.",
+			"default": "http://localhost:3001/invitations"
+		}
+	],
 	"afterInstall": ["db:generate"]
 }

@@ -37,7 +37,7 @@ describe("security", () => {
 
 	it("tells clients that two-factor authentication is available", async () => {
 		const response = await app.inject({ method: "GET", url: "/auth/features" });
-		assert.deepEqual(response.json(), { twoFactor: true });
+		assert.equal(response.json().twoFactor, true);
 	});
 
 	it("leaves users without a second factor alone", async () => {
