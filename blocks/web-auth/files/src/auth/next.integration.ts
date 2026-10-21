@@ -9,7 +9,17 @@ describe("next path", () => {
 	});
 
 	it("never sends users to another site", () => {
-		for (const value of ["//evil.example", "/\\evil.example", "https://evil.example", "evil", ""]) {
+		for (const value of [
+			"//evil.example",
+			"/\\evil.example",
+			"https://evil.example",
+			"evil",
+			"",
+			"/\t/evil.example",
+			"/\n/evil.example",
+			"/%09/evil.example".replace("%09", "\t"),
+			"/\r\n//evil.example",
+		]) {
 			assert.equal(nextPath(value), "/account");
 		}
 		assert.equal(nextPath(undefined), "/account");

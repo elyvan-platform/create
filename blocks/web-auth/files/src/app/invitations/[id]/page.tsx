@@ -19,7 +19,7 @@ export default async function InvitationPage({ params }: Props): Promise<ReactNo
 		redirect(withNext("/sign-in", `/invitations/${encodeURIComponent(id)}`));
 	}
 	if (session.status === "mfa-enrollment-required") {
-		redirect("/account/two-factor");
+		redirect(withNext("/account/two-factor", `/invitations/${encodeURIComponent(id)}`));
 	}
 	if (!features.tenancy) {
 		return (

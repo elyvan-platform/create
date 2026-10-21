@@ -4,7 +4,12 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { type Enrolment, enableTwoFactor, verifyTwoFactor } from "../../../auth/client.ts";
 
-export function EnrolForm(): ReactNode {
+type Props = {
+	/** Where to go once enrolled (see `nextPath`). */
+	readonly next: string;
+};
+
+export function EnrolForm({ next }: Props): ReactNode {
 	const router = useRouter();
 	const [enrolment, setEnrolment] = useState<Enrolment | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -32,7 +37,7 @@ export function EnrolForm(): ReactNode {
 		const code = String(new FormData(event.currentTarget).get("code")).trim();
 		return run(async () => {
 			await verifyTwoFactor(code, "totp");
-			router.push("/account");
+			router.push(next);
 			router.refresh();
 		});
 	}
