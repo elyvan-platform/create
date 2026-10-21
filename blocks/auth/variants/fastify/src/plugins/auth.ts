@@ -53,6 +53,9 @@ export const plugin = fp(
 		app.decorate("authRouteGuards", []);
 		app.decorateRequest("identity", null);
 
+		// The pending second-factor cookie Better Auth sets at sign-in, as a native client returns it.
+		const pendingSecondFactor = /^(__Secure-)?[\w-]+\.two_factor=[^;\s]+$/;
+
 		app.route({
 			method: ["GET", "POST"],
 			url: "/api/auth/*",
@@ -74,6 +77,19 @@ export const plugin = fp(
 				const fromPage = headers.has("origin") || headers.has("referer");
 				if (bearerToken || (request.method !== "GET" && !fromPage)) {
 					headers.delete("cookie");
+				}
+				// Native clients finish a sign-in's second factor by returning the pending cookie in
+				// X-Two-Factor-Cookie; it becomes the only cookie, from this API's own origin. Browsers
+				// cannot send a custom header to another site without CORS, so no other page can.
+				const pending = headers.get("x-two-factor-cookie");
+				headers.delete("x-two-factor-cookie");
+				if (
+					pending !== null &&
+					path.startsWith("/two-factor/verify-") &&
+					pendingSecondFactor.test(pending)
+				) {
+					headers.set("cookie", pending);
+					headers.set("origin", new URL(app.env.AUTH_BASE_URL).origin);
 				}
 				const response = await auth.handler(
 					new Request(new URL(request.url, app.env.AUTH_BASE_URL), {
