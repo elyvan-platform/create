@@ -48,3 +48,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0022](0022-rate-limits-request-ids.md) | Rate limits, request ids and trusted proxies | Proposed |
 | [0023](0023-production-compose.md) | `docker-compose.prod.yml` for self-hosting | Proposed |
 | [0024](0024-default-stack.md) | Default stack and the rule to follow it | Proposed |
+| [0025](0025-tailwind-and-styles-index.md) | Tailwind block and the engine-owned styles index | Proposed |

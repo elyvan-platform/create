@@ -1,0 +1,2 @@
+/* Tailwind does not scan workspace packages on its own: tell it where the ui package keeps its classes. */
+@source "../../../../../packages/ui/src";

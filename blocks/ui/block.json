@@ -3,13 +3,13 @@
 	"id": "ui",
 	"kind": "package",
 	"title": "Web UI package",
-	"description": "React components for web apps, styled with CSS Modules and built on Radix.",
+	"description": "shadcn/ui-style React components for web apps, styled with Tailwind and built on Radix.",
 	"target": "package",
 	"supports": {
 		"templates": ["nextjs"],
 		"shapes": ["monorepo"]
 	},
-	"dependencies": ["@radix-ui/react-slot"],
+	"dependencies": ["@radix-ui/react-slot", "class-variance-authority", "clsx", "tailwind-merge"],
 	"devDependencies": ["@types/react", "react", "typescript"],
 	"scripts": {
 		"check": "biome check .",

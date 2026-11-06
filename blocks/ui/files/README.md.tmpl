@@ -1,8 +1,10 @@
 # {{packageName}}
 
-React components for the web apps, copied into the project and owned by it (shadcn-style): change
-them freely. Styles are CSS Modules, so they work without extra build configuration; behaviour
-comes from Radix primitives (`asChild` uses `@radix-ui/react-slot`).
+shadcn/ui-style React components for the web apps, copied into the project and owned by it: change
+them freely. Styles are Tailwind utilities that use the theme variables of the `tailwind` block
+(`bg-primary`, `text-foreground`, …); variants come from `class-variance-authority`, classes are
+merged with `cn` (`clsx` + `tailwind-merge`) and behaviour comes from Radix primitives (`asChild`
+uses `@radix-ui/react-slot`).
 
 ```tsx
 import { Button } from "{{packageName}}";
@@ -11,5 +13,10 @@ import { Button } from "{{packageName}}";
 <Button asChild><a href="/start">Start</a></Button>
 ```
 
-Use it from an app: add `"{{packageName}}": "workspace:*"` to its `dependencies` and run
-`pnpm install`. The package is consumed as TypeScript source; there is no build step.
+Use it from an app: add `"{{packageName}}": "workspace:*"` to its `dependencies`, add the
+`tailwind` block to that app (`elyvan add tailwind --app <app>`) and run `pnpm install`. With both
+blocks present the app's generated stylesheet already scans this package for Tailwind classes. The
+package is consumed as TypeScript source; there is no build step.
+
+Add more components by copying them from [ui.shadcn.com](https://ui.shadcn.com) into `src/` and
+exporting them from `src/index.ts`; the shadcn CLI is not configured here.
