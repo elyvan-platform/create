@@ -1,5 +1,20 @@
 # @elyvan-platform/create
 
+## 0.8.0
+
+### Minor Changes
+
+- c2405b8: New `elyvan init --shape single|monorepo` sets up an existing, empty repository in place: `elyvan.json`, the base of the shape, the AI kit with the `elyvan-cli` skill and supporting docs. A monorepo may now have no apps (add them with `elyvan add app`). It never overwrites files, does not install and does not touch git (ADR 0027). Projects also get `docs/plans/README.md` and `docs/adr/README.md`.
+- 607ed3c: Generated projects run `elyvan doctor` after every install when the CLI is available (root `postinstall`, never fails the install; ADR 0026). Projects created earlier can add the script from a new project; `elyvan doctor` lists it as missing until then.
+
+### Patch Changes
+
+- 526184f: Generated `AGENTS.md` and the `project-conventions` skill now tell agents to always add apps, packages and blocks with `elyvan add`, never by hand. A new `elyvan-cli` skill (installed in every project) maps each task to its command. Plans with several phases are written to disk with per-phase status and a header (`Status`, `Resume prompt`, `Next step`) so that new sessions offer to resume open plans.
+- Updated dependencies [526184f]
+- Updated dependencies [c2405b8]
+- Updated dependencies [607ed3c]
+  - @elyvan-platform/cli@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
