@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { type Command, writeJson } from "../command.js";
 import { engineOwned, specFromManifest } from "../engine/add.js";
+import { planAiSync } from "../engine/ai-sync.js";
 import { planProject } from "../engine/plan.js";
 import { readProjectManifest } from "../engine/project.js";
 import { CliError } from "../errors.js";
@@ -158,6 +159,19 @@ export const doctorCommand: Command = {
 			`${edited.length} file(s) differ from the original templates (expected as the project evolves).`,
 			edited,
 		);
+
+		if (manifest.ai !== null && manifest.ai.level !== "none") {
+			const kit = planAiSync(dir, manifest, catalogue, {});
+			const outdated = [...kit.create.map((file) => file.path), ...kit.differ.map((f) => f.path)];
+			check(
+				"ai-kit",
+				outdated.length === 0 ? "ok" : "warning",
+				outdated.length === 0
+					? "AI kit files match this elyvan."
+					: `${outdated.length} AI kit file(s) are missing or differ from this elyvan (a newer catalogue or local edits). Run \`elyvan ai sync --dry-run\`, then \`elyvan ai sync --overwrite\` to update them.`,
+				outdated,
+			);
+		}
 
 		const errors = checks.filter((entry) => entry.status === "error").length;
 		const warnings = checks.filter((entry) => entry.status === "warning").length;

@@ -28,6 +28,7 @@ Plan: [`docs/plan/implementation-plan.md`](docs/plan/implementation-plan.md)
 | `lessons.md` | Operational memory — **mandatory reading** before relevant work |
 | `docs/adr/*` | Structural decisions and their trade-offs |
 | `docs/discovery/*`, `docs/plan/*` | Approved decisions and phased plan |
+| `docs/stack.md` | Default stack and where it is still planned |
 | `docs/templates/*` | Templates for specs, plans, ADRs and PR descriptions |
 
 Precedence on conflict: system/platform instructions → `AGENTS.md` → ADRs → area instructions → skills.
@@ -88,6 +89,38 @@ Paths that do not exist yet are created in the phase that introduces them (see t
 - Commits follow Conventional Commits
   ([`commits.instructions.md`](.github/instructions/commits.instructions.md)). `main` is
   protected; all work goes through branches and pull requests.
+- Follow the model workflow ([§6.1](#61-model-workflow)) and commit every task
+  ([§6.2](#62-one-commit-per-task)).
+- Use the default stack in [`docs/stack.md`](docs/stack.md) ([ADR 0024](docs/adr/0024-default-stack.md));
+  deviate only when something is clearly better, and record it in an ADR.
+
+### 6.1 Model workflow
+
+Every task has two stages, in this order:
+
+| Stage | Claude | OpenAI |
+|---|---|---|
+| 1. Analyse and plan | Opus | Astra |
+| 2. Implement | Sonnet | Sol |
+
+- Always use the **latest available version** of each model; never pin an old one.
+- Stage 1 produces the plan: scope, affected files, approach, risks, and the validation from
+  [§7](#7-validation-contract) that applies. Do not edit files before the plan exists.
+- Stage 2 implements exactly that plan. If implementation reveals the plan is wrong or
+  incomplete, go back to stage 1 and re-plan instead of improvising.
+- Trivial tasks (typos, one-line doc fixes) still state a one-line plan first, but may skip a
+  separate planning pass.
+- Where the tool cannot switch models (e.g. a single-model session), say so in the final report
+  and still keep the plan-then-implement separation.
+
+### 6.2 One commit per task
+
+- Commit when each task is done and validated — one task, one commit (or a few focused commits
+  if the task naturally splits). Never batch several tasks into one commit, and never leave a
+  finished task uncommitted.
+- Commit on a working branch, never on `main`. Push only when asked or in autonomous mode
+  ([§12](#12-autonomous-mode)).
+- Do not commit failing work to look finished; if validation fails, fix it or report it.
 
 ## 7. Validation contract
 
@@ -153,7 +186,7 @@ When asked to execute the plan without supervision:
 
 - Track state in [`docs/plan/progress.md`](docs/plan/progress.md). Read it first; update it at
   the end of every phase (status, last commit, next step) and whenever blocked.
-- Per phase: implement → validate (§7) → update `progress.md` → commit → push to the **current
+- Per phase: plan (§6.1) → implement → validate (§7) → update `progress.md` → commit → push to the **current
   working branch**. Never push to `main`, never force-push, never rewrite history.
 - Reversible technical decisions: decide, record an ADR with status `Proposed`, list it under
   "Proposed ADRs awaiting human review" in `progress.md`, and continue.

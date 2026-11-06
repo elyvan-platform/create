@@ -602,6 +602,23 @@ describe("elyvan doctor", () => {
 		expect(existsSync(join(dir, "src/plugins/database.ts"))).toBe(false);
 	});
 
+	it("warns when AI kit files are outdated, without failing", async () => {
+		const cwd = mkdtempSync(join(tmpdir(), "elyvan-doctor-"));
+		const args = ["create", "acme", "--yes", "--no-git", "--no-install", "--ai", "standard"];
+		expect(await run(args, capture(cwd).io)).toBe(0);
+		const dir = join(cwd, "acme");
+		const clean = capture(dir);
+		expect(await run(["doctor", "--json"], clean.io)).toBe(0);
+		const status = (out: string) =>
+			JSON.parse(out).checks.find((entry: { id: string }) => entry.id === "ai-kit")?.status;
+		expect(status(clean.out())).toBe("ok");
+		writeFileSync(join(dir, "AGENTS.md"), "old\n");
+		const stale = capture(dir);
+		expect(await run(["doctor", "--json"], stale.io)).toBe(0);
+		expect(status(stale.out())).toBe("warning");
+		expect(stale.out()).toContain("AGENTS.md");
+	});
+
 	it("needs elyvan.json", async () => {
 		const { io, err } = capture(mkdtempSync(join(tmpdir(), "elyvan-doctor-")));
 		expect(await run(["doctor"], io)).toBe(1);

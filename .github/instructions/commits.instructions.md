@@ -34,6 +34,7 @@ Scopes: `cli`, `create`, `engine`, `templates`, `blocks`, `ai-kit`, `versions`, 
 
 - Subject: lowercase, imperative, no trailing period, max 72 characters, English.
 - Breaking changes: `!` after the scope and a `BREAKING CHANGE:` footer.
+- One commit per completed task, made right after the task is validated (see `AGENTS.md` §6.2).
 - No generic messages (`fix bug`, `update`, `wip`); no unrelated changes in one commit.
 
 ## Branches and pull requests

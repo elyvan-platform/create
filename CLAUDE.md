@@ -16,4 +16,5 @@ Thin adapter for Claude Code. `AGENTS.md` is the canonical source of rules and w
 
 - Skills live in `.agents/skills/`; `.claude/skills` is a link to that folder. Skills are
   execution guides, not global rules.
+- Model workflow and per-task commits: `AGENTS.md` §6.1–6.2 (Opus plans, Sonnet implements; latest versions).
 - Do not use this file as an architectural source of truth.
