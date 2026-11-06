@@ -1477,6 +1477,35 @@ Every task has two stages, in this order:
 - Trivial tasks still state a one-line plan first. If the tool cannot switch models, say so in
   the final report and keep the plan-then-implement separation.
 
+### Open plans at session start
+
+Plans live in \`docs/plans/\`, one file per plan, each starting with this header (the \`Status\` and
+\`Resume prompt\` lines are what agents search for, so keep them exactly in this form):
+
+\`\`\`markdown
+- **Status:** Draft | In progress | Paused | Done | Cancelled
+- **Resume prompt:** ask | never
+- **Next step:** <the one thing to do next>
+\`\`\`
+
+- A plan is **open** when its \`Status\` is \`In progress\` or \`Paused\`. A \`Draft\` is not approved
+  work; \`Done\` and \`Cancelled\` are closed.
+- **At the start of every session**, before any other work, list the open plans (for example
+  \`grep -lE '^- \\*\\*Status:\\*\\* (In progress|Paused)' docs/plans/*.md\`) and drop the ones with
+  \`Resume prompt: never\`. If any remain, ask the user whether to resume. Show, for each: title,
+  \`Next step\` and phases done out of total; with several, ask which one. Do not start new work
+  first, and do not ask again in the same session.
+  - **Resume:** read the plan and its log, set \`Status\` to \`In progress\` and continue at \`Next
+    step\`.
+  - **Not now:** change nothing; it is asked again next session.
+  - **Never ask again for this plan:** set \`Resume prompt: never\` in the plan itself and add a
+    log line; the plan stays open but is no longer offered.
+- **When stopping** with a plan unfinished (the user ends the work, or the context runs out), set
+  \`Status: Paused\`, update \`Next step\`, mark the phases accurately and add a line to the plan's
+  \`## Log\` (date, what was done, what is left, anything the next agent must know), in the last
+  commit or in a commit of its own.
+- When the last phase is \`Done\` and validated, set \`Status: Done\`.
+
 ### Commits
 
 - Commit each task when it is done and validated: one task, one commit. Never batch tasks and
@@ -2104,6 +2133,35 @@ Every task has two stages, in this order:
   exit criteria are validated.
 - Trivial tasks still state a one-line plan first. If the tool cannot switch models, say so in
   the final report and keep the plan-then-implement separation.
+
+### Open plans at session start
+
+Plans live in \`docs/plans/\`, one file per plan, each starting with this header (the \`Status\` and
+\`Resume prompt\` lines are what agents search for, so keep them exactly in this form):
+
+\`\`\`markdown
+- **Status:** Draft | In progress | Paused | Done | Cancelled
+- **Resume prompt:** ask | never
+- **Next step:** <the one thing to do next>
+\`\`\`
+
+- A plan is **open** when its \`Status\` is \`In progress\` or \`Paused\`. A \`Draft\` is not approved
+  work; \`Done\` and \`Cancelled\` are closed.
+- **At the start of every session**, before any other work, list the open plans (for example
+  \`grep -lE '^- \\*\\*Status:\\*\\* (In progress|Paused)' docs/plans/*.md\`) and drop the ones with
+  \`Resume prompt: never\`. If any remain, ask the user whether to resume. Show, for each: title,
+  \`Next step\` and phases done out of total; with several, ask which one. Do not start new work
+  first, and do not ask again in the same session.
+  - **Resume:** read the plan and its log, set \`Status\` to \`In progress\` and continue at \`Next
+    step\`.
+  - **Not now:** change nothing; it is asked again next session.
+  - **Never ask again for this plan:** set \`Resume prompt: never\` in the plan itself and add a
+    log line; the plan stays open but is no longer offered.
+- **When stopping** with a plan unfinished (the user ends the work, or the context runs out), set
+  \`Status: Paused\`, update \`Next step\`, mark the phases accurately and add a line to the plan's
+  \`## Log\` (date, what was done, what is left, anything the next agent must know), in the last
+  commit or in a commit of its own.
+- When the last phase is \`Done\` and validated, set \`Status: Done\`.
 
 ### Commits
 
