@@ -57,8 +57,8 @@ Status: Block (`domain`); the form and API wiring is Planned.
 | Auth | Better Auth | Block |
 | Tenancy, permissions, audit | Better Auth organizations, permission codes, audit block | Block |
 | Rate limit | `@fastify/rate-limit` | Block |
-| Jobs | pg-boss | Block — see open question |
-| Cache and queues | Redis | Planned |
+| Jobs | pg-boss (PostgreSQL); Redis is not used for jobs | Block |
+| Cache | Redis (cache only, not jobs or queues) | Planned |
 | Email | Resend (production), Mailpit (development) | Block |
 | API documentation | Swagger / OpenAPI from the route schemas | Planned |
 
@@ -68,15 +68,29 @@ Status: Block (`domain`); the form and API wiring is Planned.
 |---|---|---|
 | Deploy | Railway (one service per app, from its Dockerfile) | Block |
 | Object storage | Cloudflare R2 (S3-compatible) | Block (S3/R2); R2 as the default is Planned |
-| Backups | Cloudflare (R2) | Planned |
+| Backups | Cloudflare R2, see [Backups](#backups) | Planned |
 | Observability | Sentry | Block |
 | CI | GitHub Actions | Block |
 | Browser E2E, unit tests | Playwright, Vitest | Block |
 
-## Open questions
+## Backups
 
-1. **Jobs on Redis?** Jobs run on PostgreSQL with pg-boss (ADR 0020). With Redis in the stack,
-   decide whether queues move to it (e.g. BullMQ) or Redis is limited to cache and rate limits.
-2. **Backup scope.** What is backed up to Cloudflare (database dumps, object storage), how often,
-   and how restores are tested.
-3. **NativeWind** version support for the Expo version pinned in `versions/`.
+Proposed policy (to validate; the numbers are defaults a project may tighten):
+
+| Aspect | Proposal |
+|---|---|
+| What | PostgreSQL logical dump (`pg_dump`, custom format); object storage is already durable on R2 |
+| Where | A dedicated R2 bucket, separate from application data, with its own credentials (write-only for the job) |
+| When | Daily, off-peak, run as a pg-boss scheduled job |
+| Retention | 7 daily, 4 weekly, 6 monthly, enforced with R2 lifecycle rules |
+| Protection | Encrypt before upload; credentials only in the environment, never in the repository |
+| Target | RPO 24 h, RTO a few hours; tighten with point-in-time recovery if a product needs it |
+| Restore test | Restore the latest dump into a scratch database monthly, and after any schema-changing release |
+| Alerting | A failed or missing backup reports to Sentry |
+
+## Decisions
+
+- Jobs stay on PostgreSQL with pg-boss (ADR 0020). Redis is for cache only.
+- NativeWind is the native styling layer. Its compatibility with the Expo version pinned in
+  `versions/` is confirmed when the block is built.
+- Object storage is Cloudflare R2.

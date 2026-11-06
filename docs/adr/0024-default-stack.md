@@ -27,4 +27,6 @@ different libraries per task. The product owner chose the pieces in
 - Supersedes the styling part of ADR 0012: `ui` moves from CSS Modules to shadcn/ui with
   Tailwind once that block is implemented. Until then `ui` stays as generated.
 - The generated `AGENTS.md` names pieces the CLI cannot yet generate; the status column says so.
-- Open questions are in `docs/stack.md` (Redis versus pg-boss, backup scope, NativeWind).
+- Jobs stay on pg-boss; Redis is cache only. Backups follow the proposed policy in
+  `docs/stack.md#backups`, pending the product owner's validation.
+- NativeWind support for the pinned Expo version is checked when its block is built.

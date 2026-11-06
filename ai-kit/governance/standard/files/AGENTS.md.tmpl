@@ -72,10 +72,10 @@ it by hand.
 | Models | One Zod schema per payload in the shared `domain` package, used by the client form and the server validation; never redeclare a payload by hand |
 | Component tests | Testing Library (planned); Vitest and Playwright otherwise |
 | Database, auth | PostgreSQL with Drizzle, Better Auth |
-| Cache, queues | Redis (planned) |
+| Jobs, cache | pg-boss on PostgreSQL for jobs; Redis for cache only (planned) |
 | API docs | Swagger / OpenAPI from the route schemas (planned) |
 | Deploy, containers | Railway, Docker |
-| Storage, backups | Cloudflare R2 (S3-compatible); backups on Cloudflare (planned) |
+| Storage, backups | Cloudflare R2 (S3-compatible); daily encrypted `pg_dump` to a separate R2 bucket, 7 daily / 4 weekly / 6 monthly, restore tested monthly (planned) |
 | Observability | Sentry |
 
 ### Model workflow
