@@ -10,7 +10,8 @@ Execution guide for the workspace layout. `AGENTS.md` keeps precedence.
 ## Layout
 
 - `apps/<name>` — deployable apps; `packages/<name>` — internal packages, named
-  `<scope>/<name>` (see `scope` in `elyvan.json`).
+  `<scope>/<name>` (see `scope` in `elyvan.json`). New apps and packages come from `elyvan add app|package`
+  (see the `elyvan-cli` skill), never from copying a folder.
 - `packages/config` holds the shared `tsconfig.base.json`; apps and packages extend
   `<scope>/config/tsconfig.base.json` and list `"<scope>/config": "workspace:*"` in
   `devDependencies`.

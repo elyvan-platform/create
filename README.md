@@ -74,6 +74,13 @@ elyvan new spec "Checkout flow"        # docs/specs/checkout-flow.md from the te
 The skills catalogue (`ai-kit/skills`) also installs with `npx skills add`, for example
 `npx skills add https://github.com/elyvan-platform/create/tree/main/ai-kit`.
 
+Commands at a glance (`elyvan <command> --help` for options; `--json` and `--dry-run` where they
+apply): `create` a project, `add` an app, package or capability, `list` templates and blocks,
+`info`, `doctor` (drift), `sync` (engine-owned files), `ai` and `skills` (AI kit), `new` (spec, plan,
+framing, ADR, PR, readiness documents). Generated projects carry the `elyvan-cli` skill, which maps
+each task to its command so agents use the CLI first and work by hand only when it cannot do the
+task.
+
 Evolve a project later, and check it. Always add apps, packages and blocks through the CLI, in
 consumer repositories too — never by hand or by copying files from another project; the generated
 `AGENTS.md` tells agents the same:

@@ -49,11 +49,9 @@ dependency-free and fast; add readiness checks instead of changing `/health`.
 
 ## Adding apps, packages and blocks
 
-Always use the `elyvan` CLI: `elyvan add app <name> --template <id>` (monorepos),
-`elyvan add package <id>`, `elyvan add <block> --app <app>` (database, docker, ci, sentry,
-auth, email, jobs…). Never scaffold an app or a block by hand or copy it from another repository:
-the CLI keeps `elyvan.json`, the catalog, scripts, env schema and AI kit consistent. Run
-`elyvan doctor` afterwards, and `elyvan sync` after upgrading elyvan.
+Always use the `elyvan` CLI; the `elyvan-cli` skill lists every command and block. Never
+scaffold an app or a block by hand or copy it from another repository: the CLI keeps
+`elyvan.json`, the catalog, scripts, env schema and AI kit consistent.
 
 ## `elyvan.json`
 

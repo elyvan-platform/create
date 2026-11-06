@@ -1178,6 +1178,7 @@ export {};
 exports[`plan fastify-single > matches the file list snapshot 1`] = `
 [
   ".agents/skills/database/SKILL.md",
+  ".agents/skills/elyvan-cli/SKILL.md",
   ".agents/skills/fastify-api/SKILL.md",
   ".agents/skills/project-conventions/SKILL.md",
   ".agents/skills/vitest-testing/SKILL.md",
@@ -1409,10 +1410,12 @@ the task.
 4. **Never swallow errors.** A failure never becomes an empty list, a neutral state or a silent
    exit; distinguish auth errors (401/403) from technical errors (5xx).
 5. **No secrets in the repository** or in client bundles.
-6. **Use the \`elyvan\` CLI to add apps and blocks.** Run \`elyvan add app <name> --template <id>\`,
-   \`elyvan add package <id>\` or \`elyvan add <block> [--app <app>]\` instead of creating them by hand
-   or copying files from another project; then \`elyvan doctor\` to check for drift. Edit
-   generated files by hand only after the CLI has created them.
+6. **Use the \`elyvan\` CLI first.** To add an app, package or capability, or to create a spec, plan
+   or ADR, run the matching command (\`elyvan add app|package|<block>\`, \`elyvan new\`, \`elyvan
+   sync\`, \`elyvan ai sync\`, \`elyvan doctor\`) instead of creating the files by hand or copying them
+   from another project. The \`elyvan-cli\` skill maps every task to its command and lists the
+   blocks; read it before changing project structure. Work by hand only when no command covers
+   the task, and say in the final report which command you checked.
 
 ## 4. Working rules
 
@@ -1563,7 +1566,7 @@ services:
 	"ai": {
 		"level": "standard",
 		"agents": ["claude-code", "codex", "copilot"],
-		"skills": ["database", "fastify-api", "project-conventions", "vitest-testing"],
+		"skills": ["database", "elyvan-cli", "fastify-api", "project-conventions", "vitest-testing"],
 		"prompts": ["adr", "framing", "plan", "pr", "readiness", "spec"]
 	}
 }
@@ -1690,6 +1693,7 @@ exports[`plan monorepo > matches the file list snapshot 1`] = `
 [
   ".agents/skills/astro-site/SKILL.md",
   ".agents/skills/database/SKILL.md",
+  ".agents/skills/elyvan-cli/SKILL.md",
   ".agents/skills/expo-app/SKILL.md",
   ".agents/skills/fastify-api/SKILL.md",
   ".agents/skills/feedback-review/SKILL.md",
@@ -2026,10 +2030,12 @@ the task.
 4. **Never swallow errors.** A failure never becomes an empty list, a neutral state or a silent
    exit; distinguish auth errors (401/403) from technical errors (5xx).
 5. **No secrets in the repository** or in client bundles.
-6. **Use the \`elyvan\` CLI to add apps and blocks.** Run \`elyvan add app <name> --template <id>\`,
-   \`elyvan add package <id>\` or \`elyvan add <block> [--app <app>]\` instead of creating them by hand
-   or copying files from another project; then \`elyvan doctor\` to check for drift. Edit
-   generated files by hand only after the CLI has created them.
+6. **Use the \`elyvan\` CLI first.** To add an app, package or capability, or to create a spec, plan
+   or ADR, run the matching command (\`elyvan add app|package|<block>\`, \`elyvan new\`, \`elyvan
+   sync\`, \`elyvan ai sync\`, \`elyvan doctor\`) instead of creating the files by hand or copying them
+   from another project. The \`elyvan-cli\` skill maps every task to its command and lists the
+   blocks; read it before changing project structure. Work by hand only when no command covers
+   the task, and say in the final report which command you checked.
 
 ## 4. Working rules
 
@@ -2774,6 +2780,7 @@ services:
 		"skills": [
 			"astro-site",
 			"database",
+			"elyvan-cli",
 			"expo-app",
 			"fastify-api",
 			"feedback-review",
