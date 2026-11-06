@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "tailwind",
+	"kind": "capability",
+	"title": "Tailwind CSS",
+	"description": "Tailwind CSS v4 with shadcn-style theme variables, imported through the generated styles index.",
+	"target": "app",
+	"supports": {
+		"templates": ["nextjs"],
+		"shapes": ["single", "monorepo"]
+	},
+	"dependencies": [],
+	"devDependencies": ["@tailwindcss/postcss", "postcss", "tailwindcss"]
+}

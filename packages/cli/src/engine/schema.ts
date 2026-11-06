@@ -112,6 +112,8 @@ export const templateManifestSchema = z
 		defaultScripts: scripts.default({}),
 		/** Engine-owned module that imports every block file in `src/instrument/`; preloaded with `node --import`. */
 		instrumentationIndex: z.string().min(1).optional(),
+		/** Engine-owned stylesheet that imports every block file in the `styles/` folder next to it. */
+		stylesIndex: z.string().min(1).optional(),
 		/**
 		 * Prefix of the variables the bundler inlines in client code (Expo: `EXPO_PUBLIC_`). Every
 		 * variable of the app must use it, and the engine generates `src/env/public.ts` reading each
