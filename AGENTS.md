@@ -28,6 +28,7 @@ Plan: [`docs/plan/implementation-plan.md`](docs/plan/implementation-plan.md)
 | `lessons.md` | Operational memory — **mandatory reading** before relevant work |
 | `docs/adr/*` | Structural decisions and their trade-offs |
 | `docs/discovery/*`, `docs/plan/*` | Approved decisions and phased plan |
+| `docs/stack.md` | Default stack and where it is still planned |
 | `docs/templates/*` | Templates for specs, plans, ADRs and PR descriptions |
 
 Precedence on conflict: system/platform instructions → `AGENTS.md` → ADRs → area instructions → skills.
@@ -90,6 +91,8 @@ Paths that do not exist yet are created in the phase that introduces them (see t
   protected; all work goes through branches and pull requests.
 - Follow the model workflow ([§6.1](#61-model-workflow)) and commit every task
   ([§6.2](#62-one-commit-per-task)).
+- Use the default stack in [`docs/stack.md`](docs/stack.md) ([ADR 0024](docs/adr/0024-default-stack.md));
+  deviate only when something is clearly better, and record it in an ADR.
 
 ### 6.1 Model workflow
 
