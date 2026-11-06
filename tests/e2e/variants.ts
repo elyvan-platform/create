@@ -9,6 +9,8 @@ export type Variant = {
 	readonly commands?: readonly (readonly string[])[];
 	/** `elyvan add` invocations (arguments after `add`) run after `create`, with their own install. */
 	readonly add?: readonly (readonly string[])[];
+	/** Run `elyvan init` (`args` are its flags) in an existing, empty git repository instead of `create`. */
+	readonly init?: boolean;
 	/** Starts `docker-compose.prod.yml` and checks every app's `/ready` (otherwise only validated). */
 	readonly production?: boolean;
 };
@@ -166,6 +168,23 @@ export const variants: readonly Variant[] = [
 		args: ["--app", "web:nextjs", "--with", "tailwind", "--with", "ui"],
 		// The app imports the ui package, so its Button classes must reach the bundle.
 		commands: [tailwindInBundle, tailwindUiInBundle],
+		pr: false,
+	},
+	{
+		id: "init-monorepo-empty",
+		init: true,
+		args: ["--shape", "monorepo"],
+		add: [
+			["app", "api", "--template", "fastify"],
+			["database", "--app", "api"],
+			["package", "domain"],
+		],
+		pr: true,
+	},
+	{
+		id: "init-single",
+		init: true,
+		args: ["--shape", "single", "--template", "fastify"],
 		pr: false,
 	},
 	{

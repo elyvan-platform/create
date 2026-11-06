@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import {
 	existsSync,
+	mkdirSync,
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
@@ -344,14 +345,21 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 	console.error(`\n▶ ${variant.id} → ${dir}`);
 	// Steps `create` leaves to after the install (e.g. `pnpm db:generate`), as it reports them.
 	let pending: string[] = [];
-	const generate = [cli, "create", variant.id, ...variant.args, "--no-install", "--json"];
-	await step("generate", ["node", ...generate].join(" "), async () => {
-		const { code, output, stdout } = await exec("node", generate, parent);
-		if (code === 0) {
-			pending = (JSON.parse(stdout) as { pending: string[] }).pending;
-		}
-		return { ok: code === 0, output };
-	});
+	if (variant.init === true) {
+		// An existing, empty repository: `init` must work there and leave installing to us.
+		mkdirSync(dir, { recursive: true });
+		await run("git init", "git", ["init", "--quiet"]);
+		await run("init", "node", [cli, "init", "--name", variant.id, ...variant.args, "--json"]);
+	} else {
+		const generate = [cli, "create", variant.id, ...variant.args, "--no-install", "--json"];
+		await step("generate", ["node", ...generate].join(" "), async () => {
+			const { code, output, stdout } = await exec("node", generate, parent);
+			if (code === 0) {
+				pending = (JSON.parse(stdout) as { pending: string[] }).pending;
+			}
+			return { ok: code === 0, output };
+		});
+	}
 	for (const args of variant.add ?? []) {
 		// The default path: `add` installs and regenerates stale `.env.example` files itself.
 		await run(`add ${args.join(" ")}`, "node", [cli, "add", ...args]);

@@ -5,6 +5,7 @@ import { aiCommand } from "./commands/ai.js";
 import { createCommand } from "./commands/create.js";
 import { doctorCommand } from "./commands/doctor.js";
 import { infoCommand } from "./commands/info.js";
+import { initCommand } from "./commands/init.js";
 import { listCommand } from "./commands/list.js";
 import { newCommand } from "./commands/new.js";
 import { skillsCommand } from "./commands/skills.js";
@@ -15,6 +16,7 @@ import { cliVersion } from "./version.js";
 
 export const commands: readonly Command[] = [
 	createCommand,
+	initCommand,
 	addCommand,
 	syncCommand,
 	aiCommand,

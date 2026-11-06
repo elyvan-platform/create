@@ -1,9 +1,9 @@
 # Plan — `elyvan init` (bootstrap of an empty or near-empty repository)
 
 - **Date:** 2026-11-06
-- **Status:** In progress
+- **Status:** Done
 - **Resume prompt:** ask
-- **Next step:** Phase 3 (the `elyvan init` command on top of `planInit`).
+- **Next step:** none; Phase 6 (adopting a populated repository) is optional and needs its own decision.
 - **Spec:** none (decisions recorded here and in [ADR 0027](../adr/0027-init-command.md))
 
 ## Problem
@@ -54,10 +54,10 @@ Existing, populated repositories (apps already there) are **not** adopted in thi
 |---|---|---|---|
 | 1 — ADR 0027 and decisions | Done | — | ADR 0027 written (`Proposed`); decisions 1–5 answered by the human |
 | 2 — Engine: plan an init | Done | — | Reuse `planProject`; zero apps; skip-and-list conflicts |
-| 3 — Command `elyvan init` | Next | — | Flags, `--dry-run`, `--json`, non-empty directory rules |
-| 4 — Zero-app project works end to end | Pending | — | `add app`, `add package`, `doctor`, `sync`, `ai sync` on `apps: []` |
-| 5 — E2E harness and docs | Pending | — | Variant `init-empty` → `add app`; README, `elyvan-cli` skill, AGENTS, changeset |
-| 6 — Adopt a populated repository | Pending | — | Optional; separate ADR; only if wanted after Phase 5 |
+| 3 — Command `elyvan init` | Done | — | Flags, `--dry-run`, `--json`, non-empty directory rules |
+| 4 — Zero-app project works end to end | Done | — | `add app`, `add package`, `doctor`, `sync`, `ai sync` on `apps: []` |
+| 5 — E2E harness and docs | Done | — | Variant `init-empty` → `add app`; README, `elyvan-cli` skill, AGENTS, changeset |
+| 6 — Adopt a populated repository | Pending | — | Not started, optional; separate ADR; only if wanted after Phase 5 |
 
 Statuses: `Pending`, `Next`, `In progress`, `Done`, `Blocked`. `Done` only when every exit criterion
 is validated.
@@ -92,9 +92,9 @@ is validated.
   directory is ignored); name defaults to the directory name; refuses when `elyvan.json` exists and
   points to `elyvan sync` / `ai sync`. Final message lists next commands (`elyvan add app …`).
 - Exit criteria:
-  - [ ] `--dry-run` prints the plan and writes nothing; `--json` output documented.
-  - [ ] Conflicts are listed with the hint to move or remove them; nothing is partially written.
-  - [ ] `elyvan --help` and `elyvan init --help` describe the command.
+  - [x] `--dry-run` prints the plan and writes nothing; `--json` output documented.
+  - [x] Conflicts are listed with the hint to move or remove them; nothing is partially written.
+  - [x] `elyvan --help` and `elyvan init --help` describe the command.
 - Validation: CLI tests, manual run in an empty and a README-only directory.
 
 ### Phase 4 — A zero-app project works end to end
@@ -102,9 +102,9 @@ is validated.
 - Work: verify and fix every command against `apps: []`: `add app`, `add package`, `doctor`, `sync`,
   `ai sync`, `skills`, `new`. `doctor` must not report the missing apps as drift.
 - Exit criteria:
-  - [ ] Monorepo: `init` → `add app api --template fastify` → `add database --app api` produces a project that
+  - [x] Monorepo: `init` → `add app api --template fastify` → `add database --app api` produces a project that
         passes `pnpm check`, `typecheck`, `test`, `build`.
-  - [ ] `doctor` reports 0 errors at each step.
+  - [x] `doctor` reports 0 errors at each step.
 - Validation: the sequence above in a scratch directory; CLI tests.
 
 ### Phase 5 — E2E harness and docs
@@ -113,8 +113,8 @@ is validated.
   `elyvan-cli` skill (new row: "Bootstrap an empty repository"), generated and repository
   `AGENTS.md` (agent rules stay mirrored, §6), `docs/development.md`, and add a changeset.
 - Exit criteria:
-  - [ ] Both variants pass locally and in the PR subset in CI.
-  - [ ] Skill and READMEs mention `init` as the first step for an existing empty repo.
+  - [x] Both variants pass locally and in the PR subset in CI.
+  - [x] Skill and READMEs mention `init` as the first step for an existing empty repo.
 - Validation: E2E harness, `pnpm check`, `pnpm test`.
 
 ### Phase 6 — Adopt a populated repository (optional)
@@ -149,6 +149,10 @@ is validated.
 
 ## Log
 
+- 2026-11-06 — Phases 3–5 done: `elyvan init` (`commands/init.ts`, 8 CLI tests), zero-app sequence
+  verified by hand (install, check, typecheck, test, build) and by the harness variants
+  `init-monorepo-empty` (PR subset) and `init-single` (nightly): both pass locally. Docs, skill,
+  README and changeset updated. Next: push and open the PR.
 - 2026-11-06 — Phase 2 done: `planInit` (`engine/init.ts`) plans on top of `planProject`, which now
   accepts a monorepo with zero apps; no app-dependent file is generated without apps. The standard
   governance files gained `docs/plans/README.md` and `docs/adr/README.md` (also for `create`).

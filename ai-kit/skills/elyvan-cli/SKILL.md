@@ -27,7 +27,11 @@ kit consistent; hand-made scaffolding drifts from them.
 | Start a spec, plan, framing, ADR, PR text or readiness document | `elyvan new <spec\|plan\|framing\|adr\|pr\|readiness> "<title>"` |
 
 New projects come from `elyvan create` (`--shape`, `--template`, `--app name:template`, `--with
-<block>`, `--ai`); it is not used inside an existing project.
+<block>`, `--ai`) in a new, empty directory. For a repository that already exists and has no
+`elyvan.json` (empty, or holding only `.git`, a README or a license) use `elyvan init --shape
+single|monorepo` instead; a single app also needs `--template`. A monorepo starts with no apps: add
+them with `elyvan add app`. `init` never overwrites a file (it lists conflicts and writes nothing)
+and does not install; run `pnpm install` afterwards.
 
 ## Capabilities (`elyvan add <block>`)
 
