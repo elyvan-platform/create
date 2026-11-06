@@ -1,5 +1,14 @@
 # @elyvan-platform/create
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [04abd41]
+- Updated dependencies [0359c8f]
+- Updated dependencies [14a81fa]
+  - @elyvan-platform/cli@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

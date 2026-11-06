@@ -1,5 +1,20 @@
 # @elyvan-platform/cli
 
+## 0.7.0
+
+### Minor Changes
+
+- 0359c8f: New `tailwind` block for Next.js apps (Tailwind v4 with shadcn theme variables). Next.js apps now import a generated `src/app/globals.css` that collects the stylesheets blocks add under `src/app/styles/`, and the base `biome.json` enables Tailwind directives. Next.js projects created before this release need `import "./globals.css";` in `src/app/layout.tsx` before `elyvan add tailwind` takes effect.
+- 14a81fa: The `ui` package is now shadcn/ui-style: its `Button` uses Tailwind, `class-variance-authority` and `tailwind-merge` instead of CSS Modules (new variants `destructive` and `outline`). Apps using it need the `tailwind` block; with both present the app stylesheet scans `packages/ui` automatically. Existing projects keep their old `ui` until it is replaced by hand.
+
+### Patch Changes
+
+- 04abd41: Generated agent instructions now require planning each task with the latest Opus (Claude) or Astra (OpenAI), implementing with the latest Sonnet or Sol, and committing every task.
+  
+  Existing projects: run `elyvan ai sync --dry-run` to see the outdated AI kit files, then `elyvan ai sync --overwrite` to update them (this replaces the whole file, so local edits to `AGENTS.md`, `CLAUDE.md` and the other kit files are lost). `elyvan doctor` now warns when kit files are missing or outdated.
+  
+  Generated `AGENTS.md` also carries the default stack (shadcn/ui, Tailwind, TanStack Query, Zustand, React Hook Form with shared Zod models, Testing Library, Swagger, Redis, Railway, Cloudflare R2 and backups, Sentry). Pieces marked "planned" have no block yet.
+
 ## 0.6.0
 
 ### Minor Changes
