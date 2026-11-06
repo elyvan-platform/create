@@ -55,6 +55,27 @@ the task.
   symptom, what was tried and the evidence.
 - Update docs when reality changes.
 
+### Model workflow
+
+Every task has two stages, in this order:
+
+| Stage | Claude | OpenAI |
+|---|---|---|
+| 1. Analyse and plan | Opus | Astra |
+| 2. Implement | Sonnet | Sol |
+
+- Always use the latest available version of each model.
+- Stage 1 produces the plan (scope, files, approach, risks, validation); do not edit files
+  before it exists. Stage 2 implements exactly that plan; if it proves wrong, re-plan.
+- Trivial tasks still state a one-line plan first. If the tool cannot switch models, say so in
+  the final report and keep the plan-then-implement separation.
+
+### Commits
+
+- Commit each task when it is done and validated: one task, one commit. Never batch tasks and
+  never leave a finished task uncommitted.
+- Work on a branch, never directly on a protected branch; push only when asked.
+
 ## 5. Validation
 
 Before declaring a change done, run and report:
