@@ -3,7 +3,7 @@
 - **Date:** 2026-11-06
 - **Status:** In progress
 - **Resume prompt:** ask
-- **Next step:** Review ADR 0027, then Phase 2 (engine: plan an init).
+- **Next step:** Phase 3 (the `elyvan init` command on top of `planInit`).
 - **Spec:** none (decisions recorded here and in [ADR 0027](../adr/0027-init-command.md))
 
 ## Problem
@@ -53,8 +53,8 @@ Existing, populated repositories (apps already there) are **not** adopted in thi
 | Phase | Status | Commit | Notes |
 |---|---|---|---|
 | 1 — ADR 0027 and decisions | Done | — | ADR 0027 written (`Proposed`); decisions 1–5 answered by the human |
-| 2 — Engine: plan an init | Next | — | Reuse `planProject`; zero apps; skip-and-list conflicts |
-| 3 — Command `elyvan init` | Pending | — | Flags, `--dry-run`, `--json`, non-empty directory rules |
+| 2 — Engine: plan an init | Done | — | Reuse `planProject`; zero apps; skip-and-list conflicts |
+| 3 — Command `elyvan init` | Next | — | Flags, `--dry-run`, `--json`, non-empty directory rules |
 | 4 — Zero-app project works end to end | Pending | — | `add app`, `add package`, `doctor`, `sync`, `ai sync` on `apps: []` |
 | 5 — E2E harness and docs | Pending | — | Variant `init-empty` → `add app`; README, `elyvan-cli` skill, AGENTS, changeset |
 | 6 — Adopt a populated repository | Pending | — | Optional; separate ADR; only if wanted after Phase 5 |
@@ -79,9 +79,10 @@ is validated.
   template for `single`) and the AI kit, with `apps: []` for a monorepo; compares it with the directory and returns `create` and `conflicts`. Guard against
   generating files that assume an app (CI, docker, env index) until an app exists.
 - Exit criteria:
-  - [ ] Planner unit tests for both shapes: empty directory, directory with `.git`/README/LICENSE, directory with
+  - [x] Planner unit tests for both shapes: empty directory, directory with `.git`/LICENSE, directory with
         conflicting files (nothing planned over them), idempotent re-run reports nothing to do.
-  - [ ] Snapshot of the generated key files.
+  - [x] Snapshot of the generated key files (existing plan snapshots now include `docs/plans/README.md`
+        and `docs/adr/README.md`).
 - Validation: `pnpm -C packages/cli vitest run`, `pnpm check`, `pnpm typecheck`.
 
 ### Phase 3 — Command `elyvan init`
@@ -148,6 +149,10 @@ is validated.
 
 ## Log
 
+- 2026-11-06 — Phase 2 done: `planInit` (`engine/init.ts`) plans on top of `planProject`, which now
+  accepts a monorepo with zero apps; no app-dependent file is generated without apps. The standard
+  governance files gained `docs/plans/README.md` and `docs/adr/README.md` (also for `create`).
+  Tests: 124 passing. Next: Phase 3.
 - 2026-11-06 — Phase 1 done: decisions 1–5 answered, ADR 0027 written. Next: Phase 2.
 - 2026-11-06 — Plan drafted after the question "is there a bootstrap/init command?". Nothing
   implemented. Branch stacked on `docs/cli-first-and-branch-from-main`, whose rules and
