@@ -1463,6 +1463,13 @@ Every task has two stages, in this order:
 - Always use the latest available version of each model.
 - Stage 1 produces the plan (scope, files, approach, risks, validation); do not edit files
   before it exists. Stage 2 implements exactly that plan; if it proves wrong, re-plan.
+- A plan with more than one phase is written to disk in the repository (\`elyvan new plan
+  "<title>"\` creates \`docs/plans/<slug>.md\`) before any phase starts, never kept only in the
+  conversation, so other agents or models can continue it. It states what is done and what is
+  missing: a status per phase (\`Pending\`, \`Next\`, \`In progress\`, \`Done\`, \`Blocked\`), exit
+  criteria as checkboxes, the commit of each finished phase and a "Next step" line. Update it in
+  the same commit as the work, and read it first when resuming. A phase is \`Done\` only when its
+  exit criteria are validated.
 - Trivial tasks still state a one-line plan first. If the tool cannot switch models, say so in
   the final report and keep the plan-then-implement separation.
 
@@ -2083,6 +2090,13 @@ Every task has two stages, in this order:
 - Always use the latest available version of each model.
 - Stage 1 produces the plan (scope, files, approach, risks, validation); do not edit files
   before it exists. Stage 2 implements exactly that plan; if it proves wrong, re-plan.
+- A plan with more than one phase is written to disk in the repository (\`elyvan new plan
+  "<title>"\` creates \`docs/plans/<slug>.md\`) before any phase starts, never kept only in the
+  conversation, so other agents or models can continue it. It states what is done and what is
+  missing: a status per phase (\`Pending\`, \`Next\`, \`In progress\`, \`Done\`, \`Blocked\`), exit
+  criteria as checkboxes, the commit of each finished phase and a "Next step" line. Update it in
+  the same commit as the work, and read it first when resuming. A phase is \`Done\` only when its
+  exit criteria are validated.
 - Trivial tasks still state a one-line plan first. If the tool cannot switch models, say so in
   the final report and keep the plan-then-implement separation.
 

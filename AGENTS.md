@@ -108,6 +108,13 @@ Every task has two stages, in this order:
   [§7](#7-validation-contract) that applies. Do not edit files before the plan exists.
 - Stage 2 implements exactly that plan. If implementation reveals the plan is wrong or
   incomplete, go back to stage 1 and re-plan instead of improvising.
+- A plan with more than one phase is written to disk in the repository before any phase starts
+  (this repository: [`docs/plan/`](docs/plan/); a feature plan: `docs/plan/<slug>.md`), never kept
+  only in the conversation, so that other agents or models can pick it up. It must make clear
+  what is done and what is missing: a status per phase (`Pending`, `Next`, `In progress`, `Done`,
+  `Blocked`), exit criteria as checkboxes, the last commit of each finished phase, and a "Next
+  step" line. Update it in the same commit as the work it describes, and read it first when
+  resuming. A phase is `Done` only when its exit criteria are validated.
 - Trivial tasks (typos, one-line doc fixes) still state a one-line plan first, but may skip a
   separate planning pass.
 - Where the tool cannot switch models (e.g. a single-model session), say so in the final report

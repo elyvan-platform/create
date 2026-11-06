@@ -12,6 +12,9 @@ Write an implementation plan for: {{input}}
 - Order phases by dependency; keep each phase small enough to validate on its own.
 - Give every phase exit criteria and the exact validation that proves them (commands, smoke
   checks).
+- Write it to disk; a plan with several phases must be usable by other agents or models without
+  the conversation. Keep the status table, the checkboxes and "Next step" up to date as work
+  proceeds, in the same commit as the work, so what is done and what is missing is always clear.
 - Name the main risks and where the plan addresses them.
 - Finish by reviewing it with the `plan-review` skill when it is installed.
 
@@ -21,8 +24,18 @@ Write an implementation plan for: {{input}}
 - **Date:** {{date}}
 - **Status:** Draft
 - **Spec:**
+- **Next step:**
 
 ## Approach
+
+## Status
+
+| Phase | Status | Commit | Notes |
+|---|---|---|---|
+| 1 — | Pending | — | |
+
+Statuses: `Pending`, `Next`, `In progress`, `Done`, `Blocked`. `Done` only when every exit
+criterion is validated.
 
 ## Phases
 
@@ -30,6 +43,7 @@ Write an implementation plan for: {{input}}
 
 - Work:
 - Exit criteria:
+  - [ ]
 - Validation:
 
 ## Risks
