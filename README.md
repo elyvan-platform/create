@@ -74,7 +74,9 @@ elyvan new spec "Checkout flow"        # docs/specs/checkout-flow.md from the te
 The skills catalogue (`ai-kit/skills`) also installs with `npx skills add`, for example
 `npx skills add https://github.com/elyvan-platform/create/tree/main/ai-kit`.
 
-Evolve a project later, and check it:
+Evolve a project later, and check it. Always add apps, packages and blocks through the CLI, in
+consumer repositories too — never by hand or by copying files from another project; the generated
+`AGENTS.md` tells agents the same:
 
 ```bash
 elyvan add app web --template nextjs   # monorepos

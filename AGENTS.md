@@ -118,7 +118,8 @@ Every task has two stages, in this order:
 - Commit when each task is done and validated — one task, one commit (or a few focused commits
   if the task naturally splits). Never batch several tasks into one commit, and never leave a
   finished task uncommitted.
-- Commit on a working branch, never on `main`. Push only when asked or in autonomous mode
+- Commit on a working branch, never on `main`. When the checkout is on `main`, first create a new
+  branch from up-to-date `main`, then apply the changes there. Push only when asked or in autonomous mode
   ([§12](#12-autonomous-mode)).
 - Do not commit failing work to look finished; if validation fails, fix it or report it.
 

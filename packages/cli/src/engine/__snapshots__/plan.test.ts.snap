@@ -1409,6 +1409,10 @@ the task.
 4. **Never swallow errors.** A failure never becomes an empty list, a neutral state or a silent
    exit; distinguish auth errors (401/403) from technical errors (5xx).
 5. **No secrets in the repository** or in client bundles.
+6. **Use the \`elyvan\` CLI to add apps and blocks.** Run \`elyvan add app <name> --template <id>\`,
+   \`elyvan add package <id>\` or \`elyvan add <block> [--app <app>]\` instead of creating them by hand
+   or copying files from another project; then \`elyvan doctor\` to check for drift. Edit
+   generated files by hand only after the CLI has created them.
 
 ## 4. Working rules
 
@@ -1463,7 +1467,8 @@ Every task has two stages, in this order:
 
 - Commit each task when it is done and validated: one task, one commit. Never batch tasks and
   never leave a finished task uncommitted.
-- Work on a branch, never directly on a protected branch; push only when asked.
+- Work on a branch, never directly on a protected branch. When on \`main\`, first create a new
+  branch from up-to-date \`main\`, then apply the changes there; push only when asked.
 
 ## 5. Validation
 
@@ -2021,6 +2026,10 @@ the task.
 4. **Never swallow errors.** A failure never becomes an empty list, a neutral state or a silent
    exit; distinguish auth errors (401/403) from technical errors (5xx).
 5. **No secrets in the repository** or in client bundles.
+6. **Use the \`elyvan\` CLI to add apps and blocks.** Run \`elyvan add app <name> --template <id>\`,
+   \`elyvan add package <id>\` or \`elyvan add <block> [--app <app>]\` instead of creating them by hand
+   or copying files from another project; then \`elyvan doctor\` to check for drift. Edit
+   generated files by hand only after the CLI has created them.
 
 ## 4. Working rules
 
@@ -2075,7 +2084,8 @@ Every task has two stages, in this order:
 
 - Commit each task when it is done and validated: one task, one commit. Never batch tasks and
   never leave a finished task uncommitted.
-- Work on a branch, never directly on a protected branch; push only when asked.
+- Work on a branch, never directly on a protected branch. When on \`main\`, first create a new
+  branch from up-to-date \`main\`, then apply the changes there; push only when asked.
 
 ## 5. Validation
 

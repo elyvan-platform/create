@@ -47,6 +47,14 @@ dependency-free and fast; add readiness checks instead of changing `/health`.
 - Biome is the only linter and formatter: `pnpm check`, and `pnpm exec biome check --write .`
   to fix formatting.
 
+## Adding apps, packages and blocks
+
+Always use the `elyvan` CLI: `elyvan add app <name> --template <id>` (monorepos),
+`elyvan add package <id>`, `elyvan add <block> --app <app>` (database, docker, ci, sentry,
+auth, email, jobs…). Never scaffold an app or a block by hand or copy it from another repository:
+the CLI keeps `elyvan.json`, the catalog, scripts, env schema and AI kit consistent. Run
+`elyvan doctor` afterwards, and `elyvan sync` after upgrading elyvan.
+
 ## `elyvan.json`
 
 Records how the project was generated (shape, apps, packages, blocks, AI kit). The project never

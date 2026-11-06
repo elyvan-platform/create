@@ -40,6 +40,8 @@ Scopes: `cli`, `create`, `engine`, `templates`, `blocks`, `ai-kit`, `versions`, 
 ## Branches and pull requests
 
 - `main` is protected. All work happens on branches and merges through pull requests.
+- When the checkout is on `main`, create a new branch from up-to-date `main` before making any
+  change, then apply the changes on that branch.
 - Pull requests use [`.github/pull_request_template.md`](../pull_request_template.md).
 - Never merge with required checks failing or still running.
 - User-facing CLI changes include a Changeset.

@@ -1,0 +1,6 @@
+---
+"@elyvan-platform/cli": patch
+"@elyvan-platform/create": patch
+---
+
+Generated `AGENTS.md` and the `project-conventions` skill now tell agents to always add apps, packages and blocks with `elyvan add`, never by hand.
