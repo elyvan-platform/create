@@ -150,5 +150,6 @@ is validated.
 
 - 2026-11-06 — Phase 1 done: decisions 1–5 answered, ADR 0027 written. Next: Phase 2.
 - 2026-11-06 — Plan drafted after the question "is there a bootstrap/init command?". Nothing
-  implemented. Branch stacked on `docs/cli-first-and-branch-from-main` (PR #25), whose rules and
-  `elyvan-cli` skill this work extends.
+  implemented. Branch stacked on `docs/cli-first-and-branch-from-main`, whose rules and
+  `elyvan-cli` skill this work extends. PR #25 was abandoned by the human: the next PR, from this
+  branch, carries all of it.
