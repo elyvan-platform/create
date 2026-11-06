@@ -17,7 +17,7 @@ applyTo: "packages/**"
 
 ## Command design
 
-- Command surface: `create`, `add`, `sync`, `ai init|sync`, `skills list|add|update|remove`, `new`,
+- Command surface: `create`, `init`, `add`, `sync`, `ai init|sync`, `skills list|add|update|remove`, `new`,
   `doctor`, `info`, `list`. New commands require a plan update.
 - Every command works both interactively and non-interactively: all prompts have an equivalent
   flag, and `--yes` accepts defaults.

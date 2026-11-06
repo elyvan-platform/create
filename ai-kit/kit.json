@@ -2,6 +2,7 @@
 	"schemaVersion": 1,
 	"skills": {
 		"project-conventions": "stack",
+		"elyvan-cli": "stack",
 		"monorepo": "stack",
 		"fastify-api": "stack",
 		"nextjs-app": "stack",

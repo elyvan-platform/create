@@ -625,3 +625,78 @@ describe("elyvan doctor", () => {
 		expect(err()).toContain("No elyvan.json");
 	});
 });
+
+describe("elyvan init", () => {
+	const dir = () => mkdtempSync(join(tmpdir(), "elyvan-init-cmd-"));
+
+	it("initialises an empty repository as a monorepo without apps", async () => {
+		const target = dir();
+		const { io, out } = capture(target);
+		expect(await run(["init", "--shape", "monorepo", "--name", "acme"], io)).toBe(0);
+		const manifest = JSON.parse(readFileSync(join(target, "elyvan.json"), "utf8"));
+		expect(manifest.shape).toBe("monorepo");
+		expect(manifest.apps).toEqual([]);
+		expect(existsSync(join(target, "AGENTS.md"))).toBe(true);
+		expect(existsSync(join(target, "docs", "plans", "README.md"))).toBe(true);
+		expect(out()).toContain("elyvan add app");
+		expect(existsSync(join(target, "node_modules"))).toBe(false);
+	});
+
+	it("initialises a single-app repository from --template", async () => {
+		const target = dir();
+		const { io } = capture(target);
+		expect(
+			await run(["init", "--shape", "single", "--template", "fastify", "--name", "acme"], io),
+		).toBe(0);
+		expect(existsSync(join(target, "src", "server.ts"))).toBe(true);
+	});
+
+	it("asks for the shape and the template without a terminal", async () => {
+		const { io, err } = capture(dir());
+		expect(await run(["init"], io)).toBe(1);
+		expect(err()).toContain("shape");
+		const second = capture(dir());
+		expect(await run(["init", "--shape", "single", "--name", "acme"], second.io)).toBe(1);
+		expect(second.err()).toContain("template");
+	});
+
+	it("assumes a monorepo with --yes", async () => {
+		const target = dir();
+		const { io } = capture(target);
+		expect(await run(["init", "--yes", "--name", "acme"], io)).toBe(0);
+		expect(JSON.parse(readFileSync(join(target, "elyvan.json"), "utf8")).shape).toBe("monorepo");
+	});
+
+	it("writes nothing with --dry-run", async () => {
+		const target = dir();
+		const { io, out } = capture(target);
+		expect(await run(["init", "--yes", "--name", "acme", "--dry-run"], io)).toBe(0);
+		expect(out()).toContain("elyvan.json");
+		expect(existsSync(join(target, "elyvan.json"))).toBe(false);
+	});
+
+	it("lists conflicts and writes nothing", async () => {
+		const target = dir();
+		writeFileSync(join(target, "package.json"), "{}");
+		const { io, err } = capture(target);
+		expect(await run(["init", "--yes", "--name", "acme"], io)).toBe(1);
+		expect(err()).toContain("package.json");
+		expect(existsSync(join(target, "elyvan.json"))).toBe(false);
+	});
+
+	it("refuses a repository that is already a project", async () => {
+		const target = dir();
+		await run(["init", "--yes", "--name", "acme"], capture(target).io);
+		const { io, err } = capture(target);
+		expect(await run(["init", "--yes", "--name", "acme"], io)).toBe(1);
+		expect(err()).toContain("already an elyvan project");
+	});
+
+	it("rejects --template for a monorepo", async () => {
+		const { io, err } = capture(dir());
+		expect(
+			await run(["init", "--shape", "monorepo", "--template", "fastify", "--name", "acme"], io),
+		).toBe(1);
+		expect(err()).toContain("--template");
+	});
+});

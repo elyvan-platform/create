@@ -90,7 +90,16 @@ Paths that do not exist yet are created in the phase that introduces them (see t
   ([`commits.instructions.md`](.github/instructions/commits.instructions.md)). `main` is
   protected; all work goes through branches and pull requests.
 - Follow the model workflow ([§6.1](#61-model-workflow)) and commit every task
-  ([§6.2](#62-one-commit-per-task)).
+  ([§6.2](#62-one-commit-per-task)); at session start check for open plans
+  ([§6.3](#63-open-plans-at-session-start)).
+- Use the CLI first, here too: to get a generated project (a fixture, a repro, a validation), run
+  the built `elyvan` (`create`, `add`, `sync`, `doctor`) instead of assembling files by hand, and
+  check `elyvan --help` before implementing something a command might already do.
+- Agent rules apply to this repository and to every project it generates. A change to a rule in
+  this file (CLI first, branching from `main`, plans on disk, open plans at session start, model
+  workflow, commits) is mirrored in `ai-kit/governance/*/files/AGENTS.md.tmpl` and the `elyvan-cli`
+  skill in the same change, or the reason it applies to one side only is stated (for example, the
+  `postinstall` doctor hook exists only in generated projects).
 - Use the default stack in [`docs/stack.md`](docs/stack.md) ([ADR 0024](docs/adr/0024-default-stack.md));
   deviate only when something is clearly better, and record it in an ADR.
 
@@ -108,6 +117,13 @@ Every task has two stages, in this order:
   [§7](#7-validation-contract) that applies. Do not edit files before the plan exists.
 - Stage 2 implements exactly that plan. If implementation reveals the plan is wrong or
   incomplete, go back to stage 1 and re-plan instead of improvising.
+- A plan with more than one phase is written to disk in the repository before any phase starts
+  (this repository: [`docs/plan/`](docs/plan/); a feature plan: `docs/plan/<slug>.md`), never kept
+  only in the conversation, so that other agents or models can pick it up. It must make clear
+  what is done and what is missing: a status per phase (`Pending`, `Next`, `In progress`, `Done`,
+  `Blocked`), exit criteria as checkboxes, the last commit of each finished phase, and a "Next
+  step" line. Update it in the same commit as the work it describes, and read it first when
+  resuming. A phase is `Done` only when its exit criteria are validated.
 - Trivial tasks (typos, one-line doc fixes) still state a one-line plan first, but may skip a
   separate planning pass.
 - Where the tool cannot switch models (e.g. a single-model session), say so in the final report
@@ -118,9 +134,39 @@ Every task has two stages, in this order:
 - Commit when each task is done and validated — one task, one commit (or a few focused commits
   if the task naturally splits). Never batch several tasks into one commit, and never leave a
   finished task uncommitted.
-- Commit on a working branch, never on `main`. Push only when asked or in autonomous mode
+- Commit on a working branch, never on `main`. When the checkout is on `main`, first create a new
+  branch from up-to-date `main`, then apply the changes there. Push only when asked or in autonomous mode
   ([§12](#12-autonomous-mode)).
 - Do not commit failing work to look finished; if validation fails, fix it or report it.
+
+### 6.3 Open plans at session start
+
+Plans live in [`docs/plan/`](docs/plan/), one file per plan, each starting with this header (the `Status` and
+`Resume prompt` lines are what agents search for, so keep them exactly in this form):
+
+```markdown
+- **Status:** Draft | In progress | Paused | Done | Cancelled
+- **Resume prompt:** ask | never
+- **Next step:** <the one thing to do next>
+```
+
+- A plan is **open** when its `Status` is `In progress` or `Paused`. A `Draft` is not approved
+  work; `Done` and `Cancelled` are closed.
+- **At the start of every session**, before any other work, list the open plans (for example
+  `grep -lE '^- \*\*Status:\*\* (In progress|Paused)' [`docs/plan/`](docs/plan/)*.md`) and drop the ones with
+  `Resume prompt: never`. If any remain, ask the user whether to resume. Show, for each: title,
+  `Next step` and phases done out of total; with several, ask which one. Do not start new work
+  first, and do not ask again in the same session.
+  - **Resume:** read the plan and its log, set `Status` to `In progress` and continue at `Next
+    step`.
+  - **Not now:** change nothing; it is asked again next session.
+  - **Never ask again for this plan:** set `Resume prompt: never` in the plan itself and add a
+    log line; the plan stays open but is no longer offered.
+- **When stopping** with a plan unfinished (the user ends the work, or the context runs out), set
+  `Status: Paused`, update `Next step`, mark the phases accurately and add a line to the plan's
+  `## Log` (date, what was done, what is left, anything the next agent must know), in the last
+  commit or in a commit of its own.
+- When the last phase is `Done` and validated, set `Status: Done`.
 
 ## 7. Validation contract
 

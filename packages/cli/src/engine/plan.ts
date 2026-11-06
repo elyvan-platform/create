@@ -147,8 +147,9 @@ function validateSpec(spec: ProjectSpec, units: Units): void {
 	if (!units.shapes.has(spec.shape)) {
 		throw new CliError(`Unknown shape: ${spec.shape}.`, { hint: "Use single or monorepo." });
 	}
-	if (spec.apps.length === 0) {
-		throw new CliError("A project needs at least one app.");
+	// A monorepo may start without apps (`elyvan init`, ADR 0027); `elyvan add app` fills it.
+	if (spec.apps.length === 0 && spec.shape === "single") {
+		throw new CliError("A single-app project needs an app.");
 	}
 	if (spec.shape === "single" && spec.apps.length !== 1) {
 		throw new CliError("A single-app project has exactly one app.", {

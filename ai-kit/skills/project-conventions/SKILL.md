@@ -34,6 +34,12 @@ deploy configuration rely on the names.
   `"<name>": "catalog:"` to the package that uses it, then `pnpm install`.
 - Never pin a version directly in a `package.json`.
 
+## Install hook
+
+The root `package.json` has a `postinstall` that runs `elyvan doctor` when the CLI is on the PATH
+and does nothing otherwise. It never fails the install; read its warnings and errors, and do not
+remove the script.
+
 ## Operational endpoints
 
 Every server answers `GET /health` (process alive), `GET /ready` (dependencies reachable;
@@ -46,6 +52,12 @@ dependency-free and fast; add readiness checks instead of changing `/health`.
   relative imports keep their `.ts` extension.
 - Biome is the only linter and formatter: `pnpm check`, and `pnpm exec biome check --write .`
   to fix formatting.
+
+## Adding apps, packages and blocks
+
+Always use the `elyvan` CLI; the `elyvan-cli` skill lists every command and block. Never
+scaffold an app or a block by hand or copy it from another repository: the CLI keeps
+`elyvan.json`, the catalog, scripts, env schema and AI kit consistent.
 
 ## `elyvan.json`
 
