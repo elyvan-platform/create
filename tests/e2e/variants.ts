@@ -23,6 +23,14 @@ const tailwindInBundle = [
 	`import { globSync, readFileSync } from "node:fs"; const css = globSync("**/.next/static/**/*.css", { exclude: (name) => name === "node_modules" }); if (!css.some((file) => readFileSync(file, "utf8").includes("--primary-foreground"))) { console.error("Tailwind CSS is missing from the Next.js bundle"); process.exit(1); }`,
 ] as const;
 
+// The Button's utility classes live in packages/ui: they only appear when `@source` points at it.
+const tailwindUiInBundle = [
+	"node",
+	"--input-type=module",
+	"-e",
+	`import { globSync, readFileSync } from "node:fs"; const css = globSync("**/.next/static/**/*.css", { exclude: (name) => name === "node_modules" }); if (!css.some((file) => /\\.bg-primary\\b/.test(readFileSync(file, "utf8")))) { console.error("The ui package classes are missing from the Next.js bundle"); process.exit(1); }`,
+] as const;
+
 export const variants: readonly Variant[] = [
 	{ id: "fastify-single", args: ["--template", "fastify", "--with", "vitest"], pr: true },
 	{
@@ -151,6 +159,13 @@ export const variants: readonly Variant[] = [
 		args: ["--app", "api:fastify", "--app", "web:nextjs"],
 		add: [["tailwind", "--app", "web"]],
 		commands: [tailwindInBundle],
+		pr: false,
+	},
+	{
+		id: "monorepo-ui-tailwind",
+		args: ["--app", "web:nextjs", "--with", "tailwind", "--with", "ui"],
+		// The app imports the ui package, so its Button classes must reach the bundle.
+		commands: [tailwindInBundle, tailwindUiInBundle],
 		pr: false,
 	},
 	{

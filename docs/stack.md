@@ -33,7 +33,7 @@ task needs it, use this choice and wire it by hand until the block exists.
 
 | Concern | Choice | Status |
 |---|---|---|
-| Web UI | shadcn/ui (components copied into the project, Radix) | Planned — replaces CSS Modules (ADR 0012) |
+| Web UI | shadcn/ui (components copied into the project, Radix) | Block (`ui`; shadcn CLI not configured) |
 | Styling, web | Tailwind v4 | Block (`tailwind`, Next.js) |
 | Styling, native | NativeWind | Planned |
 | Server state | TanStack Query | Planned |

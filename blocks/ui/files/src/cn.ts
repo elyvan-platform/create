@@ -1,4 +1,7 @@
-/** Joins class names, skipping empty values. */
-export function cn(...classes: readonly (string | false | null | undefined)[]): string {
-	return classes.filter(Boolean).join(" ");
+import { type ClassValue, clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+/** Joins class names and resolves conflicting Tailwind utilities (the last one wins). */
+export function cn(...inputs: ClassValue[]): string {
+	return twMerge(clsx(inputs));
 }

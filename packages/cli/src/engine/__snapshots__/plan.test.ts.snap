@@ -1833,10 +1833,8 @@ exports[`plan monorepo > matches the file list snapshot 1`] = `
   "packages/mobile-ui/tsconfig.json",
   "packages/ui/README.md",
   "packages/ui/package.json",
-  "packages/ui/src/button.module.css",
   "packages/ui/src/button.tsx",
   "packages/ui/src/cn.ts",
-  "packages/ui/src/css-modules.d.ts",
   "packages/ui/src/index.ts",
   "packages/ui/tsconfig.json",
   "pnpm-workspace.yaml",
@@ -2938,7 +2936,10 @@ services:
 		"test": "node --test"
 	},
 	"dependencies": {
-		"@radix-ui/react-slot": "catalog:"
+		"@radix-ui/react-slot": "catalog:",
+		"class-variance-authority": "catalog:",
+		"clsx": "catalog:",
+		"tailwind-merge": "catalog:"
 	},
 	"devDependencies": {
 		"@acme/config": "workspace:*",
@@ -2980,6 +2981,8 @@ catalog:
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
   astro: 7.4.0
+  class-variance-authority: 0.7.1
+  clsx: 2.1.1
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   expo: 58.0.14
@@ -2997,6 +3000,7 @@ catalog:
   react-native: 0.88.0
   react-native-safe-area-context: 5.10.1
   react-native-screens: 4.30.0
+  tailwind-merge: 3.7.0
   turbo: 2.11.9
   typescript: 6.0.3
   vitest: 5.0.5

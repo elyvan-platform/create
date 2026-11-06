@@ -1,6 +1,6 @@
 # ADR 0012 — Workspace packages as TypeScript source, and CSS Modules for `ui`
 
-- **Status:** Proposed
+- **Status:** Proposed (the `ui` styling decision is superseded by ADR 0025)
 - **Date:** 2026-10-19
 
 ## Context
