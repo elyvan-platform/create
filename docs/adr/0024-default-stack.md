@@ -28,5 +28,5 @@ different libraries per task. The product owner chose the pieces in
   Tailwind once that block is implemented. Until then `ui` stays as generated.
 - The generated `AGENTS.md` names pieces the CLI cannot yet generate; the status column says so.
 - Jobs stay on pg-boss; Redis is cache only. Backups follow the proposed policy in
-  `docs/stack.md#backups`, pending the product owner's validation.
+  `docs/stack.md#backups`.
 - NativeWind support for the pinned Expo version is checked when its block is built.

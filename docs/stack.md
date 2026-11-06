@@ -1,6 +1,6 @@
 # Stack
 
-> Status: Proposed (ADR 0024)
+> Status: Current (ADR 0024)
 > Last reviewed: 2026-11-06
 
 The default stack of every project Elyvan Create generates, and of the agents that work on it.
@@ -75,7 +75,7 @@ Status: Block (`domain`); the form and API wiring is Planned.
 
 ## Backups
 
-Proposed policy (to validate; the numbers are defaults a project may tighten):
+Policy (validated by the product owner on 2026-11-06; the numbers are defaults a project may tighten):
 
 | Aspect | Proposal |
 |---|---|
