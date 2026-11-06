@@ -90,6 +90,14 @@ describe("planInit", () => {
 		expect(result.create).toEqual([]);
 	});
 
+	it("reports a file that blocks a directory the plan needs, before writing anything", () => {
+		const dir = directory();
+		writeFileSync(join(dir, "docs"), "not a directory");
+		const result = planInit(dir, monorepo, context);
+		expect(result.conflicts).toEqual(["docs"]);
+		expect(result.create).toEqual([]);
+	});
+
 	it("reports an existing project, and a second run after writing has nothing to create", () => {
 		const dir = directory();
 		const first = planInit(dir, monorepo, context);

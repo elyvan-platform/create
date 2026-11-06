@@ -1,5 +1,5 @@
-import { lstatSync } from "node:fs";
-import { join } from "node:path";
+import { lstatSync, statSync } from "node:fs";
+import { join, posix } from "node:path";
 import {
 	type Plan,
 	type PlanContext,
@@ -30,10 +30,32 @@ function exists(path: string): boolean {
 	}
 }
 
+/** The planned path itself, or an ancestor that exists but is not a directory (it blocks the path). */
+function blockedBy(dir: string, path: string): string | null {
+	const parts = path.split("/");
+	for (let end = 1; end < parts.length; end += 1) {
+		const ancestor = parts.slice(0, end).join("/");
+		try {
+			if (!statSync(join(dir, ancestor)).isDirectory()) {
+				return ancestor;
+			}
+		} catch {
+			// Missing: it will be created.
+		}
+	}
+	return exists(join(dir, path)) ? path : null;
+}
+
 export function planInit(dir: string, spec: ProjectSpec, context: PlanContext): InitPlan {
 	const plan = planProject(spec, context);
 	// `.git` is never planned, so it never conflicts.
-	const conflicts = plan.files.map((file) => file.path).filter((path) => exists(join(dir, path)));
+	const conflicts = [
+		...new Set(
+			plan.files
+				.map((file) => blockedBy(dir, posix.normalize(file.path)))
+				.filter((path): path is string => path !== null),
+		),
+	];
 	return {
 		plan,
 		create: conflicts.length === 0 ? plan.files : [],
