@@ -73,6 +73,7 @@ exports[`plan astro-single > matches the key file snapshots 1`] = `
 		"node": ">=24"
 	},
 	"scripts": {
+		"postinstall": "node -e \\"require('node:child_process').spawnSync('elyvan',['doctor'],{stdio:'inherit',shell:process.platform==='win32'})\\"",
 		"dev": "astro dev",
 		"build": "astro build",
 		"start": "node --env-file-if-exists=.env dist/server/entry.mjs",
@@ -642,6 +643,7 @@ services:
 		"node": ">=24"
 	},
 	"scripts": {
+		"postinstall": "node -e \\"require('node:child_process').spawnSync('elyvan',['doctor'],{stdio:'inherit',shell:process.platform==='win32'})\\"",
 		"dev": "turbo run dev",
 		"build": "turbo run build",
 		"check": "biome check . && turbo run check",
@@ -767,6 +769,7 @@ exports[`plan expo-single > matches the key file snapshots 1`] = `
 	},
 	"main": "expo-router/entry",
 	"scripts": {
+		"postinstall": "node -e \\"require('node:child_process').spawnSync('elyvan',['doctor'],{stdio:'inherit',shell:process.platform==='win32'})\\"",
 		"dev": "expo start",
 		"build": "expo export --platform ios --platform android",
 		"check": "biome check . && pnpm env:example --check",
@@ -1065,6 +1068,7 @@ services:
 		"node": ">=24"
 	},
 	"scripts": {
+		"postinstall": "node -e \\"require('node:child_process').spawnSync('elyvan',['doctor'],{stdio:'inherit',shell:process.platform==='win32'})\\"",
 		"dev": "node --env-file-if-exists=.env --import ./src/instrument.ts --watch src/server.ts",
 		"build": "tsc -p tsconfig.build.json",
 		"start": "node --env-file-if-exists=.env --import ./dist/instrument.js dist/server.js",
@@ -1588,6 +1592,7 @@ services:
 		"node": ">=24"
 	},
 	"scripts": {
+		"postinstall": "node -e \\"require('node:child_process').spawnSync('elyvan',['doctor'],{stdio:'inherit',shell:process.platform==='win32'})\\"",
 		"dev": "node --env-file-if-exists=.env --import ./src/instrument.ts --watch src/server.ts",
 		"build": "tsc -p tsconfig.build.json",
 		"start": "node --env-file-if-exists=.env --import ./dist/instrument.js dist/server.js",
@@ -2821,6 +2826,7 @@ services:
 		"node": ">=24"
 	},
 	"scripts": {
+		"postinstall": "node -e \\"require('node:child_process').spawnSync('elyvan',['doctor'],{stdio:'inherit',shell:process.platform==='win32'})\\"",
 		"dev": "turbo run dev",
 		"build": "turbo run build",
 		"check": "biome check . && turbo run check",
@@ -3109,6 +3115,7 @@ exports[`plan nextjs-single-minimal > matches the key file snapshots 1`] = `
 		"node": ">=24"
 	},
 	"scripts": {
+		"postinstall": "node -e \\"require('node:child_process').spawnSync('elyvan',['doctor'],{stdio:'inherit',shell:process.platform==='win32'})\\"",
 		"dev": "next dev --port 3001",
 		"build": "next build",
 		"start": "next start",

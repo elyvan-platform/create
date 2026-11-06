@@ -6,5 +6,8 @@
 	"description": "TypeScript strict, Biome, Node and pnpm pinning, editor and git settings.",
 	"target": "project",
 	"skills": ["project-conventions", "elyvan-cli"],
-	"devDependencies": ["@biomejs/biome"]
+	"devDependencies": ["@biomejs/biome"],
+	"scripts": {
+		"postinstall": "node -e \"require('node:child_process').spawnSync('elyvan',['doctor'],{stdio:'inherit',shell:process.platform==='win32'})\""
+	}
 }

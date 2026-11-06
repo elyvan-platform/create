@@ -34,6 +34,12 @@ deploy configuration rely on the names.
   `"<name>": "catalog:"` to the package that uses it, then `pnpm install`.
 - Never pin a version directly in a `package.json`.
 
+## Install hook
+
+The root `package.json` has a `postinstall` that runs `elyvan doctor` when the CLI is on the PATH
+and does nothing otherwise. It never fails the install; read its warnings and errors, and do not
+remove the script.
+
 ## Operational endpoints
 
 Every server answers `GET /health` (process alive), `GET /ready` (dependencies reachable;

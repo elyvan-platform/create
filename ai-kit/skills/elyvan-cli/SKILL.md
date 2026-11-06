@@ -67,7 +67,8 @@ web) and `mobile-ui`; monorepos only. `config` is added with the monorepo itself
 4. Review what it lists. `add` creates files and updates `package.json`, the pnpm catalog and
    `elyvan.json`, but never edits other existing files; it lists the ones that need a manual
    change (for example wiring a route or an import). Make those changes by hand.
-5. Run `elyvan doctor`, then the validation commands from `AGENTS.md`.
+5. Run `elyvan doctor` (it also runs after every `pnpm install` when `elyvan` is on the PATH; read
+   its output, it never blocks the install), then the validation commands from `AGENTS.md`.
 
 Global options: `--json` (machine-readable output), `--verbose` (diagnostics on failure).
 
