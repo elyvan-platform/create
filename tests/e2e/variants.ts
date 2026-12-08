@@ -249,13 +249,15 @@ export const variants: readonly Variant[] = [
 			"vitest",
 			"--with",
 			"query",
+			"--with",
+			"forms",
 		],
 		pr: true,
 	},
 	{
 		id: "add-client-data",
 		args: ["--app", "api:fastify", "--app", "web:nextjs", "--app", "mobile:expo"],
-		add: [["query"]],
+		add: [["query"], ["forms"]],
 		pr: false,
 	},
 	{

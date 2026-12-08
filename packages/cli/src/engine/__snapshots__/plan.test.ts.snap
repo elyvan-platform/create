@@ -764,6 +764,7 @@ exports[`plan client-data > matches the file list snapshot 1`] = `
   "apps/mobile/src/env/index.ts",
   "apps/mobile/src/env/load.ts",
   "apps/mobile/src/env/public.ts",
+  "apps/mobile/src/forms/use-zod-form.ts",
   "apps/mobile/src/providers.tsx",
   "apps/mobile/src/providers/query.tsx",
   "apps/mobile/src/query/client.ts",
@@ -784,6 +785,7 @@ exports[`plan client-data > matches the file list snapshot 1`] = `
   "apps/web/src/env/define.ts",
   "apps/web/src/env/index.ts",
   "apps/web/src/env/load.ts",
+  "apps/web/src/forms/use-zod-form.ts",
   "apps/web/src/instrumentation.ts",
   "apps/web/src/providers.tsx",
   "apps/web/src/providers/query.tsx",
@@ -805,6 +807,10 @@ exports[`plan client-data > matches the file list snapshot 1`] = `
   "packages/config/README.md",
   "packages/config/package.json",
   "packages/config/tsconfig.base.json",
+  "packages/domain/README.md",
+  "packages/domain/package.json",
+  "packages/domain/src/index.ts",
+  "packages/domain/tsconfig.json",
   "pnpm-workspace.yaml",
   "turbo.json",
 ]
@@ -925,6 +931,8 @@ export {};
 	},
 	"dependencies": {
 		"@acme/api-client": "workspace:*",
+		"@acme/domain": "workspace:*",
+		"@hookform/resolvers": "catalog:",
 		"@tanstack/react-query": "catalog:",
 		"expo": "catalog:",
 		"expo-constants": "catalog:",
@@ -932,6 +940,7 @@ export {};
 		"expo-router": "catalog:",
 		"expo-status-bar": "catalog:",
 		"react": "catalog:",
+		"react-hook-form": "catalog:",
 		"react-native": "catalog:",
 		"react-native-safe-area-context": "catalog:",
 		"react-native-screens": "catalog:",
@@ -1000,10 +1009,13 @@ export function Providers({ children }: Props): ReactNode {
 	},
 	"dependencies": {
 		"@acme/api-client": "workspace:*",
+		"@acme/domain": "workspace:*",
+		"@hookform/resolvers": "catalog:",
 		"@tanstack/react-query": "catalog:",
 		"next": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
+		"react-hook-form": "catalog:",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
@@ -1102,6 +1114,11 @@ export function Providers({ children }: Props): ReactNode {
 			"name": "config",
 			"block": "config",
 			"path": "packages/config"
+		},
+		{
+			"name": "domain",
+			"block": "domain",
+			"path": "packages/domain"
 		}
 	],
 	"blocks": [
@@ -1117,6 +1134,16 @@ export function Providers({ children }: Props): ReactNode {
 		},
 		{
 			"id": "env",
+			"target": "app",
+			"app": "mobile"
+		},
+		{
+			"id": "forms",
+			"target": "app",
+			"app": "web"
+		},
+		{
+			"id": "forms",
 			"target": "app",
 			"app": "mobile"
 		},
@@ -1207,12 +1234,49 @@ export function Providers({ children }: Props): ReactNode {
 	"type": "module"
 }
 ",
+  "packages/domain/package.json": "{
+	"name": "@acme/domain",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"check": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "node --test"
+	},
+	"dependencies": {
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@acme/config": "workspace:*",
+		"typescript": "catalog:"
+	}
+}
+",
+  "packages/domain/tsconfig.json": "{
+	"extends": "@acme/config/tsconfig.base.json",
+	"compilerOptions": {
+		"target": "ES2022",
+		"lib": ["ES2022"],
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+		"types": []
+	},
+	"include": ["src"]
+}
+",
   "pnpm-workspace.yaml": "packages:
   - apps/*
   - packages/*
 
 catalog:
   "@biomejs/biome": 2.5.15
+  "@hookform/resolvers": 7.0.12
   "@tanstack/react-query": 5.108.7
   "@types/node": 24.19.2
   "@types/react": 19.3.0
@@ -1226,6 +1290,7 @@ catalog:
   next: 16.5.1
   react: 19.3.0
   react-dom: 19.3.0
+  react-hook-form: 7.93.0
   react-native: 0.88.0
   react-native-safe-area-context: 5.10.1
   react-native-screens: 4.30.0

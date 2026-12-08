@@ -26,6 +26,19 @@ Execution guide for server state and forms in the client apps. `AGENTS.md` keeps
 - Next.js: read data on the server where possible. Browser code can call the API only if it is on
   the same origin or allows the origin (CORS), and neither is generated.
 
+## Forms (`forms` block)
+
+- `useZodForm(schema)` in `src/forms/use-zod-form.ts` validates with a schema from the `domain`
+  package. Do not redeclare the payload or its rules in the app.
+- The API validates the request with the same schema (`schema.parse(request.body)`); add
+  `"<scope>/domain": "workspace:*"` to the API app by hand.
+- Show each field's error from `formState.errors`, and show a failed submission: server errors are
+  not mapped to fields for you.
+- Expo: wrap the submission, `onPress={() => submit()}` with `const submit = form.handleSubmit(...)`;
+  passing `handleSubmit(...)` directly to `onPress` does not typecheck. Bind inputs with
+  `Controller`, not `register`.
+- The forms of the sign-in pages and screens are written by hand and do not use it.
+
 ## Pitfalls
 
 - A `QueryClient` created during render is lost on every render, and one shared by server requests

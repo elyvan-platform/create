@@ -96,7 +96,7 @@ const variants: Record<string, ProjectSpec> = {
 			{ name: "web", template: "nextjs" },
 			{ name: "mobile", template: "expo" },
 		],
-		blocks: ["vitest", "query"],
+		blocks: ["vitest", "query", "forms"],
 	},
 	"auth-clients": {
 		name: "acme",
