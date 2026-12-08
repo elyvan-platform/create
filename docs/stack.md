@@ -61,6 +61,7 @@ Status: Block (`domain`); the form and API wiring is Planned.
 | Jobs | pg-boss (PostgreSQL); Redis is not used for jobs | Block |
 | Cache | Redis (cache only, not jobs or queues) | Planned |
 | Email | Resend (production), Mailpit (development) | Block |
+| MCP server | `@modelcontextprotocol/server`, Better Auth as OAuth server (ADR 0029) | Block |
 | API documentation | Swagger / OpenAPI from the route schemas | Planned |
 
 ## Infrastructure
@@ -68,6 +69,7 @@ Status: Block (`domain`); the form and API wiring is Planned.
 | Concern | Choice | Status |
 |---|---|---|
 | Deploy | Railway (one service per app, from its Dockerfile) | Block |
+| Deploy, free tier | Cloudflare Workers for Next.js and Astro without a database (ADR 0028) | Block |
 | Object storage | Cloudflare R2 (S3-compatible) | Block (S3/R2); R2 as the default is Planned |
 | Backups | Cloudflare R2, see [Backups](#backups) | Planned |
 | Observability | Sentry | Block |

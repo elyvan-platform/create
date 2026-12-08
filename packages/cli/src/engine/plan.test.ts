@@ -40,7 +40,7 @@ const variants: Record<string, ProjectSpec> = {
 		shape: "single",
 		scope: null,
 		apps: [{ name: "acme", template: "fastify" }],
-		blocks: ["security", "permissions", "ci"],
+		blocks: ["security", "permissions", "ci", "mcp", "audit"],
 	},
 	"nextjs-single-minimal": {
 		name: "acme",
@@ -75,6 +75,17 @@ const variants: Record<string, ProjectSpec> = {
 		],
 		blocks: ["vitest", "domain", "api-client", "ui", "mobile-ui", "docker", "database", "railway"],
 		ai: { level: "full", agents: [...agents], extraSkills: [] },
+	},
+	cloudflare: {
+		name: "acme",
+		shape: "monorepo",
+		scope: "@acme",
+		apps: [
+			{ name: "api", template: "fastify" },
+			{ name: "web", template: "nextjs" },
+			{ name: "site", template: "astro" },
+		],
+		blocks: ["cloudflare", "ci"],
 	},
 	"auth-clients": {
 		name: "acme",
@@ -421,5 +432,48 @@ describe("engine guards", () => {
 				});
 			}),
 		).toThrow("must be an exact stable version");
+	});
+});
+
+describe("cloudflare block", () => {
+	const content = (spec: ProjectSpec, path: string): string => {
+		const file = planProject(spec, context).files.find((entry) => entry.path === path);
+		if (file === undefined || !("content" in file)) {
+			throw new Error(`${path} is not planned`);
+		}
+		return file.content;
+	};
+	const spec = variants.cloudflare as ProjectSpec;
+
+	it("adds each template's own tooling, and leaves unsupported apps alone", () => {
+		const web = JSON.parse(content(spec, "apps/web/package.json"));
+		const site = JSON.parse(content(spec, "apps/site/package.json"));
+		expect(web.devDependencies).toHaveProperty("@opennextjs/cloudflare");
+		expect(web.devDependencies).not.toHaveProperty("@astrojs/cloudflare");
+		expect(web.scripts["cloudflare:build"]).toBe("opennextjs-cloudflare build");
+		expect(site.devDependencies).toHaveProperty("@astrojs/cloudflare");
+		expect(site.scripts["cloudflare:preview"]).toBe("wrangler dev");
+		expect(content(spec, "apps/api/package.json")).not.toContain("cloudflare");
+	});
+
+	it("names each Worker after the project, and the app in a monorepo", () => {
+		expect(content(spec, "apps/web/wrangler.jsonc")).toContain('"name": "acme-web"');
+		const single: ProjectSpec = {
+			name: "acme",
+			shape: "single",
+			scope: null,
+			apps: [{ name: "acme", template: "astro" }],
+			blocks: ["cloudflare"],
+		};
+		expect(content(single, "wrangler.jsonc")).toContain('"name": "acme"');
+	});
+
+	it("refuses an app that also has a conflicting block", () => {
+		const conflicting: ProjectSpec = {
+			...spec,
+			blocks: ["auth", "email", "web-auth", "cloudflare"],
+		};
+		expect(() => planProject(conflicting, context)).toThrow(CliError);
+		expect(() => planProject(conflicting, context)).toThrow(/cannot be used with web-auth/);
 	});
 });

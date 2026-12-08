@@ -174,6 +174,12 @@ type Start = (port: number) => { readonly command: string; readonly args: readon
 /** `pnpm start` in the app directory. */
 const pnpmStart: Start = () => ({ command: "pnpm", args: ["start"] });
 
+/** The Cloudflare build in the local Workers runtime; needs no account. */
+const workersStart: Start = (port) => ({
+	command: "pnpm",
+	args: ["cloudflare:preview", "--port", String(port), "--ip", "127.0.0.1"],
+});
+
 /** The app's image, on the host network, with its `.env`. */
 function dockerStart(image: string, appDir: string): Start {
 	return (port) => ({
@@ -391,6 +397,8 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 			// A free port for Playwright's web server, whose default (3100) another process may hold.
 			await run(script, "pnpm", [script], dir, { E2E_PORT: String(await freePort()) });
 		}
+		// Before "tree unchanged", which then proves the Cloudflare build output is ignored.
+		await run("cloudflare:build", "pnpm", ["-r", "--if-present", "run", "cloudflare:build"]);
 		await afterBuild();
 	} finally {
 		await services.stop();
@@ -425,6 +433,20 @@ async function runVariant(variant: Variant, keep: boolean): Promise<StepResult[]
 				await step(`smoke ${app.name}`, "pnpm start + GET /health /ready /version", () =>
 					smoke(join(dir, app.path)),
 				);
+				if (existsSync(join(dir, app.path, "wrangler.jsonc"))) {
+					const appDir = join(dir, app.path);
+					await run(
+						`workers bundle ${app.name}`,
+						"pnpm",
+						["exec", "wrangler", "deploy", "--dry-run"],
+						appDir,
+					);
+					await step(
+						`workers ${app.name}`,
+						"pnpm cloudflare:preview + GET /health /ready /version",
+						() => smoke(appDir, workersStart),
+					);
+				}
 				if (existsSync(join(dir, app.path, "Dockerfile"))) {
 					const image = `elyvan-e2e-${variant.id}-${app.name}`;
 					const dockerfile = join(app.path, "Dockerfile");

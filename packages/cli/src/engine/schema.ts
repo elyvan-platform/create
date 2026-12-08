@@ -100,6 +100,13 @@ const contributions = {
 	allowBuilds: z.record(npmName, z.boolean()).default({}),
 };
 
+/** What an app block adds only to apps of one template (ADR 0028). */
+const templateContributions = z.strictObject({
+	dependencies: contributions.dependencies,
+	devDependencies: contributions.devDependencies,
+	scripts: contributions.scripts,
+});
+
 export const templateManifestSchema = z
 	.strictObject({
 		schemaVersion: z.literal(1),
@@ -161,6 +168,9 @@ export const blockManifestSchema = z
 			shapes: z.array(z.enum(shapes)).min(1),
 		}),
 		...contributions,
+		perTemplate: z.record(unitId, templateContributions).default({}),
+		/** App blocks that cannot be applied to the same app as this one (ADR 0028). */
+		conflicts: z.array(unitId).default([]),
 		/** Development services merged into the generated `docker-compose.yml`. */
 		compose: z.record(z.string().regex(kebabCase), serviceSchema).default({}),
 		/** Services, environment and steps merged into the generated CI workflow. */
@@ -188,8 +198,28 @@ export const blockManifestSchema = z
 		if (manifest.setup.length > 0 && manifest.target !== "app") {
 			context.addIssue({ code: "custom", message: '"setup" is only allowed on app blocks' });
 		}
+		const overlays = Object.entries(manifest.perTemplate);
+		if (manifest.target !== "app" && (overlays.length > 0 || manifest.conflicts.length > 0)) {
+			context.addIssue({
+				code: "custom",
+				message: '"perTemplate" and "conflicts" are only allowed on app blocks',
+			});
+		}
+		for (const [template] of overlays) {
+			if (!manifest.supports.templates.includes(template)) {
+				context.addIssue({
+					code: "custom",
+					message: `perTemplate.${template}: not a template the block supports`,
+				});
+			}
+		}
+		const scriptNames = new Set(
+			[manifest, ...overlays.map(([, overlay]) => overlay)].flatMap((part) =>
+				Object.keys(part.scripts),
+			),
+		);
 		for (const name of Object.keys(manifest.scriptDescriptions)) {
-			if (!(name in manifest.scripts)) {
+			if (!scriptNames.has(name)) {
 				context.addIssue({
 					code: "custom",
 					message: `scriptDescriptions.${name}: not a script of the block`,
@@ -198,7 +228,7 @@ export const blockManifestSchema = z
 		}
 		// Package scripts (check, typecheck, test) are the workspace's usual ones.
 		if (manifest.target !== "package") {
-			for (const name of Object.keys(manifest.scripts)) {
+			for (const name of scriptNames) {
 				if (manifest.scriptDescriptions[name] === undefined) {
 					context.addIssue({
 						code: "custom",

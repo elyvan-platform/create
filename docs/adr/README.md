@@ -51,3 +51,5 @@ ADRs record structural decisions and their trade-offs. Use
 | [0025](0025-tailwind-and-styles-index.md) | Tailwind block and the engine-owned styles index | Proposed |
 | [0026](0026-postinstall-doctor.md) | `elyvan doctor` after every install, when the CLI is available | Proposed |
 | [0027](0027-init-command.md) | `elyvan init` bootstraps an existing repository | Proposed |
+| [0028](0028-cloudflare-workers.md) | Cloudflare Workers and per-template block contributions | Proposed |
+| [0029](0029-mcp-server.md) | MCP servers with Better Auth as the authorization server | Proposed |

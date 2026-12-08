@@ -18,7 +18,7 @@ import { railwayServicesPath, renderRailwayServices } from "./railway.js";
 import { listFiles, outputPath, type Placeholders, render } from "./render.js";
 import type { CiContribution, ProjectManifest, Service, Shape, VersionMatrix } from "./schema.js";
 import { mergeServices, renderCi, renderCompose } from "./services.js";
-import type { Unit, Units } from "./units.js";
+import { forTemplate, type Unit, type Units } from "./units.js";
 
 // Turns a project specification into a plan: every file of the new project with its final content.
 // Nothing is written here (ADR 0002: plan, validate as a whole, then apply).
@@ -246,6 +246,16 @@ function selectBlocks(spec: ProjectSpec, units: Units): Selection {
 	for (const id of spec.blocks) {
 		add(id, null, "--with");
 	}
+	for (const [app, applied] of appBlocks) {
+		for (const id of applied) {
+			const other = units.blocks.get(id)?.conflicts.find((conflict) => applied.has(conflict));
+			if (other !== undefined) {
+				throw new CliError(`Block ${id} cannot be used with ${other} in app ${app}.`, {
+					hint: "Leave one of them out, or add the block to another app with --app.",
+				});
+			}
+		}
+	}
 	return { order: topologicalOrder(all, units), appBlocks, sharedBlocks };
 }
 
@@ -270,6 +280,8 @@ function applications(
 		tsconfigBase:
 			spec.shape === "single" ? "./tsconfig.base.json" : `${spec.scope}/config/tsconfig.base.json`,
 		appPath: appRoot(spec, app),
+		// A name unique across projects, for platforms with one namespace per account.
+		deployName: spec.shape === "single" ? spec.name : `${spec.name}-${app.name}`,
 		// pnpm arguments that restrict install and build to the app and its workspace dependencies.
 		pnpmFilter: spec.shape === "single" ? "" : ` --filter "${packageName(spec, app.name)}..."`,
 	});
@@ -297,7 +309,12 @@ function applications(
 		if (unit.target === "app") {
 			for (const app of spec.apps) {
 				if (selection.appBlocks.get(app.name)?.has(id) === true) {
-					result.push({ unit, root: appRoot(spec, app), app, values: forApp(app) });
+					result.push({
+						unit: forTemplate(unit, app.template),
+						root: appRoot(spec, app),
+						app,
+						values: forApp(app),
+					});
 				}
 			}
 		} else if (unit.target === "package") {

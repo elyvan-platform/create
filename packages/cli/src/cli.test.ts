@@ -456,7 +456,7 @@ describe("elyvan add", () => {
 		expect(out()).toContain("! AGENTS.md");
 		const workspace = readFileSync(join(dir, "pnpm-workspace.yaml"), "utf8");
 		const entries = workspace.split("catalog:\n")[1]?.trim().split("\n") ?? [];
-		expect(entries).toContain("  next: 16.4.2");
+		expect(entries).toContain("  next: 16.5.1");
 		expect(
 			[...entries].sort((a, b) =>
 				a.trim().replace(/^"/, "") < b.trim().replace(/^"/, "") ? -1 : 1,

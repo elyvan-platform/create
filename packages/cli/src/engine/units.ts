@@ -42,6 +42,19 @@ export type Unit = {
 	readonly env: readonly EnvVar[];
 	readonly skills: readonly string[];
 	readonly allowBuilds: Readonly<Record<string, boolean>>;
+	/** Blocks only: dependencies and scripts added to apps of one template. */
+	readonly perTemplate: Readonly<
+		Record<
+			string,
+			{
+				readonly dependencies: readonly string[];
+				readonly devDependencies: readonly string[];
+				readonly scripts: Readonly<Record<string, string>>;
+			}
+		>
+	>;
+	/** Blocks only: blocks that cannot share an app with this one. */
+	readonly conflicts: readonly string[];
 	readonly compose: Readonly<Record<string, Service>>;
 	readonly ci: CiContribution;
 	/** Scripts run in each app the unit is added to, after installing. */
@@ -115,6 +128,8 @@ function fromTemplate(dir: string): Unit {
 		env: manifest.env,
 		skills: manifest.skills,
 		allowBuilds: manifest.allowBuilds,
+		perTemplate: {},
+		conflicts: [],
 		compose: {},
 		ci: { services: {}, env: {}, steps: [] },
 		afterInstall: [],
@@ -147,6 +162,8 @@ function fromBlock(dir: string): Unit {
 		env: manifest.env,
 		skills: manifest.skills,
 		allowBuilds: manifest.allowBuilds,
+		perTemplate: manifest.perTemplate,
+		conflicts: manifest.conflicts,
 		compose: manifest.compose,
 		ci: manifest.ci,
 		afterInstall: manifest.afterInstall,
@@ -176,6 +193,20 @@ function byId(
 	return units;
 }
 
+/** The block as applied to an app of `template`: its common contributions plus that template's. */
+export function forTemplate(unit: Unit, template: string): Unit {
+	const overlay = unit.perTemplate[template];
+	if (overlay === undefined) {
+		return unit;
+	}
+	return {
+		...unit,
+		dependencies: [...unit.dependencies, ...overlay.dependencies],
+		devDependencies: [...unit.devDependencies, ...overlay.devDependencies],
+		scripts: { ...unit.scripts, ...overlay.scripts },
+	};
+}
+
 /** Script names of a block and of every block it requires, directly or not. */
 function requiredScripts(block: Unit, units: Units, seen = new Set<string>()): string[] {
 	if (seen.has(block.id)) {
@@ -184,6 +215,7 @@ function requiredScripts(block: Unit, units: Units, seen = new Set<string>()): s
 	seen.add(block.id);
 	return [
 		...Object.keys(block.scripts),
+		...Object.values(block.perTemplate).flatMap((overlay) => Object.keys(overlay.scripts)),
 		...block.requires.flatMap((id) => {
 			const required = units.blocks.get(id);
 			return required === undefined ? [] : requiredScripts(required, units, seen);
@@ -221,6 +253,11 @@ export function loadUnits(root: string): Units {
 		}
 	}
 	for (const block of units.blocks.values()) {
+		for (const other of block.conflicts) {
+			if (!units.blocks.has(other) || other === block.id) {
+				throw new EngineError(`${block.id}: conflicts "${other}" does not name another block.`);
+			}
+		}
 		for (const other of block.with) {
 			if (!units.blocks.has(other) || other === block.id) {
 				throw new EngineError(`${block.id}: with/${other} does not name another block.`);

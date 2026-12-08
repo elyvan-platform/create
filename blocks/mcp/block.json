@@ -1,0 +1,43 @@
+{
+	"schemaVersion": 1,
+	"id": "mcp",
+	"kind": "capability",
+	"title": "MCP server",
+	"description": "MCP endpoint for Claude and ChatGPT, one file per tool, with the API as its OAuth server.",
+	"target": "app",
+	"supports": {
+		"templates": ["fastify"],
+		"shapes": ["single", "monorepo"]
+	},
+	"requires": ["auth"],
+	"skills": ["mcp"],
+	"dependencies": [
+		"@better-auth/oauth-provider",
+		"@modelcontextprotocol/server",
+		"fastify-plugin",
+		"zod"
+	],
+	"scripts": {
+		"mcp:grant": "node --env-file-if-exists=.env scripts/mcp-grant.ts",
+		"mcp:revoke": "node --env-file-if-exists=.env scripts/mcp-revoke.ts"
+	},
+	"scriptDescriptions": {
+		"mcp:grant": "Let a signed-up user connect MCP clients: `pnpm mcp:grant <email>`",
+		"mcp:revoke": "Disconnect a user's MCP clients: `pnpm mcp:revoke <email>`"
+	},
+	"afterInstall": ["db:generate"],
+	"env": [
+		{
+			"name": "MCP_REDIRECT_HOSTS",
+			"kind": "string",
+			"description": "Comma-separated HTTPS hosts MCP clients may redirect to, besides loopback.",
+			"default": "claude.ai,chatgpt.com"
+		},
+		{
+			"name": "MCP_RATE_LIMIT_PER_MINUTE",
+			"kind": "int",
+			"description": "MCP requests one access token may make per minute.",
+			"default": "60"
+		}
+	]
+}
