@@ -237,6 +237,28 @@ export const variants: readonly Variant[] = [
 		pr: true,
 	},
 	{
+		id: "client-data",
+		args: [
+			"--app",
+			"api:fastify",
+			"--app",
+			"web:nextjs",
+			"--app",
+			"mobile:expo",
+			"--with",
+			"vitest",
+			"--with",
+			"query",
+		],
+		pr: true,
+	},
+	{
+		id: "add-client-data",
+		args: ["--app", "api:fastify", "--app", "web:nextjs", "--app", "mobile:expo"],
+		add: [["query"]],
+		pr: false,
+	},
+	{
 		id: "auth-clients",
 		args: [
 			"--app",

@@ -1,0 +1,21 @@
+import { ApiError, type ApiErrorKind } from "{{scope}}/api-client";
+import { describe, expect, it } from "vitest";
+import { shouldRetry } from "./retry.ts";
+
+const failure = (kind: ApiErrorKind, status?: number) =>
+	new ApiError({ kind, status, message: "failed", requestId: "test" });
+
+describe("shouldRetry", () => {
+	it("retries network and server errors twice", () => {
+		for (const error of [failure("network"), failure("http", 503)]) {
+			expect([0, 1, 2].map((count) => shouldRetry(count, error))).toEqual([true, true, false]);
+		}
+	});
+
+	it("fails at once on client, parse and unknown errors", () => {
+		const errors = [400, 401, 404].map((status) => failure("http", status));
+		for (const error of [...errors, failure("parse", 200), new Error("failed")]) {
+			expect(shouldRetry(0, error)).toBe(false);
+		}
+	});
+});

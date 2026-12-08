@@ -87,6 +87,17 @@ const variants: Record<string, ProjectSpec> = {
 		],
 		blocks: ["cloudflare", "ci"],
 	},
+	"client-data": {
+		name: "acme",
+		shape: "monorepo",
+		scope: "@acme",
+		apps: [
+			{ name: "api", template: "fastify" },
+			{ name: "web", template: "nextjs" },
+			{ name: "mobile", template: "expo" },
+		],
+		blocks: ["vitest", "query"],
+	},
 	"auth-clients": {
 		name: "acme",
 		shape: "monorepo",

@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "query",
+	"kind": "capability",
+	"title": "TanStack Query",
+	"description": "Server state with TanStack Query: the app provider and a client that retries only network and server errors.",
+	"target": "app",
+	"supports": { "templates": ["expo", "nextjs"], "shapes": ["monorepo"] },
+	"requires": ["api-client"],
+	"skills": ["client-data"],
+	"dependencies": ["@tanstack/react-query"]
+}

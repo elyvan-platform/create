@@ -2,7 +2,7 @@
 
 - **Status:** In progress
 - **Resume prompt:** ask
-- **Next step:** phase 2, the `query` block.
+- **Next step:** phase 3, the `forms` block.
 
 Decision: [ADR 0030](../adr/0030-client-data-blocks.md). Planned with Opus, implemented with Sonnet.
 
@@ -12,8 +12,8 @@ Decision: [ADR 0030](../adr/0030-client-data-blocks.md). Planned with Opus, impl
 |---|---|---|
 | 0 — Plan and ADR | Done | this commit |
 | 1 — Providers index in the engine and templates | Done | `feat(cli): add the engine-owned providers index` |
-| 2 — `query` block | In progress | — |
-| 3 — `forms` block | Pending | — |
+| 2 — `query` block | Done | `feat(cli): add the query block` |
+| 3 — `forms` block | In progress | — |
 | 4 — Docs and full E2E | Pending | — |
 
 ## Phase 1 — Engine and templates
@@ -39,8 +39,8 @@ Exit:
 
 Exit:
 
-- [ ] Unit tests
-- [ ] E2E `client-data` and `add-client-data`, with both retry tests executed
+- [x] Unit tests
+- [x] E2E `client-data` and `add-client-data`, with both retry tests executed
 
 ## Phase 3 — `forms`
 

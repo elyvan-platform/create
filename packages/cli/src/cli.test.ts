@@ -478,6 +478,17 @@ describe("elyvan add", () => {
 		expect(again.err()).toContain("Nothing to add");
 	});
 
+	it("adds query with its package and provider to the client apps", async () => {
+		const dir = await project(["--app", "web:nextjs", "--app", "mobile:expo"]);
+		expect(await run(["add", "query", "--no-install"], capture(dir).io)).toBe(0);
+		const read = (path: string) => readFileSync(join(dir, path), "utf8");
+		expect(existsSync(join(dir, "packages/api-client/package.json"))).toBe(true);
+		for (const app of ["web", "mobile"]) {
+			expect(read(`apps/${app}/package.json`)).toContain('"@acme/api-client": "workspace:*"');
+			expect(read(`apps/${app}/src/providers.tsx`)).toContain("<QueryProvider>");
+		}
+	});
+
 	it("rewrites the development doc and recreates it when missing", async () => {
 		const dir = await project(["--template", "fastify"]);
 		const doc = join(dir, "docs/development.md");

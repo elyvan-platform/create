@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ApiError, type ApiErrorKind } from "{{scope}}/api-client";
+import { shouldRetry } from "./retry.ts";
+
+const failure = (kind: ApiErrorKind, status?: number) =>
+	new ApiError({ kind, status, message: "failed", requestId: "test" });
+
+test("retries network and server errors twice", () => {
+	for (const error of [failure("network"), failure("http", 503)]) {
+		assert.deepEqual(
+			[0, 1, 2].map((count) => shouldRetry(count, error)),
+			[true, true, false],
+		);
+	}
+});
+
+test("fails at once on client, parse and unknown errors", () => {
+	const errors = [400, 401, 404].map((status) => failure("http", status));
+	for (const error of [...errors, failure("parse", 200), new Error("failed")]) {
+		assert.equal(shouldRetry(0, error), false);
+	}
+});

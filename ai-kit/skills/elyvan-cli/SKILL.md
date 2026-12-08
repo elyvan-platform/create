@@ -57,6 +57,7 @@ current list; this table is a summary.
 | `web-auth` | Sign-in and account pages | nextjs | an API with `auth` |
 | `mobile-auth` | Sign-in and account screens | expo | an API with `auth` |
 | `tailwind` | Tailwind v4 with shadcn theme variables | nextjs | |
+| `query` | TanStack Query provider and client; brings `api-client` | nextjs, expo (monorepo) | |
 | `docker`, `railway` | Dockerfile per server; Railway services | fastify, nextjs, astro | docker → railway |
 | `mcp` | MCP server for Claude and ChatGPT, the API as OAuth server | fastify | brings `auth` |
 | `cloudflare` | Deploy to Cloudflare Workers within the free plan; no `database` or `web-auth` | nextjs, astro | |
