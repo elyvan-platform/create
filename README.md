@@ -99,7 +99,7 @@ consumer repositories too — never by hand or by copying files from another pro
 ```bash
 elyvan add app web --template nextjs   # monorepos
 elyvan add package api-client          # domain, api-client, ui, mobile-ui
-elyvan add database --app api          # vitest, database, docker, railway, ci, sentry, playwright, tailwind
+elyvan add database --app api          # vitest, database, docker, railway, cloudflare, ci, sentry, playwright, tailwind
 elyvan add permissions --app api       # auth, security, tenancy, permissions (Better Auth)
 elyvan add web-auth --app web          # sign-in pages for Next.js; mobile-auth for Expo
 elyvan add audit --app api             # append-only audit log in the transaction of each change

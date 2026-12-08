@@ -1,0 +1,51 @@
+{
+	"schemaVersion": 1,
+	"id": "cloudflare",
+	"kind": "capability",
+	"title": "Cloudflare Workers",
+	"description": "Deploy to Cloudflare Workers within the free plan: static assets plus a Worker.",
+	"target": "app",
+	"supports": {
+		"templates": ["astro", "nextjs"],
+		"shapes": ["single", "monorepo"]
+	},
+	"conflicts": ["database", "web-auth"],
+	"devDependencies": ["wrangler"],
+	"allowBuilds": {
+		"esbuild": false,
+		"workerd": false
+	},
+	"perTemplate": {
+		"astro": {
+			"devDependencies": ["@astrojs/cloudflare"],
+			"scripts": {
+				"cloudflare:build": "astro build --config astro.config.cloudflare.ts",
+				"cloudflare:preview": "wrangler dev",
+				"cloudflare:deploy": "pnpm cloudflare:build && wrangler deploy"
+			}
+		},
+		"nextjs": {
+			"devDependencies": ["@opennextjs/cloudflare"],
+			"scripts": {
+				"cloudflare:build": "opennextjs-cloudflare build",
+				"cloudflare:preview": "opennextjs-cloudflare preview",
+				"cloudflare:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+			}
+		}
+	},
+	"scriptDescriptions": {
+		"cloudflare:build": "Build the app for Cloudflare Workers",
+		"cloudflare:preview": "Run the Cloudflare build in the local Workers runtime (build first)",
+		"cloudflare:deploy": "Build and deploy to your Cloudflare account"
+	},
+	"ci": {
+		"steps": [
+			{
+				"name": "Cloudflare build",
+				"run": "pnpm -r --if-present run cloudflare:build",
+				"phase": "verify"
+			}
+		]
+	},
+	"skills": ["cloudflare"]
+}

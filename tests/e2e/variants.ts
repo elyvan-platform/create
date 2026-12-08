@@ -43,6 +43,27 @@ export const variants: readonly Variant[] = [
 		pr: true,
 	},
 	{ id: "astro-single", args: ["--template", "astro", "--with", "vitest"], pr: true },
+	{
+		id: "astro-cloudflare",
+		args: ["--template", "astro", "--with", "cloudflare", "--with", "vitest", "--with", "ci"],
+		pr: true,
+	},
+	{ id: "nextjs-cloudflare", args: ["--template", "nextjs", "--with", "cloudflare"], pr: true },
+	{
+		id: "add-cloudflare-to-monorepo",
+		args: [
+			"--shape",
+			"monorepo",
+			"--app",
+			"api:fastify",
+			"--app",
+			"web:nextjs",
+			"--app",
+			"site:astro",
+		],
+		add: [["cloudflare"]],
+		pr: true,
+	},
 	{ id: "expo-single", args: ["--template", "expo"], pr: true },
 	{
 		id: "monorepo-all",

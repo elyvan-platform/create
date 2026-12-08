@@ -1,0 +1,14 @@
+{
+	// Cloudflare Workers, within the free plan. Prerendered pages and files are static assets (free,
+	// unlimited); requests that run the Worker count towards the daily limit.
+	// Secrets: `pnpm exec wrangler secret put NAME`, never in this file.
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// The Worker name, unique in your Cloudflare account.
+	"name": "{{deployName}}",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"directory": "./dist/cloudflare/client",
+		"not_found_handling": "404-page"
+	}
+}

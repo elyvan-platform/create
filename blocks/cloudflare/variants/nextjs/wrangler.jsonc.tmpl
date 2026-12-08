@@ -1,0 +1,15 @@
+{
+	// Cloudflare Workers through OpenNext, within the free plan. Files in `_next/static` and `public/`
+	// are static assets (free, unlimited); every page request runs the Worker and counts towards the
+	// daily limit. Secrets: `pnpm exec wrangler secret put NAME`, never in this file.
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// The Worker name, unique in your Cloudflare account.
+	"name": "{{deployName}}",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	}
+}

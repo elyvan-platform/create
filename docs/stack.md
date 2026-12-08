@@ -68,6 +68,7 @@ Status: Block (`domain`); the form and API wiring is Planned.
 | Concern | Choice | Status |
 |---|---|---|
 | Deploy | Railway (one service per app, from its Dockerfile) | Block |
+| Deploy, free tier | Cloudflare Workers for Next.js and Astro without a database (ADR 0028) | Block |
 | Object storage | Cloudflare R2 (S3-compatible) | Block (S3/R2); R2 as the default is Planned |
 | Backups | Cloudflare R2, see [Backups](#backups) | Planned |
 | Observability | Sentry | Block |

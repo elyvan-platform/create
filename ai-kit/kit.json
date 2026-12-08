@@ -12,6 +12,7 @@
 		"database": "stack",
 		"auth": "stack",
 		"jobs": "stack",
+		"cloudflare": "stack",
 		"framing-review": "process",
 		"spec-review": "process",
 		"plan-review": "process",
