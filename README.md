@@ -107,6 +107,8 @@ elyvan add audit --app api             # append-only audit log in the transactio
 elyvan add email --app api             # Resend in production, Mailpit in development
 elyvan add storage --app api           # S3 / R2 with signed URLs, RustFS in development
 elyvan add github --app api            # also openrouter, telegram (clients and webhooks)
+elyvan add query                       # TanStack Query for Next.js and Expo (monorepos)
+elyvan add forms                       # React Hook Form with the domain Zod schemas
 elyvan add jobs --app api              # background jobs and cron schedules in PostgreSQL
 elyvan add rate-limit --app api        # per-IP limits, stricter per-account limits on sign-in
 elyvan doctor                          # drift between elyvan.json, files, toolchain and AI kit

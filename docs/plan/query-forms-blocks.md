@@ -1,8 +1,8 @@
 # Plan — `query` and `forms` blocks
 
-- **Status:** In progress
+- **Status:** Done
 - **Resume prompt:** ask
-- **Next step:** phase 4, docs and the full E2E run.
+- **Next step:** none; human review of ADR 0030 and of the pull request.
 
 Decision: [ADR 0030](../adr/0030-client-data-blocks.md). Planned with Opus, implemented with Sonnet.
 
@@ -14,7 +14,7 @@ Decision: [ADR 0030](../adr/0030-client-data-blocks.md). Planned with Opus, impl
 | 1 — Providers index in the engine and templates | Done | `feat(cli): add the engine-owned providers index` |
 | 2 — `query` block | Done | `feat(cli): add the query block` |
 | 3 — `forms` block | Done | `feat(cli): add the forms block` |
-| 4 — Docs and full E2E | In progress | — |
+| 4 — Docs and full E2E | Done | `docs: mark TanStack Query and React Hook Form as blocks` |
 
 ## Phase 1 — Engine and templates
 
@@ -59,7 +59,7 @@ Exit:
 
 Exit:
 
-- [ ] `pnpm e2e --subset all` (`versions/` changed), then `pnpm check`
+- [x] `pnpm e2e --subset all` (`versions/` changed), then `pnpm check`
 
 ## Not in scope
 
@@ -70,3 +70,5 @@ single-app projects.
 ## Log
 
 - 2026-12-08: plan written.
+- 2026-12-08: all phases done; 31 E2E variants passed. A form using a `domain` schema was
+  compiled by hand in a generated project (Next.js build, Expo typecheck and export).

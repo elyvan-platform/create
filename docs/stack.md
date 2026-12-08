@@ -1,7 +1,7 @@
 # Stack
 
 > Status: Current (ADR 0024)
-> Last reviewed: 2026-11-06
+> Last reviewed: 2026-12-08
 
 The default stack of every project Elyvan Create generates, and of the agents that work on it.
 **Use these pieces. Deviate only when something is clearly better for the problem at hand, and
@@ -36,9 +36,9 @@ task needs it, use this choice and wire it by hand until the block exists.
 | Web UI | shadcn/ui (components copied into the project, Radix) | Block (`ui`; shadcn CLI not configured) |
 | Styling, web | Tailwind v4 | Block (`tailwind`, Next.js) |
 | Styling, native | NativeWind | Planned |
-| Server state | TanStack Query | Planned |
+| Server state | TanStack Query | Block (`query`; Next.js and Expo, monorepo) |
 | Client state | Zustand, only when state is truly client-side and shared | Planned |
-| Forms | React Hook Form with Zod resolvers | Planned |
+| Forms | React Hook Form with Zod resolvers | Block (`forms`; Next.js and Expo, monorepo) |
 | Component tests | Testing Library | Planned |
 
 ## Shared models and validation
@@ -47,7 +47,8 @@ task needs it, use this choice and wire it by hand until the block exists.
   the form validates with the same schema the API validates the request with.
 - The API's inferred types are the clients' types; never redeclare a payload by hand.
 
-Status: Block (`domain`); the form and API wiring is Planned.
+Status: Block (`domain`, and `forms` on the client); validating API requests with the `domain`
+schemas is wired by hand.
 
 ## Server and data
 
