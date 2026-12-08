@@ -1308,10 +1308,18 @@ exports[`plan fastify-auth > matches the file list snapshot 1`] = `
   "scripts/auth-promote.ts",
   "scripts/db-migrate.ts",
   "scripts/env-example.ts",
+  "scripts/mcp-grant.ts",
+  "scripts/mcp-revoke.ts",
   "src/app.ts",
+  "src/audit/audit.integration.ts",
+  "src/audit/audit.ts",
+  "src/audit/auth-events.integration.ts",
+  "src/audit/auth-events.ts",
+  "src/audit/tenant-events.integration.ts",
   "src/auth/auth.integration.ts",
   "src/auth/auth.ts",
   "src/auth/feature.ts",
+  "src/auth/features/mcp.ts",
   "src/auth/features/organization.ts",
   "src/auth/features/permissions.ts",
   "src/auth/features/two-factor.ts",
@@ -1322,8 +1330,10 @@ exports[`plan fastify-auth > matches the file list snapshot 1`] = `
   "src/auth/step-up.ts",
   "src/auth/tenancy.integration.ts",
   "src/db/client.ts",
+  "src/db/schema/audit.ts",
   "src/db/schema/auth.ts",
   "src/db/schema/index.ts",
+  "src/db/schema/mcp.ts",
   "src/db/schema/organization.ts",
   "src/db/schema/two-factor.ts",
   "src/env/auth.ts",
@@ -1332,17 +1342,33 @@ exports[`plan fastify-auth > matches the file list snapshot 1`] = `
   "src/env/fastify.ts",
   "src/env/index.ts",
   "src/env/load.ts",
+  "src/env/mcp.ts",
   "src/env/tenancy.ts",
   "src/instrument.ts",
+  "src/mcp/README.md",
+  "src/mcp/access.ts",
+  "src/mcp/audit.integration.ts",
+  "src/mcp/config.ts",
+  "src/mcp/mcp.integration.ts",
+  "src/mcp/pages.ts",
+  "src/mcp/second-factor.integration.ts",
+  "src/mcp/server.ts",
+  "src/mcp/tool.ts",
+  "src/mcp/tools/whoami.ts",
+  "src/plugins/audit-auth.ts",
+  "src/plugins/audit-mcp.ts",
+  "src/plugins/audit.ts",
   "src/plugins/auth.ts",
   "src/plugins/database.ts",
   "src/plugins/health.ts",
+  "src/plugins/mcp.ts",
   "src/plugins/me.ts",
   "src/plugins/permissions.ts",
   "src/plugins/security.ts",
   "src/plugins/tenancy.ts",
   "src/server.ts",
   "src/testing/auth.ts",
+  "src/testing/mcp.ts",
   "src/testing/security.ts",
   "src/testing/tenancy.ts",
   "src/version.ts",
@@ -1382,6 +1408,12 @@ AUTH_TRUSTED_ORIGINS=http://localhost:3001
 
 # Refuse sign-in until the email address is verified (with the email block).
 AUTH_REQUIRE_EMAIL_VERIFICATION=true
+
+# Comma-separated HTTPS hosts MCP clients may redirect to, besides loopback.
+MCP_REDIRECT_HOSTS=claude.ai,chatgpt.com
+
+# MCP requests one access token may make per minute.
+MCP_RATE_LIMIT_PER_MINUTE=60
 
 # Web page that accepts invitations; emails link to <url>/<invitation id>.
 INVITATION_URL=http://localhost:3001/invitations
@@ -1482,11 +1514,21 @@ services:
 			"app": "acme"
 		},
 		{
+			"id": "audit",
+			"target": "app",
+			"app": "acme"
+		},
+		{
 			"id": "ci",
 			"target": "project"
 		},
 		{
 			"id": "env",
+			"target": "app",
+			"app": "acme"
+		},
+		{
+			"id": "mcp",
 			"target": "app",
 			"app": "acme"
 		},
@@ -1531,9 +1573,13 @@ services:
 		"auth:promote": "node --env-file-if-exists=.env scripts/auth-promote.ts",
 		"test:integration": "node --env-file-if-exists=.env --test \\"src/**/*.integration.ts\\"",
 		"env:example": "node scripts/env-example.ts",
+		"mcp:grant": "node --env-file-if-exists=.env scripts/mcp-grant.ts",
+		"mcp:revoke": "node --env-file-if-exists=.env scripts/mcp-revoke.ts",
 		"test": "node --test"
 	},
 	"dependencies": {
+		"@better-auth/oauth-provider": "catalog:",
+		"@modelcontextprotocol/server": "catalog:",
 		"better-auth": "catalog:",
 		"drizzle-orm": "catalog:",
 		"fastify": "catalog:",
@@ -1554,7 +1600,9 @@ services:
   esbuild: false
 
 catalog:
+  "@better-auth/oauth-provider": 1.7.11
   "@biomejs/biome": 2.5.15
+  "@modelcontextprotocol/server": 2.4.0
   "@types/node": 24.19.2
   "@types/pg": 8.23.1
   better-auth: 1.7.11
@@ -1598,12 +1646,14 @@ import { z } from "zod";
 import { authEnv } from "./auth.ts";
 import { databaseEnv } from "./database.ts";
 import { fastifyEnv } from "./fastify.ts";
+import { mcpEnv } from "./mcp.ts";
 import { tenancyEnv } from "./tenancy.ts";
 
 export const envSchema = z.object({
 	...fastifyEnv,
 	...databaseEnv,
 	...authEnv,
+	...mcpEnv,
 	...tenancyEnv,
 });
 

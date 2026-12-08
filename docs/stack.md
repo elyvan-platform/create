@@ -61,6 +61,7 @@ Status: Block (`domain`); the form and API wiring is Planned.
 | Jobs | pg-boss (PostgreSQL); Redis is not used for jobs | Block |
 | Cache | Redis (cache only, not jobs or queues) | Planned |
 | Email | Resend (production), Mailpit (development) | Block |
+| MCP server | `@modelcontextprotocol/server`, Better Auth as OAuth server (ADR 0029) | Block |
 | API documentation | Swagger / OpenAPI from the route schemas | Planned |
 
 ## Infrastructure

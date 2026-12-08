@@ -16,7 +16,7 @@ applyTo: "blocks/**"
 | Tooling capabilities | `vitest`, `playwright`, `database`, `docker`, `railway`, `cloudflare`, `ci`, `sentry`, `jobs`, `rate-limit` |
 | Service capabilities | `email`, `storage` |
 | Integrations | `openrouter`, `telegram`, `github` |
-| Auth (Better Auth, ADR 0015) | `auth`, `security`, `tenancy`, `permissions`, `audit` (ADR 0021) |
+| Auth (Better Auth, ADR 0015) | `auth`, `security`, `tenancy`, `permissions`, `audit` (ADR 0021), `mcp` (ADR 0029) |
 | Auth clients (ADR 0019) | `web-auth` (Next.js), `mobile-auth` (Expo) |
 
 ## `block.json`

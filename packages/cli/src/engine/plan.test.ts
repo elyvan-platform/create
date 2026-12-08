@@ -40,7 +40,7 @@ const variants: Record<string, ProjectSpec> = {
 		shape: "single",
 		scope: null,
 		apps: [{ name: "acme", template: "fastify" }],
-		blocks: ["security", "permissions", "ci"],
+		blocks: ["security", "permissions", "ci", "mcp", "audit"],
 	},
 	"nextjs-single-minimal": {
 		name: "acme",

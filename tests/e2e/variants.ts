@@ -129,8 +129,15 @@ export const variants: readonly Variant[] = [
 			"--with",
 			"rate-limit",
 			"--with",
+			"mcp",
+			"--with",
 			"ci",
 		],
+		pr: true,
+	},
+	{
+		id: "fastify-mcp",
+		args: ["--template", "fastify", "--with", "mcp", "--with", "vitest"],
 		pr: true,
 	},
 	{
@@ -144,6 +151,7 @@ export const variants: readonly Variant[] = [
 			["permissions"],
 			["audit"],
 			["rate-limit"],
+			["mcp"],
 		],
 		pr: false,
 	},
