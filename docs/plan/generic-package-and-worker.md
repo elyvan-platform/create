@@ -1,0 +1,57 @@
+# Plan — internal packages with any name, and the `worker` template
+
+- **Status:** In progress
+- **Resume prompt:** ask
+- **Next step:** phase 1, generic packages.
+
+Decision: [ADR 0031](../adr/0031-generic-packages-and-worker-template.md). Planned with Opus,
+implemented with Sonnet. Branch stacked on `feat/query-forms-blocks` (pull request 30).
+
+## Phases
+
+| Phase | Status | Last commit |
+|---|---|---|
+| 0 — Plan and ADR | Done | this commit |
+| 1 — Generic packages | Next | — |
+| 2 — `worker` template | Pending | — |
+| 3 — Docs and full E2E | Pending | — |
+
+## Phase 1 — Generic packages
+
+- `blocks/package`; `ProjectSpec.packages`; per-instance package roots in `plan.ts`;
+  `specFromManifest`; the `add package` command; name rules.
+- Tests, `elyvan-cli` and `monorepo` skills, README, `init-monorepo-empty` E2E, changeset.
+
+Exit:
+
+- [ ] `pnpm check`, `pnpm typecheck`, `pnpm test`
+- [ ] E2E `init-monorepo-empty`, `monorepo-all`, `add-to-monorepo`, `client-data`
+
+## Phase 2 — `worker`
+
+- `extends` in the template schema, unit loading and variant resolution.
+- `templates/apps/worker`, `supports` lists, `worker` agent instructions.
+- E2E `worker-single` and `add-worker-to-monorepo`, changeset.
+
+Exit:
+
+- [ ] Unit tests
+- [ ] E2E `worker-single`, `add-worker-to-monorepo`, `fastify-services`, `fastify-database`
+
+## Phase 3 — Docs
+
+- Area instructions, repository and generated skills, `docs/stack.md`, generated `AGENTS.md`,
+  README.
+
+Exit:
+
+- [ ] `pnpm e2e --subset all` (variant resolution changed), then `pnpm check`
+
+## Not in scope
+
+Telegram and GitHub on workers (webhooks), Telegram long polling, API-to-worker job hand-off,
+`create --package`, automatic consumer wiring, per-app development ports.
+
+## Log
+
+- 2026-12-08: plan written.
