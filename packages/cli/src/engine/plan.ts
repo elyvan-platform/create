@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { CliError } from "../errors.js";
 import { type AiOptions, planAiKit } from "./ai.js";
@@ -25,7 +25,7 @@ import {
 	type VersionMatrix,
 } from "./schema.js";
 import { mergeServices, renderCi, renderCompose } from "./services.js";
-import { forTemplate, type Unit, type Units } from "./units.js";
+import { forTemplate, templateChain, type Unit, type Units } from "./units.js";
 
 // Turns a project specification into a plan: every file of the new project with its final content.
 // Nothing is written here (ADR 0002: plan, validate as a whole, then apply).
@@ -345,7 +345,7 @@ function applications(
 			for (const app of spec.apps) {
 				if (selection.appBlocks.get(app.name)?.has(id) === true) {
 					result.push({
-						unit: forTemplate(unit, app.template),
+						unit: forTemplate(unit, templateChain(units, app.template)),
 						root: appRoot(spec, app),
 						app,
 						values: forApp(app),
@@ -410,15 +410,26 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	};
 
 	for (const { unit, root, app, values } of applied) {
-		const sources = [join(unit.dir, "files")];
+		const parent = unit.extends === null ? undefined : units.apps.get(unit.extends);
+		const sources = [
+			...(parent === undefined ? [] : [join(parent.dir, "files")]),
+			join(unit.dir, "files"),
+		];
 		if (unit.source === "block" && app !== null) {
-			sources.push(join(unit.dir, "variants", app.template));
+			// The template's own variant, or else the one of the template it extends.
+			const chain = templateChain(units, app.template);
+			const variants = (dir: string) =>
+				chain
+					.map((template) => join(dir, "variants", template))
+					.filter((candidate) => existsSync(candidate))
+					.slice(0, 1);
+			sources.push(...variants(unit.dir));
 			// `with/<block>/`: files that apply only where that block is applied too.
 			const together = selection.appBlocks.get(app.name);
 			for (const other of unit.with) {
 				if (together?.has(other) === true || selection.sharedBlocks.has(other)) {
 					const dir = join(unit.dir, "with", other);
-					sources.push(join(dir, "files"), join(dir, "variants", app.template));
+					sources.push(join(dir, "files"), ...variants(dir));
 				}
 			}
 		}

@@ -250,7 +250,13 @@ describe("elyvan list", () => {
 		expect(await run(["list", "--json"], io)).toBe(0);
 		const catalog: unknown = JSON.parse(out());
 		expect(catalog).toMatchObject({
-			templates: [{ id: "astro" }, { id: "expo" }, { id: "fastify" }, { id: "nextjs" }],
+			templates: [
+				{ id: "astro" },
+				{ id: "expo" },
+				{ id: "fastify" },
+				{ id: "nextjs" },
+				{ id: "worker" },
+			],
 			blocks: expect.arrayContaining([expect.objectContaining({ id: "vitest" })]),
 		});
 	});
@@ -514,6 +520,16 @@ describe("elyvan add", () => {
 			expect(await run(["add", "package", name, "--no-install"], rejected.io)).toBe(1);
 			expect(rejected.err()).toContain(message);
 		}
+	});
+
+	it("adds a worker app and keeps public capabilities off it", async () => {
+		const dir = await project(["--app", "api:fastify"]);
+		const added = ["add", "app", "jobs", "--template", "worker", "--no-install"];
+		expect(await run(added, capture(dir).io)).toBe(0);
+		expect(existsSync(join(dir, "apps/jobs/src/server.ts"))).toBe(true);
+		const rejected = capture(dir);
+		expect(await run(["add", "auth", "--app", "jobs", "--no-install"], rejected.io)).toBe(1);
+		expect(rejected.err()).toContain("does not support worker");
 	});
 
 	it("rewrites the development doc and recreates it when missing", async () => {

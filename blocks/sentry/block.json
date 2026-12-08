@@ -6,7 +6,7 @@
 	"description": "Error tracking with Sentry, active only when SENTRY_DSN is set.",
 	"target": "app",
 	"supports": {
-		"templates": ["fastify"],
+		"templates": ["fastify", "worker"],
 		"shapes": ["single", "monorepo"]
 	},
 	"dependencies": ["@sentry/node"],

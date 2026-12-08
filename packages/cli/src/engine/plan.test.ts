@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { assetsRoot } from "../assets.js";
 import { CliError } from "../errors.js";
+import { specFromManifest } from "./add.js";
 import { writeFiles } from "./apply.js";
 import { EngineError } from "./errors.js";
 import { loadKit } from "./kit.js";
@@ -98,6 +99,18 @@ const variants: Record<string, ProjectSpec> = {
 		],
 		blocks: ["vitest", "query", "forms"],
 	},
+	worker: {
+		name: "acme",
+		shape: "monorepo",
+		scope: "@acme",
+		apps: [
+			{ name: "api", template: "fastify" },
+			{ name: "worker", template: "worker" },
+		],
+		blocks: ["jobs", "vitest", "docker"],
+		packages: ["shared"],
+		ai: { level: "standard", agents: [...agents], extraSkills: [] },
+	},
 	"auth-clients": {
 		name: "acme",
 		shape: "monorepo",
@@ -112,7 +125,7 @@ const variants: Record<string, ProjectSpec> = {
 };
 
 const keyFiles =
-	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose(\.prod)?\.yml|Dockerfile|services\.ts|instrument\.ts|providers\.tsx|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify|public)\.ts$/;
+	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose(\.prod)?\.yml|Dockerfile|services\.ts|instrument\.ts|providers\.tsx|spec\.md|app-(api|worker)\.instructions\.md)$|\/env\/(index|fastify|public)\.ts$/;
 
 describe.each(Object.entries(variants))("plan %s", (_id, spec) => {
 	const plan = planProject(spec, context);
@@ -533,6 +546,54 @@ export function Provider({ children }: { readonly children: ReactNode }): ReactN
 		expect(() => fixture((root) => requireDomain(root, ["single", "monorepo"]))).toThrow(
 			"tailwind requires the domain package, so it supports monorepos only.",
 		);
+	});
+});
+
+describe("worker template", () => {
+	const spec = variants.worker as ProjectSpec;
+	const plan = planProject(spec, context);
+	const content = (path: string) => {
+		const file = plan.files.find((entry) => entry.path === path);
+		return file !== undefined && "content" in file ? file.content : undefined;
+	};
+
+	it("reuses the Fastify files, scripts and block variants", () => {
+		expect(content("apps/worker/src/app.ts")).toBe(content("apps/api/src/app.ts"));
+		expect(content("apps/worker/src/plugins/jobs.ts")).toBeDefined();
+		const scripts = (app: string) =>
+			JSON.parse(content(`apps/${app}/package.json`) ?? "{}").scripts;
+		expect(scripts("worker")).toEqual(scripts("api"));
+	});
+
+	it("replans a generic package from the manifest", () => {
+		const again = planProject(specFromManifest(plan.manifest), context);
+		expect(again.manifest.packages).toEqual(plan.manifest.packages);
+		expect(again.files.map((file) => file.path)).toEqual(plan.files.map((file) => file.path));
+	});
+
+	it.each([
+		["an unknown template", { extends: "nope" }, "must name an app template"],
+		["a template that extends another", { extends: "worker" }, "must name an app template"],
+		["inherited fields", { scripts: { dev: "node ." } }, '"scripts" is inherited'],
+	])("rejects a template extending with %s", (_case, change, message) => {
+		const root = mkdtempSync(join(tmpdir(), "elyvan-assets-"));
+		for (const dir of ["templates", "blocks", "versions", "ai-kit"]) {
+			cpSync(join(assetsRoot(), dir), join(root, dir), { recursive: true });
+		}
+		const manifest = JSON.parse(
+			readFileSync(join(root, "templates/apps/worker/template.json"), "utf8"),
+		);
+		mkdirSync(join(root, "templates/apps/other"));
+		writeFileSync(
+			join(root, "templates/apps/other/template.json"),
+			JSON.stringify({ ...manifest, id: "other", ...change }),
+		);
+		expect(() => contextFor(root)).toThrow(message);
+	});
+
+	it.each(["auth", "mcp", "rate-limit", "telegram", "github"])("refuses %s", (block) => {
+		const refused = { ...spec, apps: [{ name: "worker", template: "worker" }], blocks: [block] };
+		expect(() => planProject(refused, context)).toThrow("does not support worker");
 	});
 });
 

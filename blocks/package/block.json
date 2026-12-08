@@ -6,7 +6,7 @@
 	"description": "An empty internal package with any name: elyvan add package <name>.",
 	"target": "package",
 	"supports": {
-		"templates": ["astro", "expo", "fastify", "nextjs"],
+		"templates": ["astro", "expo", "fastify", "nextjs", "worker"],
 		"shapes": ["monorepo"]
 	},
 	"devDependencies": ["typescript"],

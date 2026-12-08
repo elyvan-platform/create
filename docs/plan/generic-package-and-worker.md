@@ -2,7 +2,7 @@
 
 - **Status:** In progress
 - **Resume prompt:** ask
-- **Next step:** phase 2, the `worker` template.
+- **Next step:** phase 3, docs and the full E2E run.
 
 Decision: [ADR 0031](../adr/0031-generic-packages-and-worker-template.md). Planned with Opus,
 implemented with Sonnet. Branch stacked on `feat/query-forms-blocks` (pull request 30).
@@ -13,8 +13,8 @@ implemented with Sonnet. Branch stacked on `feat/query-forms-blocks` (pull reque
 |---|---|---|
 | 0 — Plan and ADR | Done | this commit |
 | 1 — Generic packages | Done | `feat(cli): add internal packages with any name` |
-| 2 — `worker` template | In progress | — |
-| 3 — Docs and full E2E | Pending | — |
+| 2 — `worker` template | Done | `feat(cli): add the worker app template` |
+| 3 — Docs and full E2E | In progress | — |
 
 ## Phase 1 — Generic packages
 
@@ -35,8 +35,8 @@ Exit:
 
 Exit:
 
-- [ ] Unit tests
-- [ ] E2E `worker-single`, `add-worker-to-monorepo`, `fastify-services`, `fastify-database`
+- [x] Unit tests
+- [x] E2E `worker-single`, `add-worker-to-monorepo`, `fastify-services`, `fastify-database`
 
 ## Phase 3 — Docs
 

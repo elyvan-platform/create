@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "worker",
+	"kind": "app",
+	"title": "Worker",
+	"description": "Background service for jobs and schedules on Fastify, with no public routes.",
+	"target": "app",
+	"extends": "fastify",
+	"defaultAppName": "worker"
+}
