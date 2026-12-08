@@ -17,7 +17,7 @@ kit consistent; hand-made scaffolding drifts from them.
 | Task | Command |
 |---|---|
 | Add an app (monorepo) | `elyvan add app <name> --template <nextjs\|astro\|fastify\|expo>` |
-| Add a shared package (monorepo) | `elyvan add package <domain\|api-client\|ui\|mobile-ui>` |
+| Add a shared package (monorepo) | `elyvan add package <name>` (`domain`, `api-client`, `ui`, `mobile-ui`, or any name for an empty package) |
 | Add a capability to an app | `elyvan add <block> --app <app>` (omit `--app` for every app that supports it) |
 | See what exists, and what an app supports | `elyvan list blocks`, `elyvan list templates`, `elyvan info` |
 | Check the project against `elyvan.json` | `elyvan doctor` |

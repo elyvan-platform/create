@@ -2,7 +2,7 @@
 
 - **Status:** In progress
 - **Resume prompt:** ask
-- **Next step:** phase 1, generic packages.
+- **Next step:** phase 2, the `worker` template.
 
 Decision: [ADR 0031](../adr/0031-generic-packages-and-worker-template.md). Planned with Opus,
 implemented with Sonnet. Branch stacked on `feat/query-forms-blocks` (pull request 30).
@@ -12,8 +12,8 @@ implemented with Sonnet. Branch stacked on `feat/query-forms-blocks` (pull reque
 | Phase | Status | Last commit |
 |---|---|---|
 | 0 — Plan and ADR | Done | this commit |
-| 1 — Generic packages | Next | — |
-| 2 — `worker` template | Pending | — |
+| 1 — Generic packages | Done | `feat(cli): add internal packages with any name` |
+| 2 — `worker` template | In progress | — |
 | 3 — Docs and full E2E | Pending | — |
 
 ## Phase 1 — Generic packages
@@ -24,8 +24,8 @@ implemented with Sonnet. Branch stacked on `feat/query-forms-blocks` (pull reque
 
 Exit:
 
-- [ ] `pnpm check`, `pnpm typecheck`, `pnpm test`
-- [ ] E2E `init-monorepo-empty`, `monorepo-all`, `add-to-monorepo`, `client-data`
+- [x] `pnpm check`, `pnpm typecheck`, `pnpm test`
+- [x] E2E `init-monorepo-empty`, `monorepo-all`, `add-to-monorepo`, `client-data`
 
 ## Phase 2 — `worker`
 

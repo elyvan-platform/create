@@ -45,6 +45,8 @@ export type ProjectSpec = {
 	readonly apps: readonly AppSpec[];
 	/** Blocks requested by the user; app blocks apply to every app that supports them. */
 	readonly blocks: readonly string[];
+	/** Names of generic internal packages (ADR 0031); monorepo only. */
+	readonly packages?: readonly string[];
 	/** AI kit to generate; absent leaves `ai: null` in the manifest. */
 	readonly ai?: AiOptions;
 };
@@ -67,7 +69,12 @@ export type PlanContext = {
 	readonly kit?: Kit;
 };
 
+/** The block behind every generic package; each of its instances has its own name (ADR 0031). */
+export const genericPackageBlock = "package";
+
 type Application = {
+	/** Name of a generic package; absent for every other unit. */
+	readonly instance?: string;
 	readonly unit: Unit;
 	readonly root: string;
 	readonly app: AppSpec | null;
@@ -178,7 +185,25 @@ function validateSpec(spec: ProjectSpec, units: Units): void {
 		}
 		names.add(app.name);
 	}
+	const packages = new Set<string>();
+	for (const name of spec.packages ?? []) {
+		if (!kebabCase.test(name)) {
+			throw new CliError(`Package name "${name}" must be kebab-case.`);
+		}
+		if (units.blocks.get(name)?.target === "package") {
+			throw new CliError(`Package name "${name}" is reserved for the ${name} block.`);
+		}
+		if (packages.has(name)) {
+			throw new CliError(`Duplicate package name: ${name}.`);
+		}
+		packages.add(name);
+	}
 	for (const id of [...spec.blocks, ...spec.apps.flatMap((app) => app.blocks ?? [])]) {
+		if (id === genericPackageBlock) {
+			throw new CliError("The package block needs a name.", {
+				hint: "Run `elyvan add package <name>`.",
+			});
+		}
 		if (!units.blocks.has(id)) {
 			throw new CliError(`Unknown block: ${id}.`, {
 				hint: `Available blocks: ${[...units.blocks.keys()].join(", ")}.`,
@@ -253,6 +278,9 @@ function selectBlocks(spec: ProjectSpec, units: Units): Selection {
 	for (const id of spec.blocks) {
 		add(id, null, "--with");
 	}
+	if ((spec.packages?.length ?? 0) > 0) {
+		add(genericPackageBlock, null, "packages");
+	}
 	for (const [app, applied] of appBlocks) {
 		for (const id of applied) {
 			const other = units.blocks.get(id)?.conflicts.find((conflict) => applied.has(conflict));
@@ -325,12 +353,16 @@ function applications(
 				}
 			}
 		} else if (unit.target === "package") {
-			const values = {
-				...common,
-				packageName: packageName(spec, id),
-				tsconfigBase: `${spec.scope}/config/tsconfig.base.json`,
-			};
-			result.push({ unit, root: `packages/${id}`, app: null, values });
+			const generic = id === genericPackageBlock;
+			for (const name of generic ? (spec.packages ?? []) : [id]) {
+				const values = {
+					...common,
+					packageName: packageName(spec, name),
+					tsconfigBase: `${spec.scope}/config/tsconfig.base.json`,
+				};
+				const instance = generic ? { instance: name } : {};
+				result.push({ unit, root: `packages/${name}`, app: null, values, ...instance });
+			}
 		} else {
 			result.push({ unit, root: ".", app: null, values: project });
 		}
@@ -344,8 +376,11 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	validateSpec(spec, units);
 	const selection = selectBlocks(spec, units);
 	const packageNames = new Set(spec.apps.map((app) => app.name));
-	for (const id of selection.order) {
-		if (units.blocks.get(id)?.target === "package" && packageNames.has(id)) {
+	const blockPackages = selection.order.filter(
+		(id) => units.blocks.get(id)?.target === "package" && id !== genericPackageBlock,
+	);
+	for (const id of [...blockPackages, ...(spec.packages ?? [])]) {
+		if (packageNames.has(id)) {
 			throw new CliError(`The app name "${id}" is taken by the ${id} package.`, {
 				hint: "Choose another app name.",
 			});
@@ -442,12 +477,9 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	}
 
 	// Every package except the config package itself extends the shared tsconfig.
-	for (const id of selection.order) {
-		if (id !== "config" && units.blocks.get(id)?.target === "package") {
-			packageJsonAt(`packages/${id}`, id).devDependencies.set(
-				packageName(spec, "config"),
-				"workspace:*",
-			);
+	for (const { unit, root } of applied) {
+		if (unit.id !== "config" && unit.target === "package") {
+			packageJsonAt(root, unit.id).devDependencies.set(packageName(spec, "config"), "workspace:*");
 		}
 	}
 
@@ -801,12 +833,12 @@ function projectManifest(
 ): ProjectManifest {
 	const blocks: ProjectManifest["blocks"] = [];
 	const packages: ProjectManifest["packages"] = [];
-	for (const { unit, root, app } of applied) {
+	for (const { unit, root, app, instance } of applied) {
 		if (unit.source !== "block") {
 			continue;
 		}
 		if (unit.target === "package") {
-			packages.push({ name: unit.id, block: unit.id, path: root });
+			packages.push({ name: instance ?? unit.id, block: unit.id, path: root });
 		} else if (app !== null) {
 			blocks.push({ id: unit.id, target: "app", app: app.name });
 		} else if (selection.sharedBlocks.has(unit.id)) {

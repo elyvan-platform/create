@@ -207,6 +207,7 @@ export const variants: readonly Variant[] = [
 			["app", "api", "--template", "fastify"],
 			["database", "--app", "api"],
 			["package", "domain"],
+			["package", "shared"],
 		],
 		pr: true,
 	},
