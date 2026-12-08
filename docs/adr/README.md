@@ -24,7 +24,7 @@ ADRs record structural decisions and their trade-offs. Use
 
 | ADR | Title | Status |
 |---|---|---|
-| [0001](0001-discovery-decisions.md) | Discovery decisions | Accepted |
+| [0001](0001-discovery-decisions.md) | Discovery decisions | Accepted (template list extended by 0031) |
 | [0002](0002-block-model.md) | Block model, `block.json` and the additive principle | Proposed |
 | [0003](0003-elyvan-json-manifest.md) | `elyvan.json` project manifest | Proposed |
 | [0004](0004-version-matrix.md) | Version matrix | Proposed |

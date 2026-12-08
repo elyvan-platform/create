@@ -27,6 +27,7 @@ task needs it, use this choice and wire it by hand until the block exists.
 | Web | Next.js | Block |
 | Site | Astro | Block |
 | API | Fastify | Block |
+| Worker (no public routes) | Fastify (`worker` template) | Block |
 | Mobile | Expo (React Native) | Block |
 
 ## Client

@@ -33,6 +33,7 @@ skills. The schema is defined by ADR; changing it requires a new ADR.
 - A block works both at creation time (`create`) and on an existing project (`add`).
 - Code is copied into the project; generated projects never depend on this repository.
 - Declare `supports` explicitly; never assume a block works on a template it was not tested on.
+  List `worker` only for blocks without public routes (ADR 0031).
 - Do not port Elyvan product domains, licensing, entitlements or impersonation.
 - `database`: migrations exist only through the drizzle-kit flow (see LES-008). Blocks with tables
   add a file to `src/db/schema/` and declare `"afterInstall": ["db:generate"]`.

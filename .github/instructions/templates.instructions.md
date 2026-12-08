@@ -10,7 +10,8 @@ applyTo: "templates/**"
 
 ## Scope
 
-- App templates: Next.js, Astro, Fastify, Expo. Vite + React is out of scope.
+- App templates: Next.js, Astro, Fastify, Expo, and `worker`, which reuses Fastify through
+  `extends` (ADR 0031). Vite + React is out of scope.
 - Project shapes: single app, or monorepo with pnpm workspaces + Turborepo + pnpm catalogs.
 - Internal packages in generated monorepos use the `@<project-name>/*` scope chosen by the user.
 
