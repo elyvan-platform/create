@@ -12,6 +12,8 @@ Execution guide for the Next.js app. `AGENTS.md` keeps precedence.
 - Routes live in `src/app/` (App Router). `layout.tsx` is the root layout; `page.tsx` files are
   pages; `route.ts` files are route handlers.
 - `src/app/health`, `ready` and `version` are the operational endpoints; keep them.
+- `src/providers.tsx` wraps the app in the providers blocks add to `src/providers/`; elyvan
+  rewrites it, so add your own providers in the layout.
 - `src/instrumentation.ts` validates the environment when the server starts.
 
 ## Components

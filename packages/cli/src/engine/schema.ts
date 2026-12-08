@@ -122,6 +122,11 @@ export const templateManifestSchema = z
 		/** Engine-owned stylesheet that imports every block file in the `styles/` folder next to it. */
 		stylesIndex: z.string().min(1).optional(),
 		/**
+		 * Engine-owned module whose `Providers` wraps the app in every provider module that blocks add
+		 * to the `providers/` folder next to it.
+		 */
+		providersIndex: z.string().min(1).optional(),
+		/**
 		 * Prefix of the variables the bundler inlines in client code (Expo: `EXPO_PUBLIC_`). Every
 		 * variable of the app must use it, and the engine generates `src/env/public.ts` reading each
 		 * one literally.
@@ -142,6 +147,9 @@ export const templateManifestSchema = z
 				code: "custom",
 				message: '"defaultAppName" is required for app templates only',
 			});
+		}
+		if (!app && manifest.providersIndex !== undefined) {
+			context.addIssue({ code: "custom", message: '"providersIndex" is for app templates' });
 		}
 		if (!app && manifest.publicEnvPrefix !== undefined) {
 			context.addIssue({ code: "custom", message: '"publicEnvPrefix" is for app templates' });

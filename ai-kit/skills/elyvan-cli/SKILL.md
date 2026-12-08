@@ -86,4 +86,4 @@ Global options: `--json` (machine-readable output), `--verbose` (diagnostics on 
   hand; report the gap and wait for direction.
 - Never edit `elyvan.json` by hand to fake a block, and never delete engine-owned files
   (`docker-compose.yml`, CI workflow, `docs/development.md`, `src/env/index.ts`,
-  `src/instrument.ts`, `.railway/services.ts`): change the cause and run `elyvan sync`.
+  `src/instrument.ts`, `src/providers.tsx`, `.railway/services.ts`): change the cause and run `elyvan sync`.

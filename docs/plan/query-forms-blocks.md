@@ -2,7 +2,7 @@
 
 - **Status:** In progress
 - **Resume prompt:** ask
-- **Next step:** phase 1, the providers index and workspace dependencies in the engine.
+- **Next step:** phase 2, the `query` block.
 
 Decision: [ADR 0030](../adr/0030-client-data-blocks.md). Planned with Opus, implemented with Sonnet.
 
@@ -11,8 +11,8 @@ Decision: [ADR 0030](../adr/0030-client-data-blocks.md). Planned with Opus, impl
 | Phase | Status | Last commit |
 |---|---|---|
 | 0 — Plan and ADR | Done | this commit |
-| 1 — Providers index in the engine and templates | Next | — |
-| 2 — `query` block | Pending | — |
+| 1 — Providers index in the engine and templates | Done | `feat(cli): add the engine-owned providers index` |
+| 2 — `query` block | In progress | — |
 | 3 — `forms` block | Pending | — |
 | 4 — Docs and full E2E | Pending | — |
 
@@ -27,8 +27,8 @@ Decision: [ADR 0030](../adr/0030-client-data-blocks.md). Planned with Opus, impl
 
 Exit:
 
-- [ ] `pnpm check`, `pnpm typecheck`, `pnpm test`
-- [ ] `pnpm e2e` (PR subset) and the other Next.js and Expo variants
+- [x] `pnpm check`, `pnpm typecheck`, `pnpm test`
+- [x] `pnpm e2e` (PR subset) and the other Next.js and Expo variants
 
 ## Phase 2 — `query`
 

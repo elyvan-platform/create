@@ -101,7 +101,7 @@ const variants: Record<string, ProjectSpec> = {
 };
 
 const keyFiles =
-	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose(\.prod)?\.yml|Dockerfile|services\.ts|instrument\.ts|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify|public)\.ts$/;
+	/(^|\/)(package\.json|pnpm-workspace\.yaml|elyvan\.json|\.env\.example|tsconfig\.json|AGENTS\.md|CLAUDE\.md|ci\.yml|docker-compose(\.prod)?\.yml|Dockerfile|services\.ts|instrument\.ts|providers\.tsx|spec\.md|app-api\.instructions\.md)$|\/env\/(index|fastify|public)\.ts$/;
 
 describe.each(Object.entries(variants))("plan %s", (_id, spec) => {
 	const plan = planProject(spec, context);
@@ -432,6 +432,96 @@ describe("engine guards", () => {
 				});
 			}),
 		).toThrow("must be an exact stable version");
+	});
+});
+
+describe("providers index and required packages", () => {
+	function fixture(edit: (root: string) => void): PlanContext {
+		const root = mkdtempSync(join(tmpdir(), "elyvan-assets-"));
+		for (const dir of ["templates", "blocks", "versions", "ai-kit"]) {
+			cpSync(join(assetsRoot(), dir), join(root, dir), { recursive: true });
+		}
+		edit(root);
+		return contextFor(root);
+	}
+
+	const web: ProjectSpec = {
+		name: "acme",
+		shape: "monorepo",
+		scope: "@acme",
+		apps: [
+			{ name: "api", template: "fastify" },
+			{ name: "web", template: "nextjs" },
+		],
+		blocks: [],
+	};
+
+	const provider = (root: string, name: string) => {
+		const dir = join(root, "templates/apps/nextjs/files/src/providers");
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(
+			join(dir, `${name}.tsx`),
+			`import type { ReactNode } from "react";
+
+export function Provider({ children }: { readonly children: ReactNode }): ReactNode {
+	return children;
+}
+`,
+		);
+	};
+
+	function requireDomain(root: string, shapes: readonly string[]): void {
+		const file = join(root, "blocks/tailwind/block.json");
+		const block = JSON.parse(readFileSync(file, "utf8"));
+		block.requires = [...(block.requires ?? []), "domain"];
+		block.supports.shapes = shapes;
+		writeFileSync(file, JSON.stringify(block));
+	}
+
+	it("nests the providers in file order, formatted as Biome formats them", () => {
+		const nested = fixture((root) => {
+			for (const name of ["zeta", "alpha-one", "middle"]) {
+				provider(root, name);
+			}
+		});
+		const plan = planProject(web, nested);
+		const index = plan.files.find((file) => file.path === "apps/web/src/providers.tsx");
+		expect(index !== undefined && "content" in index ? index.content : "").toContain(
+			`		<AlphaOneProvider>
+			<MiddleProvider>
+				<ZetaProvider>{children}</ZetaProvider>
+			</MiddleProvider>
+		</AlphaOneProvider>`,
+		);
+		const dir = mkdtempSync(join(tmpdir(), "elyvan-plan-"));
+		writeFiles(dir, plan.files);
+		const result = spawnSync(biome, ["check", "--vcs-enabled=false", "."], {
+			cwd: dir,
+			encoding: "utf8",
+		});
+		expect(result.stdout + result.stderr).toContain("No fixes applied");
+	});
+
+	it("rejects a provider module that is not kebab-case", () => {
+		const guarded = fixture((root) => provider(root, "Theme"));
+		expect(() => planProject(web, guarded)).toThrow("must have a kebab-case name");
+	});
+
+	it("makes only the block's apps depend on the package it requires", () => {
+		const wired = fixture((root) => requireDomain(root, ["monorepo"]));
+		const plan = planProject({ ...web, blocks: ["tailwind"] }, wired);
+		const dependencies = (app: string) => {
+			const file = plan.files.find((entry) => entry.path === `apps/${app}/package.json`);
+			return file !== undefined && "content" in file ? JSON.parse(file.content).dependencies : {};
+		};
+		expect(dependencies("web")["@acme/domain"]).toBe("workspace:*");
+		expect(dependencies("api")["@acme/domain"]).toBeUndefined();
+	});
+
+	it("rejects a single-app block that requires a package", () => {
+		expect(() => fixture((root) => requireDomain(root, ["single", "monorepo"]))).toThrow(
+			"tailwind requires the domain package, so it supports monorepos only.",
+		);
 	});
 });
 

@@ -37,6 +37,8 @@ export type Unit = {
 	readonly instrumentationIndex: string | null;
 	/** Templates only: engine-owned stylesheet importing the `styles/` folder next to it, or `null`. */
 	readonly stylesIndex: string | null;
+	/** Templates only: engine-owned module composing the `providers/` folder next to it, or `null`. */
+	readonly providersIndex: string | null;
 	/** Templates only: prefix of client-inlined variables (`EXPO_PUBLIC_`), or `null`. */
 	readonly publicEnvPrefix: string | null;
 	readonly env: readonly EnvVar[];
@@ -124,6 +126,7 @@ function fromTemplate(dir: string): Unit {
 		defaultAppName: manifest.defaultAppName ?? null,
 		instrumentationIndex: manifest.instrumentationIndex ?? null,
 		stylesIndex: manifest.stylesIndex ?? null,
+		providersIndex: manifest.providersIndex ?? null,
 		publicEnvPrefix: manifest.publicEnvPrefix ?? null,
 		env: manifest.env,
 		skills: manifest.skills,
@@ -158,6 +161,7 @@ function fromBlock(dir: string): Unit {
 		defaultAppName: null,
 		instrumentationIndex: null,
 		stylesIndex: null,
+		providersIndex: null,
 		publicEnvPrefix: null,
 		env: manifest.env,
 		skills: manifest.skills,
@@ -256,6 +260,18 @@ export function loadUnits(root: string): Units {
 		for (const other of block.conflicts) {
 			if (!units.blocks.has(other) || other === block.id) {
 				throw new EngineError(`${block.id}: conflicts "${other}" does not name another block.`);
+			}
+		}
+		// The app gets a `workspace:*` dependency on the package (ADR 0030).
+		for (const required of block.requires) {
+			if (
+				block.target === "app" &&
+				units.blocks.get(required)?.target === "package" &&
+				block.supports?.shapes.includes("single") === true
+			) {
+				throw new EngineError(
+					`${block.id} requires the ${required} package, so it supports monorepos only.`,
+				);
 			}
 		}
 		for (const other of block.with) {

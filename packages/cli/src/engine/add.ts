@@ -159,6 +159,7 @@ export function engineOwned(path: string): boolean {
 		path.endsWith("src/env/public.ts") ||
 		path.endsWith("src/instrument.ts") ||
 		path.endsWith("src/app/globals.css") ||
+		path.endsWith("src/providers.tsx") ||
 		path === "docker-compose.yml" ||
 		path === productionComposePath ||
 		path === developmentDocPath ||
