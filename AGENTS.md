@@ -123,10 +123,12 @@ Every task has two stages, in this order:
 - After asking a round of questions, stop and wait for the user's answers. Do not edit files,
   write the plan, start a sub-agent, run commands that change anything or assume an answer,
   not even the recommended one, until the user has answered. Silence is not a "yes".
-- In non-interactive mode (no user can answer: headless or CI runs, autonomous mode), do not
-  wait: answer each question yourself with the recommended answer, record every such answer and
-  its reason in the plan's Log (or a `Proposed` ADR when it is a lasting decision), and go on.
-  Stop instead when an answer would be irreversible, costly or outside the request.
+- In non-interactive mode (no user can answer: headless or CI runs, autonomous mode), still ask:
+  write every question of each round, with its recommended answer, in the plan's Log (or a
+  `Proposed` ADR when it is a lasting decision). Then answer it yourself, without waiting: follow
+  the recommended answer, or define a different one when the repository or the request points
+  elsewhere, and record the answer and its reason next to the question. Then go on. Stop instead
+  when an answer would be irreversible, costly or outside the request.
 - Run each stage in a sub-agent: after the grilling, a planning sub-agent (Opus / Astra) writes
   the plan from the settled decisions, and an implementation sub-agent (Sonnet / Sol) executes
   exactly that plan. The grilling itself stays in the main session, because only it can ask the
@@ -249,7 +251,7 @@ When asked to execute the plan without supervision:
 
 - Track state in [`docs/plan/progress.md`](docs/plan/progress.md). Read it first; update it at
   the end of every phase (status, last commit, next step) and whenever blocked.
-- Per phase: plan (§6.1; non-interactive: answer the grilling yourself and record the answers there) → implement → validate (§7) → update `progress.md` → commit → push to the **current
+- Per phase: plan (§6.1; non-interactive: write the grilling questions, answer them yourself and record both there) → implement → validate (§7) → update `progress.md` → commit → push to the **current
   working branch**. Never push to `main`, never force-push, never rewrite history.
 - Reversible technical decisions: decide, record an ADR with status `Proposed`, list it under
   "Proposed ADRs awaiting human review" in `progress.md`, and continue.
