@@ -1,5 +1,29 @@
 # @elyvan-platform/cli
 
+## 0.10.0
+
+### Minor Changes
+
+- 1f8a8f4: `elyvan add package <name>` now creates an empty internal package with any name (ADR 0031).
+- d33d169: Every project now gets the `grill-me` and `grilling` skills (from `mattpocock/skills`, MIT). The
+  generated `AGENTS.md` makes stage 1 of the model workflow start by grilling the user on open
+  decisions; the agent stops after each round and waits for the answers (in non-interactive mode it
+  still writes the questions, answers them itself and records both), then runs planning (Opus)
+  and implementation (Sonnet) in sub-agents. `elyvan new plan`, `framing` and `spec` guidance point
+  to `grilling` too.
+- 02fc65a: New blocks for Next.js and Expo in monorepos (ADR 0030): `query` (TanStack Query, brings
+  `api-client`) and `forms` (React Hook Form with Zod, brings `domain`).
+  
+  Next.js and Expo apps now render an engine-owned `src/providers.tsx` around the app. In projects
+  generated earlier, run `elyvan sync` and wrap the root layout's content in `<Providers>` by hand.
+- 196ce27: New `worker` app template (ADR 0031): a background service on Fastify with only `/health`,
+  `/ready` and `/version`, for use with `jobs`, `database` and the other server blocks without
+  public routes.
+
+### Patch Changes
+
+- f6753a2: Generated projects now use `better-auth` and `@better-auth/oauth-provider` 1.7.30 (was 1.7.11).
+
 ## 0.9.0
 
 ### Minor Changes
