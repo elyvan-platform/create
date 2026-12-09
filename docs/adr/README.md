@@ -55,3 +55,4 @@ ADRs record structural decisions and their trade-offs. Use
 | [0029](0029-mcp-server.md) | MCP servers with Better Auth as the authorization server | Proposed |
 | [0030](0030-client-data-blocks.md) | Client data blocks and the providers index | Accepted |
 | [0031](0031-generic-packages-and-worker-template.md) | Internal packages with any name and the `worker` template | Accepted |
+| [0032](0032-grilling-and-sub-agent-workflow.md) | Grill first, then plan and implement in sub-agents | Proposed |

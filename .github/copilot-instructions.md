@@ -18,4 +18,4 @@ Thin adapter for GitHub Copilot. `AGENTS.md` is the canonical source of rules an
 - Generated projects must stay independent of this repository and of private packages.
 - Dependency versions live only in `versions/`.
 - Report the validation level actually reached; never claim more than was observed.
-- Model workflow and per-task commits: `AGENTS.md` §6.1–6.2 (Astra plans, Sol implements; latest versions); open plans are offered for resuming at session start (§6.3).
+- Model workflow and per-task commits: `AGENTS.md` §6.1–6.2 (grill the user with `grilling` first, then a planning sub-agent on Astra and an implementation sub-agent on Sol; latest versions); open plans are offered for resuming at session start (§6.3).

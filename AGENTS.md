@@ -115,6 +115,16 @@ Every task has two stages, in this order:
 - Always use the **latest available version** of each model; never pin an old one.
 - Stage 1 produces the plan: scope, affected files, approach, risks, and the validation from
   [§7](#7-validation-contract) that applies. Do not edit files before the plan exists.
+- Stage 1 starts by grilling: load the `grilling` skill (what the user's `/grill-me` runs) and
+  follow it before writing any plan that has open decisions. Look up facts in the repository
+  yourself; ask the user only the decisions, in numbered rounds with a recommended answer each,
+  and write the plan only after the user confirms the shared understanding. Skip it for trivial
+  tasks (one-line plan) or when the request already settles every decision.
+- Run each stage in a sub-agent: after the grilling, a planning sub-agent (Opus / Astra) writes
+  the plan from the settled decisions, and an implementation sub-agent (Sonnet / Sol) executes
+  exactly that plan. The grilling itself stays in the main session, because only it can ask the
+  user; pass the confirmed answers to the sub-agents in their prompts. Where the tool has no
+  sub-agents, run the stages in order in one session.
 - Stage 2 implements exactly that plan. If implementation reveals the plan is wrong or
   incomplete, go back to stage 1 and re-plan instead of improvising.
 - A plan with more than one phase is written to disk in the repository before any phase starts
@@ -232,7 +242,7 @@ When asked to execute the plan without supervision:
 
 - Track state in [`docs/plan/progress.md`](docs/plan/progress.md). Read it first; update it at
   the end of every phase (status, last commit, next step) and whenever blocked.
-- Per phase: plan (§6.1) → implement → validate (§7) → update `progress.md` → commit → push to the **current
+- Per phase: plan (§6.1; there is no one to grill, so record each open decision as in the next bullet) → implement → validate (§7) → update `progress.md` → commit → push to the **current
   working branch**. Never push to `main`, never force-push, never rewrite history.
 - Reversible technical decisions: decide, record an ADR with status `Proposed`, list it under
   "Proposed ADRs awaiting human review" in `progress.md`, and continue.
