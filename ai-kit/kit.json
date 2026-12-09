@@ -3,6 +3,8 @@
 	"skills": {
 		"project-conventions": "stack",
 		"elyvan-cli": "stack",
+		"grill-me": "stack",
+		"grilling": "stack",
 		"monorepo": "stack",
 		"fastify-api": "stack",
 		"nextjs-app": "stack",

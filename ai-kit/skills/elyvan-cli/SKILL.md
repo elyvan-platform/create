@@ -24,6 +24,7 @@ kit consistent; hand-made scaffolding drifts from them.
 | Bring engine-owned files up to date after upgrading elyvan | `elyvan sync` |
 | Set up or update the AI kit (level, agents, skills implied by new blocks) | `elyvan ai init`, `elyvan ai sync` |
 | Add, update or remove a catalogue skill | `elyvan skills list\|add\|update\|remove` |
+| Stress-test a plan or design before writing it | `grilling` skill (the user's `/grill-me`), then `elyvan new plan` |
 | Start a spec, plan, framing, ADR, PR text or readiness document | `elyvan new <spec\|plan\|framing\|adr\|pr\|readiness> "<title>"` |
 
 New projects come from `elyvan create` (`--shape`, `--template`, `--app name:template`, `--with
