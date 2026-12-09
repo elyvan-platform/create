@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { type Command, writeJson } from "../command.js";
 import { planAddition } from "../engine/add.js";
 import { writeFiles } from "../engine/apply.js";
-import type { ProjectSpec } from "../engine/plan.js";
+import { genericPackageBlock, type ProjectSpec } from "../engine/plan.js";
 import {
 	afterInstallSteps,
 	describeStep,
@@ -17,7 +17,7 @@ import { cliVersion } from "../version.js";
 import { loadCatalogue, projectDir } from "./shared.js";
 
 const usage =
-	"elyvan add app <name> --template <id> | elyvan add package <id> | elyvan add <block> [--app <name>]";
+	"elyvan add app <name> --template <id> | elyvan add package <name> | elyvan add <block> [--app <name>]";
 
 export const addCommand: Command = {
 	name: "add",
@@ -67,19 +67,25 @@ elyvan.json is updated. Other existing files are never edited; they are listed f
 			change = (spec) => ({ ...spec, apps: [...spec.apps, { name, template }] });
 			description = `app ${name} (${template})`;
 		} else if (what === "package") {
-			const block = name === undefined ? undefined : catalogue.units.blocks.get(name);
-			if (name === undefined || block?.kind !== "package") {
-				const packages = [...catalogue.units.blocks.values()].filter(
-					(unit) => unit.kind === "package",
-				);
-				throw new CliError(
-					name === undefined ? "Name the package to add." : `Unknown package: ${name}.`,
-					{
-						hint: `Packages: ${packages.map((unit) => unit.id).join(", ")}.`,
-					},
-				);
+			if (manifest.shape !== "monorepo") {
+				throw new CliError("A single-app project has no packages.", {
+					hint: "Packages can be added to monorepos only.",
+				});
 			}
-			change = (spec) => ({ ...spec, blocks: [...spec.blocks, name] });
+			if (name === undefined) {
+				const blocks = [...catalogue.units.blocks.values()]
+					.filter((unit) => unit.kind === "package" && unit.id !== genericPackageBlock)
+					.map((unit) => unit.id);
+				throw new CliError("Name the package to add.", {
+					hint: `Package blocks: ${blocks.join(", ")}. Any other kebab-case name creates an empty package.`,
+				});
+			}
+			// A package block by its name; otherwise an empty package with that name (ADR 0031).
+			const isBlock =
+				name !== genericPackageBlock && catalogue.units.blocks.get(name)?.kind === "package";
+			change = isBlock
+				? (spec) => ({ ...spec, blocks: [...spec.blocks, name] })
+				: (spec) => ({ ...spec, packages: [...(spec.packages ?? []), name] });
 			description = `package ${name}`;
 		} else {
 			if (name !== undefined) {

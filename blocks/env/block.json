@@ -6,7 +6,7 @@
 	"description": "Zod-validated environment with a generated .env.example (part of every app).",
 	"target": "app",
 	"supports": {
-		"templates": ["astro", "expo", "fastify", "nextjs"],
+		"templates": ["astro", "expo", "fastify", "nextjs", "worker"],
 		"shapes": ["single", "monorepo"]
 	},
 	"dependencies": ["zod"],

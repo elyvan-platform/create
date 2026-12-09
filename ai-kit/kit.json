@@ -14,6 +14,7 @@
 		"jobs": "stack",
 		"cloudflare": "stack",
 		"mcp": "stack",
+		"client-data": "stack",
 		"framing-review": "process",
 		"spec-review": "process",
 		"plan-review": "process",

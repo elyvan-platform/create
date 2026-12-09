@@ -11,6 +11,8 @@ Execution guide for the Expo app. `AGENTS.md` keeps precedence.
 
 - Expo Router: every file in `src/app/` is a route. `_layout.tsx` wraps its folder (the root one
   renders a `Stack` and validates the environment); `index.tsx` is the home screen.
+- `src/providers.tsx` wraps the app in the providers blocks add to `src/providers/`; elyvan
+  rewrites it, so add your own providers in the root layout.
 - Screens export a default component (Expo Router requirement); everything else uses named
   exports.
 - The app targets iOS and Android (`platforms` in `app.json`). Keep code platform-neutral; use

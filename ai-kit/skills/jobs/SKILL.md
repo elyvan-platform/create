@@ -1,6 +1,6 @@
 ---
 name: jobs
-description: "Use when adding or changing background jobs, cron schedules, retries or the job worker in the Fastify API (pg-boss)."
+description: "Use when adding or changing background jobs, cron schedules, retries or the job worker in a Fastify API or worker app (pg-boss)."
 ---
 
 # Background jobs
@@ -50,6 +50,9 @@ from the handler file. `send` validates the data and throws on a mismatch.
 
 `JOBS_WORKER=true` (default) runs the handlers in the API process. To scale them apart, run the
 same image twice: one service with `JOBS_WORKER=false` that only sends, one with `true`.
+
+A `worker` app is a separate service for jobs and schedules of its own. Sending jobs from an API app
+to it is not generated: both would need the same database, migrations and job definitions.
 
 ## Testing
 

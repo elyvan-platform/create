@@ -250,7 +250,13 @@ describe("elyvan list", () => {
 		expect(await run(["list", "--json"], io)).toBe(0);
 		const catalog: unknown = JSON.parse(out());
 		expect(catalog).toMatchObject({
-			templates: [{ id: "astro" }, { id: "expo" }, { id: "fastify" }, { id: "nextjs" }],
+			templates: [
+				{ id: "astro" },
+				{ id: "expo" },
+				{ id: "fastify" },
+				{ id: "nextjs" },
+				{ id: "worker" },
+			],
 			blocks: expect.arrayContaining([expect.objectContaining({ id: "vitest" })]),
 		});
 	});
@@ -478,6 +484,54 @@ describe("elyvan add", () => {
 		expect(again.err()).toContain("Nothing to add");
 	});
 
+	it("adds query with its package and provider to the client apps", async () => {
+		const dir = await project(["--app", "web:nextjs", "--app", "mobile:expo"]);
+		expect(await run(["add", "query", "--no-install"], capture(dir).io)).toBe(0);
+		const read = (path: string) => readFileSync(join(dir, path), "utf8");
+		expect(existsSync(join(dir, "packages/api-client/package.json"))).toBe(true);
+		for (const app of ["web", "mobile"]) {
+			expect(read(`apps/${app}/package.json`)).toContain('"@acme/api-client": "workspace:*"');
+			expect(read(`apps/${app}/src/providers.tsx`)).toContain("<QueryProvider>");
+		}
+	});
+
+	it("adds internal packages with any name and replans them", async () => {
+		const dir = await project(["--app", "api:fastify"]);
+		for (const name of ["billing", "email"]) {
+			const added = capture(dir);
+			expect(await run(["add", "package", name, "--no-install"], added.io)).toBe(0);
+		}
+		const read = (path: string) => readFileSync(join(dir, path), "utf8");
+		expect(read("packages/billing/package.json")).toContain('"name": "@acme/billing"');
+		expect(read("packages/email/package.json")).toContain('"@acme/config": "workspace:*"');
+		expect(JSON.parse(read("elyvan.json")).packages).toContainEqual({
+			name: "billing",
+			block: "package",
+			path: "packages/billing",
+		});
+		expect(await run(["doctor"], capture(dir).io)).toBe(0);
+		for (const [name, message] of [
+			["billing", "Duplicate package name: billing."],
+			["api", 'The app name "api" is taken by the api package.'],
+			["package", "reserved for the package block"],
+			["Bad_Name", "must be kebab-case"],
+		] as const) {
+			const rejected = capture(dir);
+			expect(await run(["add", "package", name, "--no-install"], rejected.io)).toBe(1);
+			expect(rejected.err()).toContain(message);
+		}
+	});
+
+	it("adds a worker app and keeps public capabilities off it", async () => {
+		const dir = await project(["--app", "api:fastify"]);
+		const added = ["add", "app", "jobs", "--template", "worker", "--no-install"];
+		expect(await run(added, capture(dir).io)).toBe(0);
+		expect(existsSync(join(dir, "apps/jobs/src/server.ts"))).toBe(true);
+		const rejected = capture(dir);
+		expect(await run(["add", "auth", "--app", "jobs", "--no-install"], rejected.io)).toBe(1);
+		expect(rejected.err()).toContain("does not support worker");
+	});
+
 	it("rewrites the development doc and recreates it when missing", async () => {
 		const dir = await project(["--template", "fastify"]);
 		const doc = join(dir, "docs/development.md");
@@ -519,7 +573,7 @@ describe("elyvan add", () => {
 	it.each([
 		[["add", "app", "web", "--template", "nextjs"], "exactly one app"],
 		[["add", "nope"], "Unknown capability: nope."],
-		[["add", "package", "vitest"], "Unknown package: vitest."],
+		[["add", "package", "billing"], "A single-app project has no packages."],
 		[["add", "vitest", "--app", "ghost"], "Unknown app: ghost."],
 	])("rejects %j", async (argv, message) => {
 		const dir = await project(["--template", "fastify"]);

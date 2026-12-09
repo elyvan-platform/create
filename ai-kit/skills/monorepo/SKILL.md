@@ -27,11 +27,10 @@ Execution guide for the workspace layout. `AGENTS.md` keeps precedence.
 
 ## Internal packages
 
-1. Create `packages/<name>/package.json` with `"name": "<scope>/<name>"`, `"private": true`,
-   `"type": "module"` and the uniform scripts it needs.
-2. Extend the shared tsconfig and add `<scope>/config` as a dev dependency.
-3. Consumers add `"<scope>/<name>": "workspace:*"`.
-4. Keep packages free of app-specific code; a package used only by one app belongs in that app.
+1. Run `elyvan add package <name>`; do not write the package by hand.
+2. Consumers add `"<scope>/<name>": "workspace:*"` and run `pnpm install` (elyvan's blocks that
+   need a package, such as `query`, add it themselves).
+3. Keep packages free of app-specific code; a package used only by one app belongs in that app.
 
 ## Dependencies
 

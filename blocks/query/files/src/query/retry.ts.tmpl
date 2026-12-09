@@ -1,0 +1,18 @@
+import { ApiError } from "{{scope}}/api-client";
+
+const maxRetries = 2;
+
+/**
+ * Retries queries only when trying again can help: no response, or a server error. Client errors
+ * (including 401 and 403) and unreadable bodies fail at once, so the screen shows them.
+ * Mutations are never retried: a write must not be repeated.
+ */
+export function shouldRetry(failureCount: number, error: unknown): boolean {
+	if (failureCount >= maxRetries || !(error instanceof ApiError)) {
+		return false;
+	}
+	if (error.kind === "network") {
+		return true;
+	}
+	return error.kind === "http" && error.status !== null && error.status >= 500;
+}

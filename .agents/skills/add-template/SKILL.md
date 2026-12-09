@@ -15,7 +15,9 @@ description: "Use when adding a new app template (or a major rework of one) unde
 
 ## Before starting
 
-- [ ] The template is in the approved plan (Next.js, Astro, Fastify, Expo).
+- [ ] The template is in the approved plan (Next.js, Astro, Fastify, Expo, worker).
+- [ ] A template that is a variation of another uses `extends` (ADR 0031) instead of copying it.
+- [ ] It has `ai-kit/instructions/<id>.instructions.md.tmpl`.
 - [ ] Read `templates.instructions.md`, `testing.instructions.md` and the relevant lessons
       (LES-005, LES-007).
 - [ ] Look at how `luso-ai/product-factory` implements the stack (read-only; location in `AGENTS.md` §11). Verify against its

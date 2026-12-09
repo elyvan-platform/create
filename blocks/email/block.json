@@ -6,7 +6,7 @@
 	"description": "Transactional email: Resend in production, SMTP to a local Mailpit inbox in development.",
 	"target": "app",
 	"supports": {
-		"templates": ["fastify"],
+		"templates": ["fastify", "worker"],
 		"shapes": ["single", "monorepo"]
 	},
 	"dependencies": ["fastify-plugin", "nodemailer", "resend"],

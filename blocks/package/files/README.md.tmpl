@@ -1,0 +1,10 @@
+# {{packageName}}
+
+An internal package of this workspace.
+
+- Use it from an app or another package: add `"{{packageName}}": "workspace:*"` to its
+  `dependencies` and run `pnpm install`. It is consumed as TypeScript source; there is no build step.
+- Export from `src/index.ts`, and write tests next to the code (`node --test`).
+- It starts without Node, DOM or React Native types, so every runtime can import it. For a
+  server-only package, add `@types/node` through the catalog and `"types": ["node"]` in
+  `tsconfig.json`.
