@@ -6,7 +6,7 @@
 	"description": "LLM chat completions through OpenRouter, with JSON answers validated by Zod.",
 	"target": "app",
 	"supports": {
-		"templates": ["fastify"],
+		"templates": ["fastify", "worker"],
 		"shapes": ["single", "monorepo"]
 	},
 	"dependencies": ["fastify-plugin", "zod"],

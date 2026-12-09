@@ -1,6 +1,6 @@
 # ADR 0030 — Client data blocks (`query`, `forms`) and the providers index
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 
 ## Context

@@ -116,6 +116,8 @@ export const templateManifestSchema = z
 		description: z.string().min(1),
 		target: z.enum(["project", "app"]),
 		defaultAppName: unitId.optional(),
+		/** App template whose files and contributions this one reuses (ADR 0031); one level. */
+		extends: unitId.optional(),
 		defaultScripts: scripts.default({}),
 		/** Engine-owned module that imports every block file in `src/instrument/`; preloaded with `node --import`. */
 		instrumentationIndex: z.string().min(1).optional(),
@@ -139,6 +141,32 @@ export const templateManifestSchema = z
 	})
 	.superRefine((manifest, context) => {
 		const app = manifest.kind === "app";
+		if (manifest.extends !== undefined) {
+			if (!app) {
+				context.addIssue({ code: "custom", message: '"extends" is for app templates' });
+			}
+			const inherited = {
+				requires: manifest.requires.length,
+				dependencies: manifest.dependencies.length,
+				devDependencies: manifest.devDependencies.length,
+				scripts: Object.keys(manifest.scripts).length,
+				defaultScripts: Object.keys(manifest.defaultScripts).length,
+				env: manifest.env.length,
+				allowBuilds: Object.keys(manifest.allowBuilds).length,
+				instrumentationIndex: manifest.instrumentationIndex?.length ?? 0,
+				stylesIndex: manifest.stylesIndex?.length ?? 0,
+				providersIndex: manifest.providersIndex?.length ?? 0,
+				publicEnvPrefix: manifest.publicEnvPrefix?.length ?? 0,
+			};
+			for (const [field, size] of Object.entries(inherited)) {
+				if (size > 0) {
+					context.addIssue({
+						code: "custom",
+						message: `"${field}" is inherited from the extended template`,
+					});
+				}
+			}
+		}
 		if (app !== (manifest.target === "app")) {
 			context.addIssue({ code: "custom", message: 'only app templates use target "app"' });
 		}

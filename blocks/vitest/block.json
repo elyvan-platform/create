@@ -7,7 +7,7 @@
 	"target": "app",
 	"skills": ["vitest-testing"],
 	"supports": {
-		"templates": ["astro", "fastify", "nextjs"],
+		"templates": ["astro", "fastify", "nextjs", "worker"],
 		"shapes": ["single", "monorepo"]
 	},
 	"devDependencies": ["vitest"],

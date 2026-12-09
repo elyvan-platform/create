@@ -6,7 +6,7 @@
 	"description": "S3-compatible object storage (AWS S3, Cloudflare R2) with signed URLs; RustFS in development.",
 	"target": "app",
 	"supports": {
-		"templates": ["fastify"],
+		"templates": ["fastify", "worker"],
 		"shapes": ["single", "monorepo"]
 	},
 	"dependencies": ["@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner", "fastify-plugin"],

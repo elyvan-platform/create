@@ -207,6 +207,7 @@ export const variants: readonly Variant[] = [
 			["app", "api", "--template", "fastify"],
 			["database", "--app", "api"],
 			["package", "domain"],
+			["package", "shared"],
 		],
 		pr: true,
 	},
@@ -258,6 +259,46 @@ export const variants: readonly Variant[] = [
 		id: "add-client-data",
 		args: ["--app", "api:fastify", "--app", "web:nextjs", "--app", "mobile:expo"],
 		add: [["query"], ["forms"]],
+		pr: false,
+	},
+	{
+		id: "worker-single",
+		args: [
+			"--template",
+			"worker",
+			"--with",
+			"jobs",
+			"--with",
+			"openrouter",
+			"--with",
+			"email",
+			"--with",
+			"storage",
+			"--with",
+			"sentry",
+			"--with",
+			"vitest",
+			"--with",
+			"ci",
+			"--with",
+			"docker",
+			"--with",
+			"railway",
+		],
+		scripts: ["railway:typecheck"],
+		pr: true,
+	},
+	{
+		id: "add-worker-to-monorepo",
+		args: ["--app", "api:fastify", "--with", "domain"],
+		add: [
+			["app", "worker", "--template", "worker"],
+			["jobs", "--app", "worker"],
+			["vitest", "--app", "worker"],
+			["docker"],
+			["package", "shared"],
+		],
+		production: true,
 		pr: false,
 	},
 	{
@@ -333,4 +374,9 @@ export const variants: readonly Variant[] = [
  * App templates that run a server and must answer the operational endpoints. The others (Expo)
  * are validated by their build (`expo export`); device runtime is not validated.
  */
-export const serverTemplates: ReadonlySet<string> = new Set(["astro", "fastify", "nextjs"]);
+export const serverTemplates: ReadonlySet<string> = new Set([
+	"astro",
+	"fastify",
+	"nextjs",
+	"worker",
+]);

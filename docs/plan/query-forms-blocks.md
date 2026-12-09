@@ -2,7 +2,7 @@
 
 - **Status:** Done
 - **Resume prompt:** ask
-- **Next step:** none; human review of ADR 0030 and of the pull request.
+- **Next step:** none; pull request.
 
 Decision: [ADR 0030](../adr/0030-client-data-blocks.md). Planned with Opus, implemented with Sonnet.
 

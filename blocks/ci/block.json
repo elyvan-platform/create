@@ -6,7 +6,7 @@
 	"description": "GitHub Actions workflow running install, check, typecheck, test and build on every push.",
 	"target": "project",
 	"supports": {
-		"templates": ["astro", "expo", "fastify", "nextjs"],
+		"templates": ["astro", "expo", "fastify", "nextjs", "worker"],
 		"shapes": ["single", "monorepo"]
 	}
 }

@@ -16,8 +16,8 @@ kit consistent; hand-made scaffolding drifts from them.
 
 | Task | Command |
 |---|---|
-| Add an app (monorepo) | `elyvan add app <name> --template <nextjs\|astro\|fastify\|expo>` |
-| Add a shared package (monorepo) | `elyvan add package <domain\|api-client\|ui\|mobile-ui>` |
+| Add an app (monorepo) | `elyvan add app <name> --template <nextjs\|astro\|fastify\|worker\|expo>` |
+| Add a shared package (monorepo) | `elyvan add package <name>` (`domain`, `api-client`, `ui`, `mobile-ui`, or any name for an empty package) |
 | Add a capability to an app | `elyvan add <block> --app <app>` (omit `--app` for every app that supports it) |
 | See what exists, and what an app supports | `elyvan list blocks`, `elyvan list templates`, `elyvan info` |
 | Check the project against `elyvan.json` | `elyvan doctor` |
@@ -40,32 +40,33 @@ current list; this table is a summary.
 
 | Block | Adds | Apps | Needs |
 |---|---|---|---|
-| `vitest` | Unit tests with the operational endpoints | fastify, nextjs, astro | |
+| `vitest` | Unit tests with the operational endpoints | fastify, worker, nextjs, astro | |
 | `playwright` | Browser end-to-end tests | nextjs, astro | |
-| `database` | PostgreSQL, Drizzle, migrations, readiness | fastify | |
+| `database` | PostgreSQL, Drizzle, migrations, readiness | fastify, worker | |
 | `auth` | Better Auth sessions, roles, guards | fastify | database |
 | `security` | TOTP two-factor, step-up | fastify | auth |
 | `tenancy` | Tenants as organizations, invitations | fastify | auth |
 | `permissions` | Tenant roles and permission codes | fastify | tenancy |
 | `audit` | Append-only audit log | fastify | auth |
 | `rate-limit` | Per-IP and per-account limits | fastify | |
-| `jobs` | Background jobs and cron (pg-boss) | fastify | database |
-| `email` | Resend in production, Mailpit in development | fastify | |
-| `storage` | S3 / R2 with signed URLs | fastify | |
-| `github`, `openrouter`, `telegram` | API clients and webhooks | fastify | |
-| `sentry` | Error tracking (active with `SENTRY_DSN`) | fastify | |
+| `jobs` | Background jobs and cron (pg-boss) | fastify, worker | database |
+| `email` | Resend in production, Mailpit in development | fastify, worker | |
+| `storage` | S3 / R2 with signed URLs | fastify, worker | |
+| `openrouter` | LLM client | fastify, worker | |
+| `github`, `telegram` | API clients and webhooks | fastify | |
+| `sentry` | Error tracking (active with `SENTRY_DSN`) | fastify, worker | |
 | `web-auth` | Sign-in and account pages | nextjs | an API with `auth` |
 | `mobile-auth` | Sign-in and account screens | expo | an API with `auth` |
 | `tailwind` | Tailwind v4 with shadcn theme variables | nextjs | |
 | `query` | TanStack Query provider and client; brings `api-client` | nextjs, expo (monorepo) | |
 | `forms` | React Hook Form with the `domain` Zod schemas; brings `domain` | nextjs, expo (monorepo) | |
-| `docker`, `railway` | Dockerfile per server; Railway services | fastify, nextjs, astro | docker → railway |
+| `docker`, `railway` | Dockerfile per server; Railway services | fastify, worker, nextjs, astro | docker → railway |
 | `mcp` | MCP server for Claude and ChatGPT, the API as OAuth server | fastify | brings `auth` |
 | `cloudflare` | Deploy to Cloudflare Workers within the free plan; no `database` or `web-auth` | nextjs, astro | |
 | `ci` | GitHub Actions workflow | every app | |
 
 Packages (`elyvan add package`): `domain` (shared Zod schemas), `api-client`, `ui` (shadcn/ui for
-web) and `mobile-ui`; monorepos only. `config` is added with the monorepo itself.
+web) and `mobile-ui`, or any other name for an empty package; monorepos only. `config` is added with the monorepo itself.
 
 ## Working with it
 
