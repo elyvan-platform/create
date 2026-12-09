@@ -1,5 +1,15 @@
 # @elyvan-platform/cli
 
+## 0.9.0
+
+### Minor Changes
+
+- 4735951: Add the `cloudflare` block: deploy Next.js (OpenNext) and Astro apps to Cloudflare Workers within
+  the free plan. Next.js is updated to 16.5.1. In a project generated earlier, add `.open-next`,
+  `.wrangler` and `.dev.vars*` to `.gitignore` after adding the block.
+- 262f0cd: Add the `mcp` block: an MCP server for Fastify apps, one file per tool, with Better Auth as its
+  OAuth server. Access is granted per user with `pnpm mcp:grant <email>`.
+
 ## 0.8.0
 
 ### Minor Changes
