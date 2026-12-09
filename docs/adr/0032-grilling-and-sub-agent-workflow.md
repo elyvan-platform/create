@@ -22,7 +22,9 @@ nothing said how open decisions reach the user. The `grill-me` and `grilling` sk
    sub-agent prompts. Without sub-agents the stages run in order in one session.
 5. Agents cite `grilling`, not `grill-me`: `grill-me` disables model invocation upstream, so only
    the user can type it. The `spec`, `framing` and `plan` prompts point to `grilling` too.
-6. Autonomous mode (`AGENTS.md` §12) cannot grill; open decisions become `Proposed` ADRs.
+6. In non-interactive mode, including autonomous mode (`AGENTS.md` §12), nobody can answer: the
+   agent answers with the recommended answer, records answer and reason in the plan's Log or a
+   `Proposed` ADR, and continues, stopping only for irreversible or out-of-scope answers.
 
 ## Consequences
 
