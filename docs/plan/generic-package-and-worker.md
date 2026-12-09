@@ -2,7 +2,7 @@
 
 - **Status:** Done
 - **Resume prompt:** ask
-- **Next step:** none; human review of ADR 0031, push and pull request.
+- **Next step:** none; pull request.
 
 Decision: [ADR 0031](../adr/0031-generic-packages-and-worker-template.md). Planned with Opus,
 implemented with Sonnet. Branch stacked on `feat/query-forms-blocks` (pull request 30).

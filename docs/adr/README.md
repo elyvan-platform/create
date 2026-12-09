@@ -53,5 +53,5 @@ ADRs record structural decisions and their trade-offs. Use
 | [0027](0027-init-command.md) | `elyvan init` bootstraps an existing repository | Proposed |
 | [0028](0028-cloudflare-workers.md) | Cloudflare Workers and per-template block contributions | Proposed |
 | [0029](0029-mcp-server.md) | MCP servers with Better Auth as the authorization server | Proposed |
-| [0030](0030-client-data-blocks.md) | Client data blocks and the providers index | Proposed |
-| [0031](0031-generic-packages-and-worker-template.md) | Internal packages with any name and the `worker` template | Proposed |
+| [0030](0030-client-data-blocks.md) | Client data blocks and the providers index | Accepted |
+| [0031](0031-generic-packages-and-worker-template.md) | Internal packages with any name and the `worker` template | Accepted |

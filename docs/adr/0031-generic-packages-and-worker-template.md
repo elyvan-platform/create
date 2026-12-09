@@ -1,6 +1,6 @@
 # ADR 0031 — Internal packages with any name, and the `worker` app template
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 
 ## Context
