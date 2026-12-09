@@ -5,7 +5,7 @@
 	"title": "Base layer",
 	"description": "TypeScript strict, Biome, Node and pnpm pinning, editor and git settings.",
 	"target": "project",
-	"skills": ["project-conventions", "elyvan-cli"],
+	"skills": ["project-conventions", "elyvan-cli", "grill-me", "grilling"],
 	"devDependencies": ["@biomejs/biome"],
 	"scripts": {
 		"postinstall": "node -e \"require('node:child_process').spawnSync('elyvan',['doctor'],{stdio:'inherit',shell:process.platform==='win32'})\""

@@ -10,6 +10,7 @@ Write a framing one-pager for: {{input}}
 
 - Keep it to one page; short, concrete sentences.
 - Ask for facts you do not have instead of inventing them; list them under "Open questions".
+- Resolve open decisions with the `grilling` skill when it is installed, instead of guessing.
 - Name what is explicitly out, not only what is in.
 - Finish by reviewing it with the `framing-review` skill when it is installed.
 
