@@ -34,9 +34,13 @@ export type Unit = {
 	readonly scripts: Readonly<Record<string, string>>;
 	readonly defaultScripts: Readonly<Record<string, string>>;
 	readonly defaultAppName: string | null;
+	/** App templates only: the template this one reuses, or `null`. */
+	readonly extends: string | null;
 	readonly instrumentationIndex: string | null;
 	/** Templates only: engine-owned stylesheet importing the `styles/` folder next to it, or `null`. */
 	readonly stylesIndex: string | null;
+	/** Templates only: engine-owned module composing the `providers/` folder next to it, or `null`. */
+	readonly providersIndex: string | null;
 	/** Templates only: prefix of client-inlined variables (`EXPO_PUBLIC_`), or `null`. */
 	readonly publicEnvPrefix: string | null;
 	readonly env: readonly EnvVar[];
@@ -122,8 +126,10 @@ function fromTemplate(dir: string): Unit {
 		scripts: manifest.scripts,
 		defaultScripts: manifest.defaultScripts,
 		defaultAppName: manifest.defaultAppName ?? null,
+		extends: manifest.extends ?? null,
 		instrumentationIndex: manifest.instrumentationIndex ?? null,
 		stylesIndex: manifest.stylesIndex ?? null,
+		providersIndex: manifest.providersIndex ?? null,
 		publicEnvPrefix: manifest.publicEnvPrefix ?? null,
 		env: manifest.env,
 		skills: manifest.skills,
@@ -156,8 +162,10 @@ function fromBlock(dir: string): Unit {
 		scripts: manifest.scripts,
 		defaultScripts: {},
 		defaultAppName: null,
+		extends: null,
 		instrumentationIndex: null,
 		stylesIndex: null,
+		providersIndex: null,
 		publicEnvPrefix: null,
 		env: manifest.env,
 		skills: manifest.skills,
@@ -193,9 +201,16 @@ function byId(
 	return units;
 }
 
-/** The block as applied to an app of `template`: its common contributions plus that template's. */
-export function forTemplate(unit: Unit, template: string): Unit {
-	const overlay = unit.perTemplate[template];
+/** `template` and the one it extends: where block contributions for it are looked up, in order. */
+export function templateChain(units: Units, template: string): string[] {
+	const parent = units.apps.get(template)?.extends;
+	return parent == null ? [template] : [template, parent];
+}
+
+/** The block as applied to an app: its common contributions plus the first overlay in `chain`. */
+export function forTemplate(unit: Unit, chain: readonly string[]): Unit {
+	const template = chain.find((id) => unit.perTemplate[id] !== undefined);
+	const overlay = template === undefined ? undefined : unit.perTemplate[template];
 	if (overlay === undefined) {
 		return unit;
 	}
@@ -223,6 +238,34 @@ function requiredScripts(block: Unit, units: Units, seen = new Set<string>()): s
 	];
 }
 
+/** Each template that extends another gets the parent's contributions under its own identity. */
+function resolveExtends(apps: ReadonlyMap<string, Unit>): Map<string, Unit> {
+	return new Map(
+		[...apps].map(([id, unit]) => {
+			if (unit.extends === null) {
+				return [id, unit];
+			}
+			const parent = apps.get(unit.extends);
+			if (parent === undefined || parent.extends !== null) {
+				throw new EngineError(
+					`${id}: extends "${unit.extends}" must name an app template that extends no other.`,
+				);
+			}
+			const resolved: Unit = {
+				...parent,
+				id,
+				title: unit.title,
+				description: unit.description,
+				defaultAppName: unit.defaultAppName,
+				skills: [...new Set([...parent.skills, ...unit.skills])],
+				extends: parent.id,
+				dir: unit.dir,
+			};
+			return [id, resolved];
+		}),
+	);
+}
+
 /** Loads and cross-checks every template and block under `root`. */
 export function loadUnits(root: string): Units {
 	const base = fromTemplate(join(root, "templates", "base"));
@@ -232,7 +275,7 @@ export function loadUnits(root: string): Units {
 	const units: Units = {
 		base,
 		shapes: byId(join(root, "templates", "shapes"), fromTemplate, "shape"),
-		apps: byId(join(root, "templates", "apps"), fromTemplate, "app"),
+		apps: resolveExtends(byId(join(root, "templates", "apps"), fromTemplate, "app")),
 		blocks: byId(join(root, "blocks"), fromBlock, null),
 	};
 	for (const unit of [
@@ -256,6 +299,18 @@ export function loadUnits(root: string): Units {
 		for (const other of block.conflicts) {
 			if (!units.blocks.has(other) || other === block.id) {
 				throw new EngineError(`${block.id}: conflicts "${other}" does not name another block.`);
+			}
+		}
+		// The app gets a `workspace:*` dependency on the package (ADR 0030).
+		for (const required of block.requires) {
+			if (
+				block.target === "app" &&
+				units.blocks.get(required)?.target === "package" &&
+				block.supports?.shapes.includes("single") === true
+			) {
+				throw new EngineError(
+					`${block.id} requires the ${required} package, so it supports monorepos only.`,
+				);
 			}
 		}
 		for (const other of block.with) {

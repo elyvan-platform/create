@@ -98,7 +98,9 @@ consumer repositories too — never by hand or by copying files from another pro
 
 ```bash
 elyvan add app web --template nextjs   # monorepos
+elyvan add app jobs --template worker  # background service without public routes
 elyvan add package api-client          # domain, api-client, ui, mobile-ui
+elyvan add package billing             # any other name: an empty internal package
 elyvan add mcp --app api               # MCP server for Claude and ChatGPT (brings auth and database)
 elyvan add database --app api          # vitest, database, docker, railway, cloudflare, ci, sentry, playwright, tailwind
 elyvan add permissions --app api       # auth, security, tenancy, permissions (Better Auth)
@@ -107,6 +109,8 @@ elyvan add audit --app api             # append-only audit log in the transactio
 elyvan add email --app api             # Resend in production, Mailpit in development
 elyvan add storage --app api           # S3 / R2 with signed URLs, RustFS in development
 elyvan add github --app api            # also openrouter, telegram (clients and webhooks)
+elyvan add query                       # TanStack Query for Next.js and Expo (monorepos)
+elyvan add forms                       # React Hook Form with the domain Zod schemas
 elyvan add jobs --app api              # background jobs and cron schedules in PostgreSQL
 elyvan add rate-limit --app api        # per-IP limits, stricter per-account limits on sign-in
 elyvan doctor                          # drift between elyvan.json, files, toolchain and AI kit
@@ -117,7 +121,7 @@ With `docker`, projects also get `docker-compose.prod.yml` for self-hosting (Pos
 and every app with a Dockerfile); `docs/development.md` in the project has the steps.
 
 Current status: Phases 1–4 of the [implementation plan](docs/plan/implementation-plan.md) —
-Fastify, Next.js, Astro and Expo templates in single-app and monorepo shapes, the AI kit, the
+Fastify, Next.js, Astro, Expo and worker templates in single-app and monorepo shapes, the AI kit, the
 workspace packages, the capabilities above (`database` and `sentry` support Fastify for now;
 `playwright` supports Next.js and Astro) and the authentication layers for Fastify: sessions and
 platform roles (`auth`), TOTP with step-up (`security`), tenants (`tenancy`) and tenant

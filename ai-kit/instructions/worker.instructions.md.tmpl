@@ -1,0 +1,16 @@
+---
+description: "Rules for the {{appName}} worker (Fastify, no public routes)."
+applyTo: "{{applyTo}}"
+---
+
+# {{appName}} (Worker)
+
+- It serves only `/health`, `/ready` and `/version`. Public routes and webhooks belong in an API app.
+- Work is a job in `src/jobs/handlers/` (`jobs` block), or a plugin in `src/plugins/` that starts in
+  `onReady` and stops in `onClose`; never a bare `setInterval`.
+- Dependencies the worker needs push a check to `app.readinessChecks`; keep `/health`
+  dependency-free.
+- Read configuration from the parsed environment (`src/env/`), never from `process.env` directly.
+- Log with `app.log`, structured, without secrets.
+- Next to an API in the same monorepo, set a different `PORT` in `.env`.
+- Skills: `fastify-api`, and `jobs` when the block is added.

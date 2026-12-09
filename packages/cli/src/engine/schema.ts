@@ -116,11 +116,18 @@ export const templateManifestSchema = z
 		description: z.string().min(1),
 		target: z.enum(["project", "app"]),
 		defaultAppName: unitId.optional(),
+		/** App template whose files and contributions this one reuses (ADR 0031); one level. */
+		extends: unitId.optional(),
 		defaultScripts: scripts.default({}),
 		/** Engine-owned module that imports every block file in `src/instrument/`; preloaded with `node --import`. */
 		instrumentationIndex: z.string().min(1).optional(),
 		/** Engine-owned stylesheet that imports every block file in the `styles/` folder next to it. */
 		stylesIndex: z.string().min(1).optional(),
+		/**
+		 * Engine-owned module whose `Providers` wraps the app in every provider module that blocks add
+		 * to the `providers/` folder next to it.
+		 */
+		providersIndex: z.string().min(1).optional(),
 		/**
 		 * Prefix of the variables the bundler inlines in client code (Expo: `EXPO_PUBLIC_`). Every
 		 * variable of the app must use it, and the engine generates `src/env/public.ts` reading each
@@ -134,6 +141,32 @@ export const templateManifestSchema = z
 	})
 	.superRefine((manifest, context) => {
 		const app = manifest.kind === "app";
+		if (manifest.extends !== undefined) {
+			if (!app) {
+				context.addIssue({ code: "custom", message: '"extends" is for app templates' });
+			}
+			const inherited = {
+				requires: manifest.requires.length,
+				dependencies: manifest.dependencies.length,
+				devDependencies: manifest.devDependencies.length,
+				scripts: Object.keys(manifest.scripts).length,
+				defaultScripts: Object.keys(manifest.defaultScripts).length,
+				env: manifest.env.length,
+				allowBuilds: Object.keys(manifest.allowBuilds).length,
+				instrumentationIndex: manifest.instrumentationIndex?.length ?? 0,
+				stylesIndex: manifest.stylesIndex?.length ?? 0,
+				providersIndex: manifest.providersIndex?.length ?? 0,
+				publicEnvPrefix: manifest.publicEnvPrefix?.length ?? 0,
+			};
+			for (const [field, size] of Object.entries(inherited)) {
+				if (size > 0) {
+					context.addIssue({
+						code: "custom",
+						message: `"${field}" is inherited from the extended template`,
+					});
+				}
+			}
+		}
 		if (app !== (manifest.target === "app")) {
 			context.addIssue({ code: "custom", message: 'only app templates use target "app"' });
 		}
@@ -142,6 +175,9 @@ export const templateManifestSchema = z
 				code: "custom",
 				message: '"defaultAppName" is required for app templates only',
 			});
+		}
+		if (!app && manifest.providersIndex !== undefined) {
+			context.addIssue({ code: "custom", message: '"providersIndex" is for app templates' });
 		}
 		if (!app && manifest.publicEnvPrefix !== undefined) {
 			context.addIssue({ code: "custom", message: '"publicEnvPrefix" is for app templates' });

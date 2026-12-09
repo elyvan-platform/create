@@ -3,7 +3,13 @@ import { join, posix } from "node:path";
 import { CliError } from "../errors.js";
 import { developmentDocPath } from "./development.js";
 import { formatJson } from "./format.js";
-import { type PlanContext, type PlannedFile, type ProjectSpec, planProject } from "./plan.js";
+import {
+	genericPackageBlock,
+	type PlanContext,
+	type PlannedFile,
+	type ProjectSpec,
+	planProject,
+} from "./plan.js";
 import { productionComposePath } from "./production.js";
 import type { ProjectManifest } from "./schema.js";
 
@@ -39,8 +45,13 @@ export function specFromManifest(manifest: ProjectManifest): ProjectSpec {
 		})),
 		blocks: [
 			...manifest.blocks.filter((block) => block.target === "project").map((block) => block.id),
-			...manifest.packages.map((entry) => entry.block),
+			...manifest.packages
+				.map((entry) => entry.block)
+				.filter((block) => block !== genericPackageBlock),
 		],
+		packages: manifest.packages
+			.filter((entry) => entry.block === genericPackageBlock)
+			.map((entry) => entry.name),
 		...(manifest.ai === null
 			? {}
 			: {
@@ -159,6 +170,7 @@ export function engineOwned(path: string): boolean {
 		path.endsWith("src/env/public.ts") ||
 		path.endsWith("src/instrument.ts") ||
 		path.endsWith("src/app/globals.css") ||
+		path.endsWith("src/providers.tsx") ||
 		path === "docker-compose.yml" ||
 		path === productionComposePath ||
 		path === developmentDocPath ||

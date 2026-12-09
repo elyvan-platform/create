@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "forms",
+	"kind": "capability",
+	"title": "Forms",
+	"description": "React Hook Form validated with the domain package's Zod schemas, the ones the API validates with.",
+	"target": "app",
+	"supports": { "templates": ["expo", "nextjs"], "shapes": ["monorepo"] },
+	"requires": ["domain"],
+	"skills": ["client-data"],
+	"dependencies": ["@hookform/resolvers", "react-hook-form"]
+}

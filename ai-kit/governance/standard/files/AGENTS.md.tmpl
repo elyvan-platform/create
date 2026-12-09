@@ -70,11 +70,11 @@ it by hand.
 | Concern | Choice |
 |---|---|
 | Runtime, language, lint | Node 24 LTS, pnpm, TypeScript strict, Biome |
-| Apps | Next.js (web), Astro (site), Fastify (API), Expo (mobile) |
+| Apps | Next.js (web), Astro (site), Fastify (API, and `worker` services), Expo (mobile) |
 | Web UI | shadcn/ui (planned) |
 | Styling, web and native | Tailwind / NativeWind (planned) |
-| Server state, client state | TanStack Query; Zustand only for shared client-only state (planned) |
-| Forms | React Hook Form with Zod (planned) |
+| Server state, client state | TanStack Query (`query` block); Zustand only for shared client-only state (planned) |
+| Forms | React Hook Form with Zod (`forms` block) |
 | Models | One Zod schema per payload in the shared `domain` package, used by the client form and the server validation; never redeclare a payload by hand |
 | Component tests | Testing Library (planned); Vitest and Playwright otherwise |
 | Database, auth | PostgreSQL with Drizzle, Better Auth |

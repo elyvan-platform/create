@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { assetsRoot } from "./assets.js";
@@ -28,6 +28,13 @@ describe("repository guards", () => {
 			),
 		);
 		expect(offenders).toEqual([]);
+	});
+
+	it("has agent instructions for every app template", () => {
+		const missing = [...loadUnits(root).apps.keys()].filter(
+			(id) => !existsSync(join(root, "ai-kit/instructions", `${id}.instructions.md.tmpl`)),
+		);
+		expect(missing).toEqual([]);
 	});
 
 	it("keeps the two copies of tsconfig.base.json identical", () => {

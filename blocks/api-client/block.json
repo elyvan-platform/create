@@ -6,7 +6,7 @@
 	"description": "Typed HTTP client with explicit network, HTTP and parse errors.",
 	"target": "package",
 	"supports": {
-		"templates": ["astro", "expo", "fastify", "nextjs"],
+		"templates": ["astro", "expo", "fastify", "nextjs", "worker"],
 		"shapes": ["monorepo"]
 	},
 	"dependencies": [],

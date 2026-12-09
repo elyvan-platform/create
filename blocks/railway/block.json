@@ -6,7 +6,7 @@
 	"description": "Railway infrastructure as code: one service per app, built from its Dockerfile.",
 	"target": "project",
 	"supports": {
-		"templates": ["astro", "fastify", "nextjs"],
+		"templates": ["astro", "fastify", "nextjs", "worker"],
 		"shapes": ["single", "monorepo"]
 	},
 	"requires": ["docker"],

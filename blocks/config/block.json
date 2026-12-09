@@ -6,7 +6,7 @@
 	"description": "Shared TypeScript configuration for the apps and packages of a monorepo.",
 	"target": "package",
 	"supports": {
-		"templates": ["astro", "expo", "fastify", "nextjs"],
+		"templates": ["astro", "expo", "fastify", "nextjs", "worker"],
 		"shapes": ["monorepo"]
 	}
 }

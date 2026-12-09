@@ -6,7 +6,7 @@
 	"description": "Shared types and Zod schemas, safe for server, web and React Native.",
 	"target": "package",
 	"supports": {
-		"templates": ["astro", "expo", "fastify", "nextjs"],
+		"templates": ["astro", "expo", "fastify", "nextjs", "worker"],
 		"shapes": ["monorepo"]
 	},
 	"dependencies": ["zod"],

@@ -6,7 +6,7 @@
 	"description": "Root .dockerignore for image builds; added with the docker capability.",
 	"target": "project",
 	"supports": {
-		"templates": ["astro", "fastify", "nextjs"],
+		"templates": ["astro", "fastify", "nextjs", "worker"],
 		"shapes": ["single", "monorepo"]
 	}
 }

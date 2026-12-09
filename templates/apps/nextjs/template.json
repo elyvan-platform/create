@@ -8,6 +8,7 @@
 	"skills": ["nextjs-app"],
 	"defaultAppName": "web",
 	"stylesIndex": "src/app/globals.css",
+	"providersIndex": "src/providers.tsx",
 	"requires": ["env"],
 	"dependencies": ["next", "react", "react-dom"],
 	"devDependencies": ["@types/node", "@types/react", "@types/react-dom", "typescript"],

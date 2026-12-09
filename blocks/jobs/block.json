@@ -6,7 +6,7 @@
 	"description": "Background jobs and cron schedules in PostgreSQL (pg-boss), with typed definitions, retries and graceful shutdown.",
 	"target": "app",
 	"supports": {
-		"templates": ["fastify"],
+		"templates": ["fastify", "worker"],
 		"shapes": ["single", "monorepo"]
 	},
 	"requires": ["database"],

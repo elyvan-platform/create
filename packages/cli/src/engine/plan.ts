@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { CliError } from "../errors.js";
 import { type AiOptions, planAiKit } from "./ai.js";
@@ -16,9 +16,16 @@ import type { Kit } from "./kit.js";
 import { productionComposePath, renderProductionCompose } from "./production.js";
 import { railwayServicesPath, renderRailwayServices } from "./railway.js";
 import { listFiles, outputPath, type Placeholders, render } from "./render.js";
-import type { CiContribution, ProjectManifest, Service, Shape, VersionMatrix } from "./schema.js";
+import {
+	type CiContribution,
+	kebabCase,
+	type ProjectManifest,
+	type Service,
+	type Shape,
+	type VersionMatrix,
+} from "./schema.js";
 import { mergeServices, renderCi, renderCompose } from "./services.js";
-import { forTemplate, type Unit, type Units } from "./units.js";
+import { forTemplate, templateChain, type Unit, type Units } from "./units.js";
 
 // Turns a project specification into a plan: every file of the new project with its final content.
 // Nothing is written here (ADR 0002: plan, validate as a whole, then apply).
@@ -38,6 +45,8 @@ export type ProjectSpec = {
 	readonly apps: readonly AppSpec[];
 	/** Blocks requested by the user; app blocks apply to every app that supports them. */
 	readonly blocks: readonly string[];
+	/** Names of generic internal packages (ADR 0031); monorepo only. */
+	readonly packages?: readonly string[];
 	/** AI kit to generate; absent leaves `ai: null` in the manifest. */
 	readonly ai?: AiOptions;
 };
@@ -60,7 +69,12 @@ export type PlanContext = {
 	readonly kit?: Kit;
 };
 
+/** The block behind every generic package; each of its instances has its own name (ADR 0031). */
+export const genericPackageBlock = "package";
+
 type Application = {
+	/** Name of a generic package; absent for every other unit. */
+	readonly instance?: string;
 	readonly unit: Unit;
 	readonly root: string;
 	readonly app: AppSpec | null;
@@ -171,7 +185,25 @@ function validateSpec(spec: ProjectSpec, units: Units): void {
 		}
 		names.add(app.name);
 	}
+	const packages = new Set<string>();
+	for (const name of spec.packages ?? []) {
+		if (!kebabCase.test(name)) {
+			throw new CliError(`Package name "${name}" must be kebab-case.`);
+		}
+		if (units.blocks.get(name)?.target === "package") {
+			throw new CliError(`Package name "${name}" is reserved for the ${name} block.`);
+		}
+		if (packages.has(name)) {
+			throw new CliError(`Duplicate package name: ${name}.`);
+		}
+		packages.add(name);
+	}
 	for (const id of [...spec.blocks, ...spec.apps.flatMap((app) => app.blocks ?? [])]) {
+		if (id === genericPackageBlock) {
+			throw new CliError("The package block needs a name.", {
+				hint: "Run `elyvan add package <name>`.",
+			});
+		}
 		if (!units.blocks.has(id)) {
 			throw new CliError(`Unknown block: ${id}.`, {
 				hint: `Available blocks: ${[...units.blocks.keys()].join(", ")}.`,
@@ -246,6 +278,9 @@ function selectBlocks(spec: ProjectSpec, units: Units): Selection {
 	for (const id of spec.blocks) {
 		add(id, null, "--with");
 	}
+	if ((spec.packages?.length ?? 0) > 0) {
+		add(genericPackageBlock, null, "packages");
+	}
 	for (const [app, applied] of appBlocks) {
 		for (const id of applied) {
 			const other = units.blocks.get(id)?.conflicts.find((conflict) => applied.has(conflict));
@@ -310,7 +345,7 @@ function applications(
 			for (const app of spec.apps) {
 				if (selection.appBlocks.get(app.name)?.has(id) === true) {
 					result.push({
-						unit: forTemplate(unit, app.template),
+						unit: forTemplate(unit, templateChain(units, app.template)),
 						root: appRoot(spec, app),
 						app,
 						values: forApp(app),
@@ -318,12 +353,16 @@ function applications(
 				}
 			}
 		} else if (unit.target === "package") {
-			const values = {
-				...common,
-				packageName: packageName(spec, id),
-				tsconfigBase: `${spec.scope}/config/tsconfig.base.json`,
-			};
-			result.push({ unit, root: `packages/${id}`, app: null, values });
+			const generic = id === genericPackageBlock;
+			for (const name of generic ? (spec.packages ?? []) : [id]) {
+				const values = {
+					...common,
+					packageName: packageName(spec, name),
+					tsconfigBase: `${spec.scope}/config/tsconfig.base.json`,
+				};
+				const instance = generic ? { instance: name } : {};
+				result.push({ unit, root: `packages/${name}`, app: null, values, ...instance });
+			}
 		} else {
 			result.push({ unit, root: ".", app: null, values: project });
 		}
@@ -337,8 +376,11 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	validateSpec(spec, units);
 	const selection = selectBlocks(spec, units);
 	const packageNames = new Set(spec.apps.map((app) => app.name));
-	for (const id of selection.order) {
-		if (units.blocks.get(id)?.target === "package" && packageNames.has(id)) {
+	const blockPackages = selection.order.filter(
+		(id) => units.blocks.get(id)?.target === "package" && id !== genericPackageBlock,
+	);
+	for (const id of [...blockPackages, ...(spec.packages ?? [])]) {
+		if (packageNames.has(id)) {
 			throw new CliError(`The app name "${id}" is taken by the ${id} package.`, {
 				hint: "Choose another app name.",
 			});
@@ -368,15 +410,26 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	};
 
 	for (const { unit, root, app, values } of applied) {
-		const sources = [join(unit.dir, "files")];
+		const parent = unit.extends === null ? undefined : units.apps.get(unit.extends);
+		const sources = [
+			...(parent === undefined ? [] : [join(parent.dir, "files")]),
+			join(unit.dir, "files"),
+		];
 		if (unit.source === "block" && app !== null) {
-			sources.push(join(unit.dir, "variants", app.template));
+			// The template's own variant, or else the one of the template it extends.
+			const chain = templateChain(units, app.template);
+			const variants = (dir: string) =>
+				chain
+					.map((template) => join(dir, "variants", template))
+					.filter((candidate) => existsSync(candidate))
+					.slice(0, 1);
+			sources.push(...variants(unit.dir));
 			// `with/<block>/`: files that apply only where that block is applied too.
 			const together = selection.appBlocks.get(app.name);
 			for (const other of unit.with) {
 				if (together?.has(other) === true || selection.sharedBlocks.has(other)) {
 					const dir = join(unit.dir, "with", other);
-					sources.push(join(dir, "files"), join(dir, "variants", app.template));
+					sources.push(join(dir, "files"), ...variants(dir));
 				}
 			}
 		}
@@ -435,12 +488,23 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 	}
 
 	// Every package except the config package itself extends the shared tsconfig.
-	for (const id of selection.order) {
-		if (id !== "config" && units.blocks.get(id)?.target === "package") {
-			packageJsonAt(`packages/${id}`, id).devDependencies.set(
-				packageName(spec, "config"),
-				"workspace:*",
-			);
+	for (const { unit, root } of applied) {
+		if (unit.id !== "config" && unit.target === "package") {
+			packageJsonAt(root, unit.id).devDependencies.set(packageName(spec, "config"), "workspace:*");
+		}
+	}
+
+	// An app depends on the packages its blocks require (ADR 0030).
+	for (const app of spec.apps) {
+		for (const id of selection.appBlocks.get(app.name) ?? []) {
+			for (const required of units.blocks.get(id)?.requires ?? []) {
+				if (units.blocks.get(required)?.target === "package") {
+					packageJsonAt(appRoot(spec, app), id).dependencies.set(
+						packageName(spec, required),
+						"workspace:*",
+					);
+				}
+			}
 		}
 	}
 
@@ -475,6 +539,19 @@ export function planProject(spec: ProjectSpec, context: PlanContext): Plan {
 				.map((path) => `./${posix.relative(posix.dirname(index), path)}`)
 				.sort();
 			addFile(index, renderStylesIndex(sheets), "engine");
+		}
+
+		if (template?.providersIndex != null) {
+			const index = at(root, template.providersIndex);
+			const folder = `${posix.join(posix.dirname(index), "providers")}/`;
+			// One dot only, so that tests next to a provider are not providers.
+			const names = [...files.keys()]
+				.filter((path) => path.startsWith(folder))
+				.map((path) => path.slice(folder.length))
+				.filter((name) => /^[^./]+\.tsx$/.test(name))
+				.map((name) => name.slice(0, -".tsx".length))
+				.sort();
+			addFile(index, renderProvidersIndex(names), "engine");
 		}
 
 		const envUnits: EnvUnit[] = applied
@@ -684,6 +761,53 @@ function renderStylesIndex(sheets: readonly string[]): string {
 	].join("\n");
 }
 
+/** `names` are the kebab-case modules of `providers/`, the first one outermost. */
+function renderProvidersIndex(names: readonly string[]): string {
+	const components = names.map((name) => {
+		if (!kebabCase.test(name)) {
+			throw new EngineError(`providers/${name}.tsx must have a kebab-case name.`);
+		}
+		const pascal = name.replace(/(^|-)([a-z0-9])/g, (_, __, letter) => letter.toUpperCase());
+		return `${pascal}Provider`;
+	});
+	const nest = (level: number, indent: string): string[] => {
+		const component = components[level];
+		if (level === components.length - 1) {
+			return [`${indent}<${component}>{children}</${component}>`];
+		}
+		return [
+			`${indent}<${component}>`,
+			...nest(level + 1, `${indent}\t`),
+			`${indent}</${component}>`,
+		];
+	};
+	let body = ["\treturn children;"];
+	if (components.length === 1) {
+		body = [`\treturn ${nest(0, "").join("")};`];
+	} else if (components.length > 1) {
+		body = ["\treturn (", ...nest(0, "\t\t"), "\t);"];
+	}
+	return [
+		"// Generated by elyvan: `elyvan add` rewrites this file. It wraps the app in the providers that",
+		"// blocks add to the providers/ folder, the first file outermost. Wrap your own providers in the",
+		"// layout instead of editing this file.",
+		'import type { ReactNode } from "react";',
+		...names.map(
+			(name, index) =>
+				`import { Provider as ${components[index]} } from "./providers/${name}.tsx";`,
+		),
+		"",
+		"type Props = {",
+		"\treadonly children: ReactNode;",
+		"};",
+		"",
+		"export function Providers({ children }: Props): ReactNode {",
+		...body,
+		"}",
+		"",
+	].join("\n");
+}
+
 function yamlKey(name: string): string {
 	return /^[a-z0-9][a-z0-9._-]*$/.test(name) ? name : JSON.stringify(name);
 }
@@ -720,12 +844,12 @@ function projectManifest(
 ): ProjectManifest {
 	const blocks: ProjectManifest["blocks"] = [];
 	const packages: ProjectManifest["packages"] = [];
-	for (const { unit, root, app } of applied) {
+	for (const { unit, root, app, instance } of applied) {
 		if (unit.source !== "block") {
 			continue;
 		}
 		if (unit.target === "package") {
-			packages.push({ name: unit.id, block: unit.id, path: root });
+			packages.push({ name: instance ?? unit.id, block: unit.id, path: root });
 		} else if (app !== null) {
 			blocks.push({ id: unit.id, target: "app", app: app.name });
 		} else if (selection.sharedBlocks.has(unit.id)) {

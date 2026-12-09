@@ -6,7 +6,7 @@
 	"description": "Multi-stage Dockerfile per server app, built from the project root.",
 	"target": "app",
 	"supports": {
-		"templates": ["astro", "fastify", "nextjs"],
+		"templates": ["astro", "fastify", "nextjs", "worker"],
 		"shapes": ["single", "monorepo"]
 	},
 	"requires": ["docker-context"]
