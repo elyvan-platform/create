@@ -9,7 +9,7 @@ output: docs/plans/{{slug}}.md
 Write an implementation plan for: {{input}}
 
 - Before writing, resolve open decisions with the `grilling` skill when it is installed: numbered
-  rounds of questions, each with a recommended answer; write the plan only after the user confirms.
+  rounds of questions, each with a recommended answer; stop after each round and wait for the answers; write the plan only after the user confirms.
 - Base it on the approved spec; link to it.
 - Order phases by dependency; keep each phase small enough to validate on its own.
 - Give every phase exit criteria and the exact validation that proves them (commands, smoke

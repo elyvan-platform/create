@@ -704,7 +704,7 @@ catalog:
   "@types/pg": 8.23.1
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
-  better-auth: 1.7.11
+  better-auth: 1.7.30
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   expo: 58.0.14
@@ -2227,12 +2227,12 @@ services:
   esbuild: false
 
 catalog:
-  "@better-auth/oauth-provider": 1.7.11
+  "@better-auth/oauth-provider": 1.7.30
   "@biomejs/biome": 2.5.15
   "@modelcontextprotocol/server": 2.4.0
   "@types/node": 24.19.2
   "@types/pg": 8.23.1
-  better-auth: 1.7.11
+  better-auth: 1.7.30
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   fastify: 5.12.7
@@ -2392,7 +2392,7 @@ Write a feature spec for: $ARGUMENTS
 - Read the related framing, existing specs and the code areas involved first.
 - Every acceptance criterion must be testable; every rule must be unambiguous.
 - Separate scope from out-of-scope explicitly; flag hidden scope.
-- Resolve open decisions with the \`grilling\` skill when it is installed, instead of guessing.
+- Resolve open decisions with the \`grilling\` skill when it is installed, instead of guessing, and wait for the answers before writing on.
 - Ask for missing facts instead of inventing them; list them under "Open questions".
 - Finish by reviewing it with the \`spec-review\` skill when it is installed.
 
@@ -2607,6 +2607,9 @@ Every task has two stages, in this order:
   yourself; ask the user only the decisions, in numbered rounds with a recommended answer each,
   and write the plan only after the user confirms the shared understanding. Skip it for trivial
   tasks (one-line plan) or when the request already settles every decision.
+- After asking a round of questions, stop and wait for the user's answers. Do not edit files,
+  write the plan, start a sub-agent, run commands that change anything or assume an answer,
+  not even the recommended one, until the user has answered. Silence is not a "yes".
 - Run each stage in a sub-agent: after the grilling, a planning sub-agent (Opus / Astra) writes
   the plan from the settled decisions, and an implementation sub-agent (Sonnet / Sol) executes
   exactly that plan. The grilling itself stays in the main session, because only it can ask the
@@ -3067,7 +3070,7 @@ Write a feature spec for: $ARGUMENTS
 - Read the related framing, existing specs and the code areas involved first.
 - Every acceptance criterion must be testable; every rule must be unambiguous.
 - Separate scope from out-of-scope explicitly; flag hidden scope.
-- Resolve open decisions with the \`grilling\` skill when it is installed, instead of guessing.
+- Resolve open decisions with the \`grilling\` skill when it is installed, instead of guessing, and wait for the answers before writing on.
 - Ask for missing facts instead of inventing them; list them under "Open questions".
 - Finish by reviewing it with the \`spec-review\` skill when it is installed.
 
@@ -3292,6 +3295,9 @@ Every task has two stages, in this order:
   yourself; ask the user only the decisions, in numbered rounds with a recommended answer each,
   and write the plan only after the user confirms the shared understanding. Skip it for trivial
   tasks (one-line plan) or when the request already settles every decision.
+- After asking a round of questions, stop and wait for the user's answers. Do not edit files,
+  write the plan, start a sub-agent, run commands that change anything or assume an answer,
+  not even the recommended one, until the user has answered. Silence is not a "yes".
 - Run each stage in a sub-agent: after the grilling, a planning sub-agent (Opus / Astra) writes
   the plan from the settled decisions, and an implementation sub-agent (Sonnet / Sol) executes
   exactly that plan. The grilling itself stays in the main session, because only it can ask the
@@ -4594,7 +4600,7 @@ Write a feature spec for: $ARGUMENTS
 - Read the related framing, existing specs and the code areas involved first.
 - Every acceptance criterion must be testable; every rule must be unambiguous.
 - Separate scope from out-of-scope explicitly; flag hidden scope.
-- Resolve open decisions with the \`grilling\` skill when it is installed, instead of guessing.
+- Resolve open decisions with the \`grilling\` skill when it is installed, instead of guessing, and wait for the answers before writing on.
 - Ask for missing facts instead of inventing them; list them under "Open questions".
 - Finish by reviewing it with the \`spec-review\` skill when it is installed.
 
@@ -4773,6 +4779,9 @@ Every task has two stages, in this order:
   yourself; ask the user only the decisions, in numbered rounds with a recommended answer each,
   and write the plan only after the user confirms the shared understanding. Skip it for trivial
   tasks (one-line plan) or when the request already settles every decision.
+- After asking a round of questions, stop and wait for the user's answers. Do not edit files,
+  write the plan, start a sub-agent, run commands that change anything or assume an answer,
+  not even the recommended one, until the user has answered. Silence is not a "yes".
 - Run each stage in a sub-agent: after the grilling, a planning sub-agent (Opus / Astra) writes
   the plan from the settled decisions, and an implementation sub-agent (Sonnet / Sol) executes
   exactly that plan. The grilling itself stays in the main session, because only it can ask the

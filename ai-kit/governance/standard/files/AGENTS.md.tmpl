@@ -101,6 +101,9 @@ Every task has two stages, in this order:
   yourself; ask the user only the decisions, in numbered rounds with a recommended answer each,
   and write the plan only after the user confirms the shared understanding. Skip it for trivial
   tasks (one-line plan) or when the request already settles every decision.
+- After asking a round of questions, stop and wait for the user's answers. Do not edit files,
+  write the plan, start a sub-agent, run commands that change anything or assume an answer,
+  not even the recommended one, until the user has answered. Silence is not a "yes".
 - Run each stage in a sub-agent: after the grilling, a planning sub-agent (Opus / Astra) writes
   the plan from the settled decisions, and an implementation sub-agent (Sonnet / Sol) executes
   exactly that plan. The grilling itself stays in the main session, because only it can ask the

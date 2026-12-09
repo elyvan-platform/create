@@ -15,12 +15,14 @@ nothing said how open decisions reach the user. The `grill-me` and `grilling` sk
 2. Stage 1 starts with the grilling, in the main session, because only it can ask the user. Facts
    are looked up by the agent; only decisions go to the user. Trivial tasks and fully specified
    requests skip it.
-3. After the user confirms, a planning sub-agent (Opus / Astra) writes the plan and an
+3. After each round the agent stops and waits: no edits, plan, sub-agent or assumed answer (not
+   even the recommended one) until the user has answered.
+4. After the user confirms, a planning sub-agent (Opus / Astra) writes the plan and an
    implementation sub-agent (Sonnet / Sol) executes it. The confirmed answers travel in the
    sub-agent prompts. Without sub-agents the stages run in order in one session.
-4. Agents cite `grilling`, not `grill-me`: `grill-me` disables model invocation upstream, so only
+5. Agents cite `grilling`, not `grill-me`: `grill-me` disables model invocation upstream, so only
    the user can type it. The `spec`, `framing` and `plan` prompts point to `grilling` too.
-5. Autonomous mode (`AGENTS.md` §12) cannot grill; open decisions become `Proposed` ADRs.
+6. Autonomous mode (`AGENTS.md` §12) cannot grill; open decisions become `Proposed` ADRs.
 
 ## Consequences
 
