@@ -1,6 +1,6 @@
 {
 	"name": "@elyvan-platform/cli",
-	"version": "0.9.0",
+	"version": "0.10.0",
 	"description": "Create and evolve TypeScript projects with Next.js, Astro, Fastify and Expo.",
 	"license": "UNLICENSED",
 	"type": "module",

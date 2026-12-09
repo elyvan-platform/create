@@ -1,5 +1,25 @@
 # @elyvan-platform/create
 
+## 0.10.0
+
+### Minor Changes
+
+- d33d169: Every project now gets the `grill-me` and `grilling` skills (from `mattpocock/skills`, MIT). The
+  generated `AGENTS.md` makes stage 1 of the model workflow start by grilling the user on open
+  decisions; the agent stops after each round and waits for the answers (in non-interactive mode it
+  still writes the questions, answers them itself and records both), then runs planning (Opus)
+  and implementation (Sonnet) in sub-agents. `elyvan new plan`, `framing` and `spec` guidance point
+  to `grilling` too.
+
+### Patch Changes
+
+- Updated dependencies [f6753a2]
+- Updated dependencies [1f8a8f4]
+- Updated dependencies [d33d169]
+- Updated dependencies [02fc65a]
+- Updated dependencies [196ce27]
+  - @elyvan-platform/cli@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes
